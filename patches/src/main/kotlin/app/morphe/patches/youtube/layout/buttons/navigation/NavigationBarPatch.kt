@@ -239,10 +239,10 @@ val navigationBarPatch = patch(
 
     execute {
         val navPreferences = mutableSetOf(
-            SwitchPreference("morphe_hide_home_button"),
-            SwitchPreference("morphe_hide_shorts_button"),
-            SwitchPreference("morphe_hide_create_button"),
-            SwitchPreference("morphe_hide_subscriptions_button"),
+            SwitchPreference("morphe_show_home_button"),
+            SwitchPreference("morphe_show_shorts_button"),
+            SwitchPreference("morphe_show_create_button"),
+            SwitchPreference("morphe_show_subscriptions_button"),
             SwitchPreference("morphe_hide_notifications_button"),
             SwitchPreference("morphe_show_search_button"),
             SwitchPreference("morphe_show_watch_later_button"),
@@ -251,7 +251,7 @@ val navigationBarPatch = patch(
             SwitchPreference("morphe_show_settings_button"),
             SwitchPreference("morphe_show_settings_button_type", summary = true),
             SwitchPreference("morphe_you_button_account_switcher", summary = true),
-            SwitchPreference("morphe_hide_you_button", summary = true),
+            SwitchPreference("morphe_show_you_button", summary = true),
             NonInteractivePreference(
                 "morphe_navigation_buttons_order",
                 tag = "app.morphe.extension.youtube.settings.preference.NavigationButtonsOrderPreference",
@@ -939,7 +939,7 @@ val navigationBarPatch = patch(
             SwitchPreference("morphe_hide_toolbar_cast_button", titleKey = "morphe_hide_cast_button_title"),
             SwitchPreference("morphe_hide_toolbar_chat_button"),
             SwitchPreference("morphe_hide_toolbar_companion_button"),
-            SwitchPreference("morphe_hide_toolbar_create_button", titleKey = "morphe_hide_create_button_title"),
+            SwitchPreference("morphe_hide_toolbar_create_button", titleKey = "morphe_show_create_button_title"),
             SwitchPreference("morphe_hide_toolbar_microphone_button"),
             SwitchPreference("morphe_hide_toolbar_notification_button", titleKey = "morphe_hide_notifications_button_title"),
             SwitchPreference("morphe_hide_toolbar_search_button", titleKey = "morphe_hide_search_button_title"),

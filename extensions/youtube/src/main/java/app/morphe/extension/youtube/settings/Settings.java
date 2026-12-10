@@ -431,10 +431,12 @@ public class Settings extends SharedYouTubeSettings {
 
     // Navigation buttons (General)
     public static final BooleanSetting HIDE_NAVIGATION_BAR = new BooleanSetting("morphe_hide_navigation_bar", FALSE, true, "morphe_hide_navigation_bar_user_dialog_message");
-    public static final BooleanSetting HIDE_HOME_BUTTON = new BooleanSetting("morphe_hide_home_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
-    public static final BooleanSetting HIDE_SHORTS_BUTTON = new BooleanSetting("morphe_hide_shorts_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
-    public static final BooleanSetting HIDE_CREATE_BUTTON = new BooleanSetting("morphe_hide_create_button", FALSE, true, new HideCreateButtonAvailability());
-    public static final BooleanSetting HIDE_SUBSCRIPTIONS_BUTTON = new BooleanSetting("morphe_hide_subscriptions_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
+    // Navigation buttons use "Show" now, not "Hide": ON means the button is shown.
+    // The old Hide values are flipped once on first run, see initialize().
+    public static final BooleanSetting SHOW_HOME_BUTTON = new BooleanSetting("morphe_show_home_button", TRUE, true, parentNot(HIDE_NAVIGATION_BAR));
+    public static final BooleanSetting SHOW_SHORTS_BUTTON = new BooleanSetting("morphe_show_shorts_button", TRUE, true, parentNot(HIDE_NAVIGATION_BAR));
+    public static final BooleanSetting SHOW_CREATE_BUTTON = new BooleanSetting("morphe_show_create_button", TRUE, true, new HideCreateButtonAvailability());
+    public static final BooleanSetting SHOW_SUBSCRIPTIONS_BUTTON = new BooleanSetting("morphe_show_subscriptions_button", TRUE, true, parentNot(HIDE_NAVIGATION_BAR));
     public static final BooleanSetting HIDE_NOTIFICATIONS_BUTTON = new BooleanSetting("morphe_hide_notifications_button", FALSE, true, new HideNotificationsButtonAvailability());
     public static final BooleanSetting SWAP_CREATE_WITH_NOTIFICATIONS_BUTTON = new BooleanSetting("morphe_swap_create_with_notifications_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
     public static final BooleanSetting SHOW_SEARCH_BUTTON = new BooleanSetting("morphe_show_search_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
@@ -498,7 +500,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_TOOLBAR_SEARCH_BUTTON = new BooleanSetting("morphe_hide_toolbar_search_button", FALSE, true);
     public static final BooleanSetting SHOW_TOOLBAR_SETTINGS_BUTTON = new BooleanSetting("morphe_show_toolbar_settings_button", FALSE, true);
     public static final BooleanSetting SHOW_TOOLBAR_SETTINGS_BUTTON_TYPE = new BooleanSetting("morphe_show_toolbar_settings_button_type", FALSE, true, parent(SHOW_TOOLBAR_SETTINGS_BUTTON));
-    public static final BooleanSetting HIDE_YOU_BUTTON = new BooleanSetting("morphe_hide_you_button", FALSE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), parentsAny(SHOW_TOOLBAR_SETTINGS_BUTTON, SHOW_SETTINGS_BUTTON)));
+    public static final BooleanSetting SHOW_YOU_BUTTON = new BooleanSetting("morphe_show_you_button", TRUE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), parentsAny(SHOW_TOOLBAR_SETTINGS_BUTTON, SHOW_SETTINGS_BUTTON)));
     public static final StringSetting TOOLBAR_BUTTONS_ORDER = new StringSetting("morphe_toolbar_buttons_order", "", true);
     public static final StringSetting TOOLBAR_BUTTONS_DISCOVERED = new StringSetting("morphe_toolbar_buttons_discovered", "", false, false);
 
@@ -1228,6 +1230,11 @@ public class Settings extends SharedYouTubeSettings {
     private static final BooleanSetting DEPRECATED_HIDE_DOODLES = new BooleanSetting("morphe_hide_doodles", FALSE);
     private static final BooleanSetting DEPRECATED_HIDE_ENDSCREEN_CARDS = new BooleanSetting("morphe_hide_endscreen_cards", FALSE);
     private static final BooleanSetting DEPRECATED_HIDE_FILTER_BAR_FEED_IN_FEED = new BooleanSetting("morphe_hide_filter_bar_feed_in_feed", FALSE, true);
+    private static final BooleanSetting DEPRECATED_HIDE_HOME_BUTTON = new BooleanSetting("morphe_hide_home_button", FALSE, true);
+    private static final BooleanSetting DEPRECATED_HIDE_SHORTS_BUTTON = new BooleanSetting("morphe_hide_shorts_button", FALSE, true);
+    private static final BooleanSetting DEPRECATED_HIDE_CREATE_BUTTON = new BooleanSetting("morphe_hide_create_button", FALSE, true);
+    private static final BooleanSetting DEPRECATED_HIDE_SUBSCRIPTIONS_BUTTON = new BooleanSetting("morphe_hide_subscriptions_button", FALSE, true);
+    private static final BooleanSetting DEPRECATED_HIDE_YOU_BUTTON = new BooleanSetting("morphe_hide_you_button", FALSE, true);
     private static final BooleanSetting DEPRECATED_HIDE_FILTER_BAR_FEED_IN_HISTORY = new BooleanSetting("morphe_hide_filter_bar_feed_in_history", FALSE);
     private static final BooleanSetting DEPRECATED_HIDE_FILTER_BAR_FEED_IN_RELATED_VIDEOS = new BooleanSetting("morphe_hide_filter_bar_feed_in_related_videos", FALSE, true);
     private static final BooleanSetting DEPRECATED_HIDE_FILTER_BAR_FEED_IN_SEARCH = new BooleanSetting("morphe_hide_filter_bar_feed_in_search", FALSE, true);
@@ -1549,6 +1556,29 @@ public class Settings extends SharedYouTubeSettings {
 
             TOOLBAR_BUTTONS_ORDER.save(String.join(",", order));
             DEPRECATED_SHOW_TOOLBAR_SETTINGS_BUTTON_INDEX.resetToDefault();
+        }
+
+        // Navigation buttons were "Hide" (OFF = shown) and are now "Show" (ON = shown).
+        // Flip the old value once, so a button that was shown stays shown.
+        if (!DEPRECATED_HIDE_HOME_BUTTON.isSetToDefault()) {
+            SHOW_HOME_BUTTON.save(!DEPRECATED_HIDE_HOME_BUTTON.get());
+            DEPRECATED_HIDE_HOME_BUTTON.resetToDefault();
+        }
+        if (!DEPRECATED_HIDE_SHORTS_BUTTON.isSetToDefault()) {
+            SHOW_SHORTS_BUTTON.save(!DEPRECATED_HIDE_SHORTS_BUTTON.get());
+            DEPRECATED_HIDE_SHORTS_BUTTON.resetToDefault();
+        }
+        if (!DEPRECATED_HIDE_CREATE_BUTTON.isSetToDefault()) {
+            SHOW_CREATE_BUTTON.save(!DEPRECATED_HIDE_CREATE_BUTTON.get());
+            DEPRECATED_HIDE_CREATE_BUTTON.resetToDefault();
+        }
+        if (!DEPRECATED_HIDE_SUBSCRIPTIONS_BUTTON.isSetToDefault()) {
+            SHOW_SUBSCRIPTIONS_BUTTON.save(!DEPRECATED_HIDE_SUBSCRIPTIONS_BUTTON.get());
+            DEPRECATED_HIDE_SUBSCRIPTIONS_BUTTON.resetToDefault();
+        }
+        if (!DEPRECATED_HIDE_YOU_BUTTON.isSetToDefault()) {
+            SHOW_YOU_BUTTON.save(!DEPRECATED_HIDE_YOU_BUTTON.get());
+            DEPRECATED_HIDE_YOU_BUTTON.resetToDefault();
         }
 
         // The native queue requires 21.16+.
