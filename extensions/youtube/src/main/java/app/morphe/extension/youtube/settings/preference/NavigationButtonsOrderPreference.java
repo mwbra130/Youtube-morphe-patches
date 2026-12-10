@@ -101,6 +101,8 @@ public class NavigationButtonsOrderPreference extends Preference {
                 case NavigationBarPatch.SETTINGS_PIVOT_IDENTIFIER,
                      NavigationBarPatch.SETTING_BUTTON_ENUM_NAME -> str("menu_settings");
                 case NavigationBarPatch.WATCH_LATER_PIVOT_IDENTIFIER -> str("morphe_watch_later");
+                case NavigationBarPatch.HISTORY_PIVOT_IDENTIFIER -> str("morphe_history");
+                case NavigationBarPatch.DOWNLOADS_PIVOT_IDENTIFIER -> str("morphe_downloads");
                 case HistoryNavigation.PIVOT_IDENTIFIER -> str("morphe_series_tracker_ui_series");
                 default -> discoveredButtons.get(id);
             });

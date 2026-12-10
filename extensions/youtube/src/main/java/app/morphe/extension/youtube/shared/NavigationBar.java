@@ -861,6 +861,10 @@ public final class NavigationBar {
          */
         HISTORY("WATCH_HISTORY", "WATCH_HISTORY_CAIRO"),
         /**
+         * Only shown when 'Show Downloads' is turned on.
+         */
+        DOWNLOADS("OFFLINE_DOWNLOAD", "OFFLINE_DOWNLOAD_CAIRO"),
+        /**
          * Only shown when 'Show Series in navigation bar' is turned on.
          */
         SERIES("PLAYLISTS"),
@@ -900,7 +904,7 @@ public final class NavigationBar {
         boolean closesSearch() {
             return this == HOME || this == SHORTS || this == SUBSCRIPTIONS
                     || this == NOTIFICATIONS || this == SERIES || this == WATCH_LATER
-                    || this == HISTORY || this == LIBRARY;
+                    || this == HISTORY || this == DOWNLOADS || this == LIBRARY;
         }
 
         /**
