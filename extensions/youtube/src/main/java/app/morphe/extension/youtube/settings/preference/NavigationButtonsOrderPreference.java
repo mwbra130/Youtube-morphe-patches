@@ -105,7 +105,12 @@ public class NavigationButtonsOrderPreference extends Preference {
         final int contentWidth = GlassNavigationBarLayout.lastContentWidth > 0
                 ? GlassNavigationBarLayout.lastContentWidth : Dim.dp24;
         final int maxIcons;
-        if (toolbar || !YouTubeGlassNavigationBar.isEnabled()) {
+        // isEnabled() is package-private in YouTubeGlassNavigationBar, so check
+        // the same settings here instead: glass on, not Opaque style, bar not hidden.
+        boolean glassEnabled = Settings.NAVIGATION_BAR_GLASS.get()
+                && Settings.NAVIGATION_BAR_STYLE.get() != NavigationBarPatch.NavigationBarStyle.OPAQUE
+                && !Settings.HIDE_NAVIGATION_BAR.get();
+        if (toolbar || !glassEnabled) {
             maxIcons = total;
         } else {
             maxIcons = GlassNavigationBarLayout.getButtonsLayout(screenWidth, total, contentWidth,
