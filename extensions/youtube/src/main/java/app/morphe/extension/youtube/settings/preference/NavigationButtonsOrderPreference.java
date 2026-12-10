@@ -97,6 +97,9 @@ public class NavigationButtonsOrderPreference extends Preference {
         }
 
         final int foregroundColor = ThemeUtils.getAppForegroundColor();
+        // The lambda of the OK button can only use a variable that is never reassigned,
+        // and discoveredButtons was reassigned above, so use this final copy in it.
+        final Map<String, String> finalDiscoveredButtons = discoveredButtons;
 
         // How many icons fit at the current width, the same maths as the glass
         // navigation bar size setting. Shown buttons that do not fit are hidden.
@@ -284,7 +287,7 @@ public class NavigationButtonsOrderPreference extends Preference {
                     for (String id : names) {
                         Switch shownSwitch = shownSwitches.get(id);
                         if (shownSwitch == null) continue;
-                        if (saveShown(id, labelFor(id, discoveredButtons), shownSwitch.isChecked())) changed = true;
+                        if (saveShown(id, labelFor(id, finalDiscoveredButtons), shownSwitch.isChecked())) changed = true;
                     }
                     if (changed) {
                         // The buttons are ordered when the bar is created.
