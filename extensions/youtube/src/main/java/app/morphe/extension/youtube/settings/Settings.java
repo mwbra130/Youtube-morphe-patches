@@ -88,6 +88,7 @@ import app.morphe.extension.youtube.patches.MiniplayerPatch.MiniplayerType;
 import app.morphe.extension.youtube.patches.NavigationBarPatch;
 import app.morphe.extension.youtube.patches.NavigationBarPatch.HideCreateButtonAvailability;
 import app.morphe.extension.youtube.patches.NavigationBarPatch.HideNotificationsButtonAvailability;
+import app.morphe.extension.youtube.patches.NavigationBarPatch.NavigationButtonShownAvailability;
 import app.morphe.extension.youtube.patches.NavigationBarPatch.NavigationBarStyle;
 import app.morphe.extension.youtube.patches.OpenShortsInRegularPlayerPatch.ShortsPlayerType;
 import app.morphe.extension.youtube.patches.OpenVideosFullscreenHookPatch.OpenFullscreenMode;
@@ -431,19 +432,17 @@ public class Settings extends SharedYouTubeSettings {
 
     // Navigation buttons (General)
     public static final BooleanSetting HIDE_NAVIGATION_BAR = new BooleanSetting("morphe_hide_navigation_bar", FALSE, true, "morphe_hide_navigation_bar_user_dialog_message");
-    // Navigation buttons use "Show" now, not "Hide": ON means the button is shown.
-    // The old Hide values are flipped once on first run, see initialize().
-    public static final BooleanSetting SHOW_HOME_BUTTON = new BooleanSetting("morphe_show_home_button", TRUE, true, parentNot(HIDE_NAVIGATION_BAR));
-    public static final BooleanSetting SHOW_SHORTS_BUTTON = new BooleanSetting("morphe_show_shorts_button", TRUE, true, parentNot(HIDE_NAVIGATION_BAR));
-    public static final BooleanSetting SHOW_CREATE_BUTTON = new BooleanSetting("morphe_show_create_button", TRUE, true, new HideCreateButtonAvailability());
-    public static final BooleanSetting SHOW_SUBSCRIPTIONS_BUTTON = new BooleanSetting("morphe_show_subscriptions_button", TRUE, true, parentNot(HIDE_NAVIGATION_BAR));
-    public static final BooleanSetting HIDE_NOTIFICATIONS_BUTTON = new BooleanSetting("morphe_hide_notifications_button", FALSE, true, new HideNotificationsButtonAvailability());
+    public static final BooleanSetting SHOW_HOME_BUTTON = new BooleanSetting("morphe_show_home_button", TRUE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), new NavigationButtonShownAvailability("morphe_show_home_button")));
+    public static final BooleanSetting SHOW_SHORTS_BUTTON = new BooleanSetting("morphe_show_shorts_button", TRUE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), new NavigationButtonShownAvailability("morphe_show_shorts_button")));
+    public static final BooleanSetting SHOW_CREATE_BUTTON = new BooleanSetting("morphe_show_create_button", TRUE, true, parentsAll(new HideCreateButtonAvailability(), new NavigationButtonShownAvailability("morphe_show_create_button")));
+    public static final BooleanSetting SHOW_SUBSCRIPTIONS_BUTTON = new BooleanSetting("morphe_show_subscriptions_button", TRUE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), new NavigationButtonShownAvailability("morphe_show_subscriptions_button")));
+    public static final BooleanSetting SHOW_NOTIFICATIONS_BUTTON = new BooleanSetting("morphe_show_notifications_button", TRUE, true, parentsAll(new HideNotificationsButtonAvailability(), new NavigationButtonShownAvailability("morphe_show_notifications_button")));
     public static final BooleanSetting SWAP_CREATE_WITH_NOTIFICATIONS_BUTTON = new BooleanSetting("morphe_swap_create_with_notifications_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
-    public static final BooleanSetting SHOW_SEARCH_BUTTON = new BooleanSetting("morphe_show_search_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
-    public static final BooleanSetting SHOW_WATCH_LATER_BUTTON = new BooleanSetting("morphe_show_watch_later_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
-    public static final BooleanSetting SHOW_HISTORY_BUTTON = new BooleanSetting("morphe_show_history_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
-    public static final BooleanSetting SHOW_DOWNLOADS_BUTTON = new BooleanSetting("morphe_show_downloads_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
-    public static final BooleanSetting SHOW_SETTINGS_BUTTON = new BooleanSetting("morphe_show_settings_button", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
+    public static final BooleanSetting SHOW_SEARCH_BUTTON = new BooleanSetting("morphe_show_search_button", FALSE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), new NavigationButtonShownAvailability("morphe_show_search_button")));
+    public static final BooleanSetting SHOW_WATCH_LATER_BUTTON = new BooleanSetting("morphe_show_watch_later_button", FALSE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), new NavigationButtonShownAvailability("morphe_show_watch_later_button")));
+    public static final BooleanSetting SHOW_HISTORY_BUTTON = new BooleanSetting("morphe_show_history_button", FALSE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), new NavigationButtonShownAvailability("morphe_show_history_button")));
+    public static final BooleanSetting SHOW_DOWNLOADS_BUTTON = new BooleanSetting("morphe_show_downloads_button", FALSE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), new NavigationButtonShownAvailability("morphe_show_downloads_button")));
+    public static final BooleanSetting SHOW_SETTINGS_BUTTON = new BooleanSetting("morphe_show_settings_button", FALSE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), new NavigationButtonShownAvailability("morphe_show_settings_button")));
     public static final BooleanSetting SHOW_SETTINGS_BUTTON_TYPE = new BooleanSetting("morphe_show_settings_button_type", FALSE, true, parent(SHOW_SETTINGS_BUTTON));
     public static final BooleanSetting YOU_BUTTON_ACCOUNT_SWITCHER = new BooleanSetting("morphe_you_button_account_switcher", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
     public static final StringSetting NAVIGATION_BUTTONS_ORDER = new StringSetting("morphe_navigation_buttons_order", "", true, parentNot(HIDE_NAVIGATION_BAR));
@@ -500,7 +499,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_TOOLBAR_SEARCH_BUTTON = new BooleanSetting("morphe_hide_toolbar_search_button", FALSE, true);
     public static final BooleanSetting SHOW_TOOLBAR_SETTINGS_BUTTON = new BooleanSetting("morphe_show_toolbar_settings_button", FALSE, true);
     public static final BooleanSetting SHOW_TOOLBAR_SETTINGS_BUTTON_TYPE = new BooleanSetting("morphe_show_toolbar_settings_button_type", FALSE, true, parent(SHOW_TOOLBAR_SETTINGS_BUTTON));
-    public static final BooleanSetting SHOW_YOU_BUTTON = new BooleanSetting("morphe_show_you_button", TRUE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), parentsAny(SHOW_TOOLBAR_SETTINGS_BUTTON, SHOW_SETTINGS_BUTTON)));
+    public static final BooleanSetting SHOW_YOU_BUTTON = new BooleanSetting("morphe_show_you_button", TRUE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), parentsAny(SHOW_TOOLBAR_SETTINGS_BUTTON, SHOW_SETTINGS_BUTTON), new NavigationButtonShownAvailability("morphe_show_you_button")));
     public static final StringSetting TOOLBAR_BUTTONS_ORDER = new StringSetting("morphe_toolbar_buttons_order", "", true);
     public static final StringSetting TOOLBAR_BUTTONS_DISCOVERED = new StringSetting("morphe_toolbar_buttons_discovered", "", false, false);
 
@@ -1235,6 +1234,7 @@ public class Settings extends SharedYouTubeSettings {
     private static final BooleanSetting DEPRECATED_HIDE_CREATE_BUTTON = new BooleanSetting("morphe_hide_create_button", FALSE, true);
     private static final BooleanSetting DEPRECATED_HIDE_SUBSCRIPTIONS_BUTTON = new BooleanSetting("morphe_hide_subscriptions_button", FALSE, true);
     private static final BooleanSetting DEPRECATED_HIDE_YOU_BUTTON = new BooleanSetting("morphe_hide_you_button", FALSE, true);
+    private static final BooleanSetting DEPRECATED_HIDE_NOTIFICATIONS_BUTTON = new BooleanSetting("morphe_hide_notifications_button", FALSE, true);
     private static final BooleanSetting DEPRECATED_HIDE_FILTER_BAR_FEED_IN_HISTORY = new BooleanSetting("morphe_hide_filter_bar_feed_in_history", FALSE);
     private static final BooleanSetting DEPRECATED_HIDE_FILTER_BAR_FEED_IN_RELATED_VIDEOS = new BooleanSetting("morphe_hide_filter_bar_feed_in_related_videos", FALSE, true);
     private static final BooleanSetting DEPRECATED_HIDE_FILTER_BAR_FEED_IN_SEARCH = new BooleanSetting("morphe_hide_filter_bar_feed_in_search", FALSE, true);
@@ -1558,8 +1558,6 @@ public class Settings extends SharedYouTubeSettings {
             DEPRECATED_SHOW_TOOLBAR_SETTINGS_BUTTON_INDEX.resetToDefault();
         }
 
-        // Navigation buttons were "Hide" (OFF = shown) and are now "Show" (ON = shown).
-        // Flip the old value once, so a button that was shown stays shown.
         if (!DEPRECATED_HIDE_HOME_BUTTON.isSetToDefault()) {
             SHOW_HOME_BUTTON.save(!DEPRECATED_HIDE_HOME_BUTTON.get());
             DEPRECATED_HIDE_HOME_BUTTON.resetToDefault();
@@ -1579,6 +1577,10 @@ public class Settings extends SharedYouTubeSettings {
         if (!DEPRECATED_HIDE_YOU_BUTTON.isSetToDefault()) {
             SHOW_YOU_BUTTON.save(!DEPRECATED_HIDE_YOU_BUTTON.get());
             DEPRECATED_HIDE_YOU_BUTTON.resetToDefault();
+        }
+        if (!DEPRECATED_HIDE_NOTIFICATIONS_BUTTON.isSetToDefault()) {
+            SHOW_NOTIFICATIONS_BUTTON.save(!DEPRECATED_HIDE_NOTIFICATIONS_BUTTON.get());
+            DEPRECATED_HIDE_NOTIFICATIONS_BUTTON.resetToDefault();
         }
 
         // The native queue requires 21.16+.

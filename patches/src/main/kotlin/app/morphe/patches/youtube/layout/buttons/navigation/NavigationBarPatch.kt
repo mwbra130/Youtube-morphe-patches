@@ -39,6 +39,7 @@ import app.morphe.patches.shared.misc.fix.proto.parseByteArrayMethodRef
 import app.morphe.patches.shared.misc.fix.proto.parseByteArrayWithRegistryMethodRef
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
 import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreference
+import app.morphe.patches.shared.misc.settings.preference.PreferenceCategory
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference.Sorting
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
@@ -239,19 +240,25 @@ val navigationBarPatch = patch(
 
     execute {
         val navPreferences = mutableSetOf(
-            SwitchPreference("morphe_show_home_button"),
-            SwitchPreference("morphe_show_shorts_button"),
-            SwitchPreference("morphe_show_create_button"),
-            SwitchPreference("morphe_show_subscriptions_button"),
-            SwitchPreference("morphe_hide_notifications_button"),
-            SwitchPreference("morphe_show_search_button"),
-            SwitchPreference("morphe_show_watch_later_button"),
-            SwitchPreference("morphe_show_history_button"),
-            SwitchPreference("morphe_show_downloads_button"),
-            SwitchPreference("morphe_show_settings_button"),
+            PreferenceCategory(
+                key = "morphe_show_navigation_bar_buttons",
+                sorting = Sorting.UNSORTED,
+                preferences = setOf(
+                    SwitchPreference("morphe_show_home_button"),
+                    SwitchPreference("morphe_show_shorts_button"),
+                    SwitchPreference("morphe_show_create_button"),
+                    SwitchPreference("morphe_show_subscriptions_button"),
+                    SwitchPreference("morphe_show_notifications_button"),
+                    SwitchPreference("morphe_show_search_button"),
+                    SwitchPreference("morphe_show_watch_later_button"),
+                    SwitchPreference("morphe_show_history_button"),
+                    SwitchPreference("morphe_show_downloads_button"),
+                    SwitchPreference("morphe_show_settings_button"),
+                    SwitchPreference("morphe_show_you_button", summary = true)
+                )
+            ),
             SwitchPreference("morphe_show_settings_button_type", summary = true),
             SwitchPreference("morphe_you_button_account_switcher", summary = true),
-            SwitchPreference("morphe_show_you_button", summary = true),
             NonInteractivePreference(
                 "morphe_navigation_buttons_order",
                 tag = "app.morphe.extension.youtube.settings.preference.NavigationButtonsOrderPreference",

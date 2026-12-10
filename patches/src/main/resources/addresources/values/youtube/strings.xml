@@ -657,6 +657,7 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_disable_toolbar_navigation_tabs_title">Disable toolbar navigation tabs</string>
     <string name="morphe_disable_toolbar_navigation_tabs_summary">Shows Subscriptions in the navigation bar, if YouTube moves it to a tab at the top of Home</string>
     <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
+    <string name="morphe_show_navigation_bar_buttons_title">Show in navigation bar:</string>
     <string name="morphe_show_home_button_title">Home</string>
     <!-- "You" should be translated using the same localized wording YouTube displays for the navigation button. -->
     <string name="morphe_show_you_button_title">You</string>
@@ -667,6 +668,8 @@ To access Settings, enable the Settings button via Navigation → Toolbar → Sh
     <string name="morphe_hide_navigation_new_content_dot_title">Hide new content dot</string>
     <!-- 'Notifications' should be translated using the same localized wording YouTube displays for the tab. -->
     <string name="morphe_hide_notifications_button_title">Hide Notifications button</string>
+    <string name="morphe_show_notifications_button_title">Notifications</string>
+    <string name="morphe_show_settings_button_title">Settings</string>
     <!-- 'Shorts' should be translated using the same localized wording YouTube displays for the tab. -->
     <string name="morphe_show_shorts_button_title">Shorts</string>
     <!-- 'Subscriptions' should be translated using the same localized wording YouTube displays for the tab. -->
@@ -695,7 +698,7 @@ To access Settings, enable the Settings button via Navigation → Toolbar → Sh
     <string name="morphe_navigation_bar_style_entry_4">Opaque</string>
     <string name="morphe_navigation_bar_style_user_dialog_message">This style may not be supported by your device or YouTube version, and can cause layout issues or crashes</string>
     <string name="morphe_navigation_buttons_order_title">Navigation buttons order</string>
-    <string name="morphe_navigation_buttons_order_preview_hint">Drag a row up or down to reorder, tap Shown to show or hide it</string>
+    <string name="morphe_navigation_buttons_order_preview_hint">Hold an icon and move it left or right to reorder</string>
     <string name="morphe_navigation_buttons_order_summary">Drag the buttons to change their order in the navigation bar</string>
     <string name="morphe_show_search_button_title">Search</string>
     <string name="morphe_show_settings_button_type_summary">When enabled, tap opens Morphe settings and long press opens YouTube settings, disable to swap</string>
@@ -707,7 +710,6 @@ To access Settings, enable the Settings button via Navigation → Toolbar → Sh
     <string name="morphe_navigation_buttons_order_max_icons">Select a max of %1$d icons</string>
     <string name="morphe_navigation_buttons_order_change_width">Change width to increase icon capacity</string>
     <string name="morphe_navigation_buttons_order_buttons_shown">Buttons shown: %1$d of %2$d</string>
-    <string name="morphe_navigation_buttons_order_shown">Shown</string>
     <string name="morphe_swap_create_with_notifications_button_title">Swap Create button with Notifications button</string>
     <string name="morphe_swap_create_with_notifications_button_summary">Moves the Notifications button to the navigation bar and the Create button to the toolbar. If changes do not take effect, try switching to Incognito mode</string>
     <string name="morphe_toolbar_buttons_order_title">Toolbar buttons order</string>

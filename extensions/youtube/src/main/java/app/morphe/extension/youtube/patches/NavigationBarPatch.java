@@ -18,6 +18,7 @@ import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -70,9 +71,11 @@ import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.glass.GlassBackdrop;
+import app.morphe.extension.shared.ui.glass.GlassNavigationBarLayout;
 import app.morphe.extension.shared.innertube.GuideResponseOuterClass.Accessibility;
 import app.morphe.extension.shared.innertube.GuideResponseOuterClass.AccessibilityData;
 import app.morphe.extension.shared.innertube.GuideResponseOuterClass.BrowseEndpoint;
@@ -114,7 +117,7 @@ public final class NavigationBarPatch {
         {
             put(NavigationBar.NavigationButton.HOME, !Settings.SHOW_HOME_BUTTON.get());
             put(NavigationBar.NavigationButton.CREATE, !Settings.SHOW_CREATE_BUTTON.get());
-            put(NavigationBar.NavigationButton.NOTIFICATIONS, Settings.HIDE_NOTIFICATIONS_BUTTON.get());
+            put(NavigationBar.NavigationButton.NOTIFICATIONS, !Settings.SHOW_NOTIFICATIONS_BUTTON.get());
             put(NavigationBar.NavigationButton.SHORTS, !Settings.SHOW_SHORTS_BUTTON.get());
             put(NavigationBar.NavigationButton.SUBSCRIPTIONS, !Settings.SHOW_SUBSCRIPTIONS_BUTTON.get());
             put(NavigationBar.NavigationButton.LIBRARY, !Settings.SHOW_YOU_BUTTON.get()
@@ -146,6 +149,89 @@ public final class NavigationBarPatch {
         public List<Setting<?>> getParentSettings() {
             return List.of(Settings.HIDE_NAVIGATION_BAR, Settings.SWAP_CREATE_WITH_NOTIFICATIONS_BUTTON);
         }
+    }
+
+    public static final class NavigationButtonShownAvailability implements Setting.Availability {
+        private final String key;
+
+        public NavigationButtonShownAvailability(String key) {
+            this.key = key;
+        }
+
+        @Override
+        public boolean isAvailable() {
+            BooleanSetting setting = settingForKey(key);
+            if (setting != null && setting.get()) return true;
+            return shownNavigationButtonCount() < maxNavigationBarIcons(navigationButtonSettings().size());
+        }
+
+        @Override
+        public List<Setting<?>> getParentSettings() {
+            List<Setting<?>> parents = new ArrayList<>(navigationButtonSettings());
+            parents.add(Settings.NAVIGATION_BAR_GLASS);
+            parents.add(Settings.NAVIGATION_BAR_STYLE);
+            parents.add(Settings.NAVIGATION_BAR_GLASS_WIDTH);
+            parents.add(Settings.NAVIGATION_BAR_GLASS_BUTTON_SPACING);
+            parents.add(Settings.HIDE_NAVIGATION_BAR);
+            return parents;
+        }
+    }
+
+    private static List<BooleanSetting> navigationButtonSettings() {
+        return List.of(
+                Settings.SHOW_HOME_BUTTON,
+                Settings.SHOW_SHORTS_BUTTON,
+                Settings.SHOW_CREATE_BUTTON,
+                Settings.SHOW_SUBSCRIPTIONS_BUTTON,
+                Settings.SHOW_NOTIFICATIONS_BUTTON,
+                Settings.SHOW_SEARCH_BUTTON,
+                Settings.SHOW_WATCH_LATER_BUTTON,
+                Settings.SHOW_HISTORY_BUTTON,
+                Settings.SHOW_DOWNLOADS_BUTTON,
+                Settings.SHOW_SETTINGS_BUTTON,
+                Settings.SHOW_YOU_BUTTON,
+                Settings.SERIES_TRACKER_NAVIGATION_BUTTON
+        );
+    }
+
+    private static BooleanSetting settingForKey(String key) {
+        return switch (key) {
+            case "morphe_show_home_button" -> Settings.SHOW_HOME_BUTTON;
+            case "morphe_show_shorts_button" -> Settings.SHOW_SHORTS_BUTTON;
+            case "morphe_show_create_button" -> Settings.SHOW_CREATE_BUTTON;
+            case "morphe_show_subscriptions_button" -> Settings.SHOW_SUBSCRIPTIONS_BUTTON;
+            case "morphe_show_notifications_button" -> Settings.SHOW_NOTIFICATIONS_BUTTON;
+            case "morphe_show_search_button" -> Settings.SHOW_SEARCH_BUTTON;
+            case "morphe_show_watch_later_button" -> Settings.SHOW_WATCH_LATER_BUTTON;
+            case "morphe_show_history_button" -> Settings.SHOW_HISTORY_BUTTON;
+            case "morphe_show_downloads_button" -> Settings.SHOW_DOWNLOADS_BUTTON;
+            case "morphe_show_settings_button" -> Settings.SHOW_SETTINGS_BUTTON;
+            case "morphe_show_you_button" -> Settings.SHOW_YOU_BUTTON;
+            default -> null;
+        };
+    }
+
+    private static int shownNavigationButtonCount() {
+        int count = 0;
+        for (BooleanSetting setting : navigationButtonSettings()) {
+            if (setting.get()) count++;
+        }
+        return count;
+    }
+
+    public static int maxNavigationBarIcons(int buttons) {
+        boolean glassEnabled = Settings.NAVIGATION_BAR_GLASS.get()
+                && Settings.NAVIGATION_BAR_STYLE.get() != NavigationBarStyle.OPAQUE
+                && !Settings.HIDE_NAVIGATION_BAR.get();
+        if (!glassEnabled) return buttons;
+        int screenWidth = Resources.getSystem().getDisplayMetrics().widthPixels;
+        int contentWidth = GlassNavigationBarLayout.lastContentWidth > 0
+                ? GlassNavigationBarLayout.lastContentWidth : Dim.dp24;
+        return GlassNavigationBarLayout.getButtonsLayout(screenWidth, buttons, contentWidth,
+                GlassNavigationBarLayout.lastMinButtonWidth,
+                Settings.NAVIGATION_BAR_GLASS_WIDTH.get(),
+                Dim.dp(Settings.NAVIGATION_BAR_GLASS_BUTTON_SPACING.get()),
+                YouTubeGlassNavigationBar.MARGIN_HORIZONTAL)[0];
     }
 
     public enum NavigationBarStyle {
@@ -1819,9 +1905,6 @@ public final class NavigationBarPatch {
         if (SHOW_SETTINGS_BUTTON && pivotBarSettingsRenderer != null) {
             newList.add(index, pivotBarSettingsRenderer);
         }
-        // History and Downloads go after You, not before it: the bar only fits
-        // 5 buttons in the glass layout, so adding them before You pushed You off.
-        // Use the existing Navigation buttons order setting to move them earlier.
         if (SHOW_HISTORY_BUTTON && pivotBarHistoryRenderer != null) {
             newList.add(pivotBarHistoryRenderer);
         }
@@ -2528,7 +2611,7 @@ public final class NavigationBarPatch {
                     toolbarCreateButton = buttonRenderer;
                 }
             } else if (SWAP_CREATE_WITH_NOTIFICATIONS_BUTTON && Utils.equalsAny(iconName, NOTIFICATION_BUTTON_ENUMS)
-                    && notificationsTabCreated && !HIDE_NAVIGATION_BAR && !Settings.HIDE_NOTIFICATIONS_BUTTON.get()) {
+                    && notificationsTabCreated && !HIDE_NAVIGATION_BAR && Settings.SHOW_NOTIFICATIONS_BUTTON.get()) {
                 MessageLite createButton = toolbarCreateButton;
                 if (createButton != null) {
                     return createButton;

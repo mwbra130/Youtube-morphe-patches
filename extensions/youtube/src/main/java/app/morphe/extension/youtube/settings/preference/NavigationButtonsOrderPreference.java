@@ -8,26 +8,35 @@
 package app.morphe.extension.youtube.settings.preference;
 
 import static app.morphe.extension.shared.StringRef.str;
-import static app.morphe.extension.shared.settings.preference.ColorPickerPreference.DISABLED_ALPHA;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Picture;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.preference.Preference;
+import android.text.TextPaint;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
+
+import androidx.annotation.ColorInt;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -36,28 +45,20 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.ui.Dim;
+import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 import app.morphe.extension.shared.ui.glass.GlassNavigationBarLayout;
 import app.morphe.extension.youtube.patches.NavigationBarPatch;
 import app.morphe.extension.youtube.patches.YouTubeGlassNavigationBar;
-import app.morphe.extension.youtube.patches.utils.LocalQueueSheet;
 import app.morphe.extension.youtube.series.HistoryNavigation;
 import app.morphe.extension.youtube.settings.Settings;
 
-/**
- * Sorts the navigation buttons, or the toolbar buttons, by dragging their handles.
- * The list has the buttons seen in the navigation bar or toolbar, so a button shows up
- * after it was shown once, such as after it was turned on by its setting.
- * <p>
- * The top of the dialog copies the glass navigation bar size setting: a preview of
- * the bar with the real icons of the last bar, and how many icons fit at the current
- * width. Each row below it has a Shown switch, ON means the button is shown.
- */
 @SuppressWarnings({"unused", "deprecation"})
 public class NavigationButtonsOrderPreference extends Preference {
 
@@ -65,71 +66,57 @@ public class NavigationButtonsOrderPreference extends Preference {
         super(context, attrs);
     }
 
-    @SuppressLint({"ClickableViewAccessibility", "UseSwitchCompatOrMaterialCode"})
+    private List<String> dialogOrder;
+    private Map<String, String> dialogDiscovered;
+    private List<String> dialogShownButtons;
+    private Map<String, Picture> dialogIconsByLabel;
+    private String dialogSelectedLabel;
+    private boolean dialogShowLabels;
+    private int dialogMaxIcons;
+    private boolean dialogToolbar;
+    private int dialogDragging = -1;
+    private PreviewView dialogPreview;
+    private LinearLayout dialogStrip;
+    private TextView dialogShownText;
+    private int dialogForegroundColor;
+
+    @SuppressLint("ClickableViewAccessibility")
     @Override
     protected void onClick() {
         Context context = getContext();
-        final boolean toolbar = Settings.TOOLBAR_BUTTONS_ORDER.key.equals(getKey());
-        final StringSetting setting = toolbar ? Settings.TOOLBAR_BUTTONS_ORDER : Settings.NAVIGATION_BUTTONS_ORDER;
-        Map<String, String> discoveredButtons = toolbar
+        dialogToolbar = Settings.TOOLBAR_BUTTONS_ORDER.key.equals(getKey());
+        final StringSetting setting = dialogToolbar ? Settings.TOOLBAR_BUTTONS_ORDER : Settings.NAVIGATION_BUTTONS_ORDER;
+        Map<String, String> discoveredButtons = dialogToolbar
                 ? NavigationBarPatch.discoveredToolbarButtons
                 : NavigationBarPatch.discoveredNavigationButtons;
         //noinspection SynchronizationOnLocalVariableOrMethodParameter
         synchronized (discoveredButtons) {
             discoveredButtons = new LinkedHashMap<>(discoveredButtons);
         }
-        List<String> shownButtons = toolbar
+        dialogDiscovered = discoveredButtons;
+        dialogShownButtons = dialogToolbar
                 ? NavigationBarPatch.toolbarButtons
                 : NavigationBarPatch.navigationButtons;
 
-        // The saved order, or the order of the buttons shown if the order of the server is used,
-        // then the other buttons in the order they were seen.
-        List<String> order = new ArrayList<>();
-        for (String id : setting.get().isEmpty() ? shownButtons : Arrays.asList(setting.get().split(","))) {
-            if (discoveredButtons.containsKey(id) && !order.contains(id)) {
-                order.add(id);
+        dialogOrder = new ArrayList<>();
+        for (String id : setting.get().isEmpty() ? dialogShownButtons : Arrays.asList(setting.get().split(","))) {
+            if (dialogDiscovered.containsKey(id) && !dialogOrder.contains(id)) {
+                dialogOrder.add(id);
             }
         }
-        for (String id : discoveredButtons.keySet()) {
-            if (!order.contains(id)) {
-                order.add(id);
+        for (String id : dialogDiscovered.keySet()) {
+            if (!dialogOrder.contains(id)) {
+                dialogOrder.add(id);
             }
         }
 
-        final int foregroundColor = ThemeUtils.getAppForegroundColor();
-        // The lambda of the OK button can only use a variable that is never reassigned,
-        // and discoveredButtons was reassigned above, so use this final copy in it.
-        final Map<String, String> finalDiscoveredButtons = discoveredButtons;
+        dialogForegroundColor = ThemeUtils.getAppForegroundColor();
+        final int total = dialogOrder.size();
+        dialogMaxIcons = dialogToolbar ? total : NavigationBarPatch.maxNavigationBarIcons(total);
 
-        // How many icons fit at the current width, the same maths as the glass
-        // navigation bar size setting. Shown buttons that do not fit are hidden.
-        final int screenWidth = context.getResources().getDisplayMetrics().widthPixels;
-        final int total = order.size();
-        final int contentWidth = GlassNavigationBarLayout.lastContentWidth > 0
-                ? GlassNavigationBarLayout.lastContentWidth : Dim.dp24;
-        final int maxIcons;
-        // isEnabled() is package-private in YouTubeGlassNavigationBar, so check
-        // the same settings here instead: glass on, not Opaque style, bar not hidden.
-        boolean glassEnabled = Settings.NAVIGATION_BAR_GLASS.get()
-                && Settings.NAVIGATION_BAR_STYLE.get() != NavigationBarPatch.NavigationBarStyle.OPAQUE
-                && !Settings.HIDE_NAVIGATION_BAR.get();
-        if (toolbar || !glassEnabled) {
-            maxIcons = total;
-        } else {
-            maxIcons = GlassNavigationBarLayout.getButtonsLayout(screenWidth, total, contentWidth,
-                    GlassNavigationBarLayout.lastMinButtonWidth,
-                    Settings.NAVIGATION_BAR_GLASS_WIDTH.get(),
-                    Dim.dp(Settings.NAVIGATION_BAR_GLASS_BUTTON_SPACING.get()),
-                    YouTubeGlassNavigationBar.MARGIN_HORIZONTAL)[0];
-        }
-        int shownCount = 0;
-        for (String id : order) {
-            if (isShown(id, labelFor(id, discoveredButtons), shownButtons) && shownCount < maxIcons) shownCount++;
-        }
-
-        // The real icons of the last bar, copied from the glass size setting:
-        // each button view is recorded as a Picture, so the account avatar works too.
-        Map<String, Picture> iconsByLabel = new LinkedHashMap<>();
+        dialogIconsByLabel = new LinkedHashMap<>();
+        dialogSelectedLabel = "";
+        dialogShowLabels = false;
         for (WeakReference<View> reference : GlassNavigationBarLayout.lastButtons) {
             if (!(reference.get() instanceof ViewGroup button)) continue;
             View icon = null;
@@ -142,155 +129,59 @@ public class NavigationButtonsOrderPreference extends Preference {
             Picture picture = new Picture();
             icon.draw(picture.beginRecording(icon.getWidth(), icon.getHeight()));
             picture.endRecording();
-            iconsByLabel.put(labelText, picture);
+            dialogIconsByLabel.put(labelText, picture);
+            if (button.isSelected()) dialogSelectedLabel = labelText;
+            if (label instanceof TextView text && text.getVisibility() == View.VISIBLE) dialogShowLabels = true;
         }
 
-        // Preview of the bar, like the glass size setting: a capsule with the real
-        // icons of the first buttons that fit, in the current order.
-        LinearLayout previewBar = new LinearLayout(context);
-        previewBar.setOrientation(LinearLayout.HORIZONTAL);
-        previewBar.setGravity(Gravity.CENTER);
-        GradientDrawable capsule = new GradientDrawable();
-        capsule.setCornerRadius(Dim.dp24);
-        capsule.setColor(0x40000000);
-        previewBar.setBackground(capsule);
-        previewBar.setPadding(Dim.dp12, Dim.dp8, Dim.dp12, Dim.dp8);
-        int previewShown = 0;
-        for (String id : order) {
-            if (previewShown >= maxIcons) break;
-            if (!isShown(id, labelFor(id, discoveredButtons), shownButtons)) continue;
-            String labelText = labelFor(id, discoveredButtons);
-            Picture picture = iconsByLabel.get(labelText);
-            if (picture != null) {
-                Bitmap bitmap = Bitmap.createBitmap(picture.getWidth(), picture.getHeight(), Bitmap.Config.ARGB_8888);
-                new Canvas(bitmap).drawPicture(picture);
-                ImageView iconView = new ImageView(context);
-                iconView.setImageBitmap(bitmap);
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(Dim.dp24, Dim.dp24);
-                params.leftMargin = Dim.dp8;
-                params.rightMargin = Dim.dp8;
-                previewBar.addView(iconView, params);
-            } else {
-                TextView icon = new TextView(context);
-                icon.setText(iconSymbol(id));
-                icon.setTextColor(foregroundColor);
-                icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
-                icon.setGravity(Gravity.CENTER);
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                params.leftMargin = Dim.dp8;
-                params.rightMargin = Dim.dp8;
-                previewBar.addView(icon, params);
-            }
-            previewShown++;
-        }
+        int[] values = new int[]{
+                Settings.NAVIGATION_BAR_GLASS_HEIGHT.get(),
+                Settings.NAVIGATION_BAR_GLASS_WIDTH.get(),
+                Settings.NAVIGATION_BAR_GLASS_BUTTON_SPACING.get()
+        };
+        dialogPreview = new PreviewView(context, values, YouTubeGlassNavigationBar.MARGIN_HORIZONTAL, 0.5f);
 
-        LinearLayout rows = new LinearLayout(context);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        // Finger position of the drag, moved by the height of each row the dragged row passes.
-        final float[] dragStartY = new float[1];
-        // The Shown switch of each row, read on OK.
-        Map<String, Switch> shownSwitches = new LinkedHashMap<>();
-
-        for (String id : order) {
-            LinearLayout row = new LinearLayout(context);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setTag(id);
-
-            TextView label = new TextView(context);
-            label.setText(labelFor(id, discoveredButtons));
-            label.setTextColor(foregroundColor);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            boolean shown = isShown(id, labelFor(id, discoveredButtons), shownButtons);
-            if (!shown) {
-                label.setAlpha(DISABLED_ALPHA);
-            }
-            row.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-
-            TextView shownLabel = new TextView(context);
-            shownLabel.setText(str("morphe_navigation_buttons_order_shown"));
-            shownLabel.setTextColor(foregroundColor);
-            shownLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            row.addView(shownLabel, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-            Switch shownSwitch = new Switch(context);
-            shownSwitch.setChecked(shown);
-            shownSwitch.setOnCheckedChangeListener((button, checked) -> label.setAlpha(checked ? 1 : DISABLED_ALPHA));
-            shownSwitches.put(id, shownSwitch);
-            row.addView(shownSwitch, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-            View handle = new LocalQueueSheet.DragHandleView(context, foregroundColor);
-            handle.setOnTouchListener((v, event) -> {
-                switch (event.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN -> {
-                        row.getParent().requestDisallowInterceptTouchEvent(true);
-                        dragStartY[0] = event.getRawY();
-                        row.setAlpha(0.7f);
-                    }
-                    case MotionEvent.ACTION_MOVE -> {
-                        float offset = event.getRawY() - dragStartY[0];
-                        final int index = rows.indexOfChild(row);
-                        // The other row is moved, because the dragged row would lose the touch
-                        // if it's removed from the layout.
-                        if (offset > 0 && index < rows.getChildCount() - 1) {
-                            View next = rows.getChildAt(index + 1);
-                            if (offset > next.getHeight() / 2f) {
-                                rows.removeView(next);
-                                rows.addView(next, index);
-                                dragStartY[0] += next.getHeight();
-                                offset -= next.getHeight();
-                            }
-                        } else if (offset < 0 && index > 0) {
-                            View previous = rows.getChildAt(index - 1);
-                            if (-offset > previous.getHeight() / 2f) {
-                                rows.removeView(previous);
-                                rows.addView(previous, index);
-                                dragStartY[0] -= previous.getHeight();
-                                offset += previous.getHeight();
-                            }
-                        }
-                        row.setTranslationY(offset);
-                    }
-                    case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        row.animate().translationY(0).setDuration(150).start();
-                        row.setAlpha(1);
-                    }
-                    default -> {
-                        return false;
-                    }
+        dialogStrip = new LinearLayout(context);
+        dialogStrip.setOrientation(LinearLayout.HORIZONTAL);
+        dialogStrip.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN -> {
+                    dialogStrip.getParent().requestDisallowInterceptTouchEvent(true);
+                    int index = (int) (event.getX() / Dim.dp48);
+                    if (index < 0 || index >= dialogOrder.size()) return false;
+                    dialogDragging = index;
+                    refreshDialog();
+                    return true;
                 }
-                return true;
-            });
-            row.addView(handle, new LinearLayout.LayoutParams(Dim.dp48, Dim.dp48));
-
-            rows.addView(row);
-        }
+                case MotionEvent.ACTION_MOVE -> {
+                    if (dialogDragging < 0) return false;
+                    int target = (int) (event.getX() / Dim.dp48);
+                    target = Math.max(0, Math.min(target, dialogOrder.size() - 1));
+                    if (target != dialogDragging) {
+                        String id = dialogOrder.remove(dialogDragging);
+                        dialogOrder.add(target, id);
+                        dialogDragging = target;
+                        refreshDialog();
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    dialogDragging = -1;
+                    refreshDialog();
+                    return true;
+                }
+                default -> {
+                    return false;
+                }
+            }
+        });
 
         CustomDialog dialog = new CustomDialog.Builder(context)
                 .setTitle(getTitle())
                 .setOkButton(() -> {
-                    List<String> names = new ArrayList<>(rows.getChildCount());
-                    for (int i = 0, count = rows.getChildCount(); i < count; i++) {
-                        names.add((String) rows.getChildAt(i).getTag());
-                    }
-                    String newOrder = String.join(",", names);
-                    boolean changed = false;
+                    String newOrder = String.join(",", dialogOrder);
                     if (!newOrder.equals(setting.get())) {
                         setting.save(newOrder);
-                        changed = true;
-                    }
-                    // The Shown switch of each row writes its button's setting:
-                    // ON means shown, for both the Show buttons and the flipped Hide buttons.
-                    for (String id : names) {
-                        Switch shownSwitch = shownSwitches.get(id);
-                        if (shownSwitch == null) continue;
-                        if (saveShown(id, labelFor(id, finalDiscoveredButtons), shownSwitch.isChecked())) changed = true;
-                    }
-                    if (changed) {
-                        // The buttons are ordered when the bar is created.
                         AbstractPreferenceFragment.setRestartNeeded();
                     }
                 })
@@ -307,8 +198,8 @@ public class NavigationButtonsOrderPreference extends Preference {
         content.setOrientation(LinearLayout.VERTICAL);
 
         TextView header = new TextView(context);
-        header.setText(str("morphe_navigation_buttons_order_max_icons", maxIcons));
-        header.setTextColor(foregroundColor);
+        header.setText(str("morphe_navigation_buttons_order_max_icons", dialogMaxIcons));
+        header.setTextColor(dialogForegroundColor);
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         header.setGravity(Gravity.CENTER);
         content.addView(header, new LinearLayout.LayoutParams(
@@ -316,28 +207,27 @@ public class NavigationButtonsOrderPreference extends Preference {
 
         TextView widthHint = new TextView(context);
         widthHint.setText(str("morphe_navigation_buttons_order_change_width"));
-        widthHint.setTextColor(foregroundColor);
+        widthHint.setTextColor(dialogForegroundColor);
         widthHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         widthHint.setGravity(Gravity.CENTER);
         content.addView(widthHint, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        TextView shownText = new TextView(context);
-        shownText.setText(str("morphe_navigation_buttons_order_buttons_shown", shownCount, total));
-        shownText.setTextColor(foregroundColor);
-        shownText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        shownText.setGravity(Gravity.CENTER);
+        dialogShownText = new TextView(context);
+        dialogShownText.setTextColor(dialogForegroundColor);
+        dialogShownText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        dialogShownText.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams shownParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         shownParams.bottomMargin = Dim.dp12;
-        content.addView(shownText, shownParams);
+        content.addView(dialogShownText, shownParams);
 
-        content.addView(previewBar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        content.addView(dialogPreview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Dim.dp(120)));
 
         TextView hint = new TextView(context);
         hint.setText(str("morphe_navigation_buttons_order_preview_hint"));
-        hint.setTextColor(foregroundColor);
+        hint.setTextColor(dialogForegroundColor);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
@@ -346,17 +236,81 @@ public class NavigationButtonsOrderPreference extends Preference {
         hintParams.bottomMargin = Dim.dp12;
         content.addView(hint, hintParams);
 
-        ScrollView scrollView = new ScrollView(context);
-        scrollView.addView(rows);
-        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f);
-        scrollParams.bottomMargin = Dim.dp12;
-        content.addView(scrollView, scrollParams);
+        HorizontalScrollView stripScroll = new HorizontalScrollView(context);
+        stripScroll.addView(dialogStrip);
+        LinearLayout.LayoutParams stripParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        stripParams.bottomMargin = Dim.dp12;
+        content.addView(stripScroll, stripParams);
 
         dialog.addContent(content, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        refreshDialog();
         dialog.show();
+    }
+
+    private int dialogShownCount() {
+        int shownCount = 0;
+        for (String id : dialogOrder) {
+            if (isShown(id, labelFor(id, dialogDiscovered), dialogShownButtons) && shownCount < dialogMaxIcons) shownCount++;
+        }
+        return shownCount;
+    }
+
+    private void refreshDialog() {
+        dialogShownText.setText(str("morphe_navigation_buttons_order_buttons_shown",
+                dialogShownCount(), dialogOrder.size()));
+
+        List<String> previewLabels = new ArrayList<>();
+        List<Picture> previewIcons = new ArrayList<>();
+        int selected = 0;
+        int shownSlot = 0;
+        for (String id : dialogOrder) {
+            String labelText = labelFor(id, dialogDiscovered);
+            if (!isShown(id, labelText, dialogShownButtons)) continue;
+            if (labelText.equals(dialogSelectedLabel)) selected = previewLabels.size();
+            previewLabels.add(labelText);
+            previewIcons.add(dialogIconsByLabel.get(labelText));
+            shownSlot++;
+            if (shownSlot >= dialogMaxIcons) break;
+        }
+        dialogPreview.setButtons(previewLabels, previewIcons, selected, dialogShowLabels);
+
+        dialogStrip.removeAllViews();
+        Context context = getContext();
+        int onSlot = 0;
+        for (int i = 0; i < dialogOrder.size(); i++) {
+            String id = dialogOrder.get(i);
+            String labelText = labelFor(id, dialogDiscovered);
+            boolean shown = isShown(id, labelText, dialogShownButtons);
+            int slot = shown ? onSlot++ : -1;
+
+            LinearLayout item = new LinearLayout(context);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            if (i == dialogDragging) {
+                item.setAlpha(0.7f);
+            } else if (!shown || slot >= dialogMaxIcons) {
+                item.setAlpha(0.4f);
+            }
+            Picture picture = dialogIconsByLabel.get(labelText);
+            if (picture != null) {
+                Bitmap bitmap = Bitmap.createBitmap(picture.getWidth(), picture.getHeight(), Bitmap.Config.ARGB_8888);
+                new Canvas(bitmap).drawPicture(picture);
+                ImageView iconView = new ImageView(context);
+                iconView.setImageBitmap(bitmap);
+                item.addView(iconView, new LinearLayout.LayoutParams(Dim.dp24, Dim.dp24));
+            } else {
+                View placeholder = new View(context);
+                GradientDrawable outline = new GradientDrawable();
+                outline.setStroke(Dim.dp2, dialogForegroundColor);
+                outline.setCornerRadius(Dim.dp4);
+                placeholder.setBackground(outline);
+                item.addView(placeholder, new LinearLayout.LayoutParams(Dim.dp24, Dim.dp24));
+            }
+            dialogStrip.addView(item, new LinearLayout.LayoutParams(Dim.dp48, Dim.dp48));
+        }
     }
 
     private static String labelFor(String id, Map<String, String> discoveredButtons) {
@@ -373,17 +327,12 @@ public class NavigationButtonsOrderPreference extends Preference {
         return labelText == null ? id : labelText;
     }
 
-    // If the button is in the list of the buttons shown in the last bar, it is shown.
-    // A button that was never shown yet is shown unless its setting says otherwise.
     private static boolean isShown(String id, String label, List<String> shownButtons) {
         if (!shownButtons.isEmpty()) return shownButtons.contains(id);
         BooleanSetting setting = settingFor(id, label);
         return setting == null || setting.get();
     }
 
-    // The setting behind a button. Morphe buttons are matched by pivot id,
-    // native buttons by their label, because their pivot ids are the app's own.
-    // Every nav button is a Show setting now: ON means shown.
     private static BooleanSetting settingFor(String id, String label) {
         return switch (id) {
             case NavigationBarPatch.SEARCH_PIVOT_IDENTIFIER -> Settings.SHOW_SEARCH_BUTTON;
@@ -398,35 +347,176 @@ public class NavigationButtonsOrderPreference extends Preference {
                 case "Shorts" -> Settings.SHOW_SHORTS_BUTTON;
                 case "Create" -> Settings.SHOW_CREATE_BUTTON;
                 case "Subscriptions" -> Settings.SHOW_SUBSCRIPTIONS_BUTTON;
+                case "Notifications" -> Settings.SHOW_NOTIFICATIONS_BUTTON;
                 case "You", "Library" -> Settings.SHOW_YOU_BUTTON;
                 default -> null;
             };
         };
     }
 
-    // Saves the Shown switch of a button. Returns true if the setting changed.
-    private static boolean saveShown(String id, String label, boolean shown) {
-        BooleanSetting setting = settingFor(id, label);
-        if (setting == null || setting.get() == shown) return false;
-        setting.save(shown);
-        return true;
-    }
+    private static final class PreviewView extends View implements GlassCapsuleDrawable.Host {
+        private static final int ICON_SIZE = Dim.dp24;
+        private static final float LABEL_SIZE_SP = 12;
 
-    // Fallback symbol for a button with no recorded icon yet.
-    private static String iconSymbol(String id) {
-        String lower = id.toLowerCase();
-        if (lower.contains("search")) return "\u2315";
-        if (lower.contains("setting")) return "\u2699";
-        if (lower.contains("watch_later")) return "\u25f7";
-        if (lower.contains("history")) return "\u21ba";
-        if (lower.contains("download")) return "\u2193";
-        if (lower.contains("home")) return "\u2302";
-        if (lower.contains("shorts")) return "\u25b6";
-        if (lower.contains("subscription")) return "\u25a3";
-        if (lower.contains("library") || lower.contains("you")) return "\u25c9";
-        if (lower.contains("create")) return "+";
-        if (lower.contains("notification")) return "\u266a";
-        if (lower.contains("series") || lower.contains("playlist")) return "\u25a4";
-        return "\u2022";
+        private final List<String> labels = new ArrayList<>();
+        private final List<Picture> icons = new ArrayList<>();
+        private int selected;
+        private boolean showLabels;
+        private final int[] values;
+
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final TextPaint labelPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+
+        private final int margin;
+        private final float cornerRadiusFraction;
+
+        private final GlassCapsuleDrawable glass;
+        private final Rect capsule = new Rect();
+        private boolean indicatorShown = true;
+
+        PreviewView(Context context, int[] values, int margin, float cornerRadiusFraction) {
+            super(context);
+            this.values = values;
+            this.margin = margin;
+            this.cornerRadiusFraction = cornerRadiusFraction;
+            labelPaint.setTextAlign(Paint.Align.CENTER);
+            labelPaint.setTypeface(Typeface.DEFAULT);
+            labelPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LABEL_SIZE_SP,
+                    context.getResources().getDisplayMetrics()));
+            glass = new GlassCapsuleDrawable(this, this, 1);
+        }
+
+        void setButtons(List<String> labels, List<Picture> icons, int selected, boolean showLabels) {
+            this.labels.clear();
+            this.labels.addAll(labels);
+            this.icons.clear();
+            this.icons.addAll(icons);
+            this.selected = selected;
+            this.showLabels = showLabels;
+            invalidate();
+        }
+
+        void setStyle(float opacityScale, boolean lightTint, float rimScale, @ColorInt int tintColor,
+                      boolean indicatorShown) {
+            glass.setStyle(opacityScale, lightTint, rimScale);
+            glass.setTintColor(tintColor);
+            this.indicatorShown = indicatorShown;
+            invalidate();
+        }
+
+        @Override
+        public void getCapsule(Rect bounds, RectF out) {
+            out.set(bounds);
+        }
+
+        @Nullable
+        @Override
+        public View getSelectedTabView() {
+            return null;
+        }
+
+        @Override
+        public float getCornerRadius(RectF capsule) {
+            return capsule.height() * cornerRadiusFraction;
+        }
+
+        int getContentWidth() {
+            int width = GlassNavigationBarLayout.lastContentWidth;
+            if (width > 0) return width;
+
+            width = ICON_SIZE;
+            if (showLabels) {
+                for (String label : labels) {
+                    width = Math.max(width, (int) Math.ceil(labelPaint.measureText(label)));
+                }
+            }
+            return width;
+        }
+
+        @Override
+        protected void onDraw(@NonNull Canvas canvas) {
+            final boolean dark = Utils.isDarkModeEnabled();
+            final int foreground = ThemeUtils.getAppForegroundColor();
+            final float width = getWidth();
+            final float height = getHeight();
+            final float corner = Dim.dp12;
+
+            final int screenWidth = getResources().getDisplayMetrics().widthPixels;
+            final float scale = width / screenWidth;
+            rect.set(0, 0, width, height);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(dark ? Color.rgb(24, 24, 24) : Color.rgb(236, 236, 236));
+            canvas.drawRoundRect(rect, corner, corner, paint);
+
+            paint.setColor(dark ? Color.rgb(70, 90, 130) : Color.rgb(150, 180, 230));
+            rect.set(width * 0.06f, height * 0.12f, width * 0.55f, height * 0.95f);
+            canvas.drawRoundRect(rect, corner, corner, paint);
+            paint.setColor(dark ? Color.rgb(130, 70, 70) : Color.rgb(240, 170, 160));
+            rect.set(width * 0.6f, height * 0.12f, width * 0.94f, height * 0.95f);
+            canvas.drawRoundRect(rect, corner, corner, paint);
+
+            final int buttons = Math.max(1, labels.size());
+            final int contentWidth = getContentWidth();
+            final int contentHeight = GlassNavigationBarLayout.lastContentHeight > 0
+                    ? GlassNavigationBarLayout.lastContentHeight
+                    : ICON_SIZE + (showLabels ? Dim.dp4 + Math.round(labelPaint.getTextSize() * 1.25f) : 0);
+            final int baseHeight = GlassNavigationBarLayout.lastBaseHeight > 0 ? GlassNavigationBarLayout.lastBaseHeight : Dim.dp48;
+            final int[] layout = GlassNavigationBarLayout.getButtonsLayout(screenWidth, buttons, contentWidth,
+                    GlassNavigationBarLayout.lastMinButtonWidth, values[1], Dim.dp(values[2]), margin);
+            final int shownButtons = layout[0];
+            final float buttonWidth = layout[1] * scale;
+            final float capsuleHeight = GlassNavigationBarLayout.getCapsuleHeight(baseHeight, contentHeight, values[0]) * scale;
+            final float capsuleWidth = shownButtons * buttonWidth;
+            final float left = (width - capsuleWidth) / 2;
+            final float bottom = height - Dim.dp10 * scale;
+            final float top = bottom - capsuleHeight;
+            capsule.set(Math.round(left), Math.round(top), Math.round(left + capsuleWidth), Math.round(bottom));
+            glass.setBounds(capsule);
+            glass.draw(canvas);
+
+            final int selectedButton = Math.min(selected, buttons - 1);
+            final int selectedSlot = Math.min(selectedButton, shownButtons - 1);
+            final float inset = Dim.dp4 * scale;
+            if (indicatorShown) {
+                final float selectedLeft = left + buttonWidth * selectedSlot;
+                paint.setColor(dark ? 0x26FFFFFF : 0x14000000);
+                rect.set(selectedLeft + inset, top + inset, selectedLeft + buttonWidth - inset, bottom - inset);
+                final float indicatorRadius = GlassCapsuleDrawable.getIndicatorRadius(
+                        capsuleHeight * cornerRadiusFraction, capsuleHeight - 2 * inset);
+                canvas.drawRoundRect(rect, indicatorRadius, indicatorRadius, paint);
+            }
+
+            final float iconSize = ICON_SIZE * scale;
+            final float contentTop = top + (capsuleHeight - contentHeight * scale) / 2;
+            labelPaint.setColor(foreground);
+            final float labelSize = labelPaint.getTextSize();
+            labelPaint.setTextSize(labelSize * scale);
+            paint.setColor(foreground);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1, Dim.dp2 * scale));
+            for (int i = 0; i < shownButtons; i++) {
+                final int button = i == selectedSlot ? selectedButton : i;
+                final float center = left + buttonWidth * (i + 0.5f);
+                Picture icon = button < icons.size() ? icons.get(button) : null;
+                if (icon != null) {
+                    final float iconWidth = icon.getWidth() * scale;
+                    rect.set(center - iconWidth / 2, contentTop, center + iconWidth / 2,
+                            contentTop + icon.getHeight() * scale);
+                    canvas.drawPicture(icon, rect);
+                } else {
+                    rect.set(center - iconSize / 2, contentTop, center + iconSize / 2, contentTop + iconSize);
+                    rect.inset(iconSize / 8, iconSize / 8);
+                    canvas.drawRoundRect(rect, iconSize / 6, iconSize / 6, paint);
+                }
+                if (showLabels && button < labels.size()) {
+                    canvas.drawText(TextUtils.ellipsize(labels.get(button), labelPaint, buttonWidth - 2 * inset,
+                                    TextUtils.TruncateAt.END).toString(),
+                            center, contentTop + contentHeight * scale - labelPaint.descent(), labelPaint);
+                }
+            }
+            paint.setStyle(Paint.Style.FILL);
+            labelPaint.setTextSize(labelSize);
+        }
     }
 }
