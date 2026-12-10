@@ -1672,9 +1672,21 @@ public final class NavigationBarPatch {
     private static final boolean SHOW_WATCH_LATER_BUTTON = Settings.SHOW_WATCH_LATER_BUTTON.get();
     public static final String WATCH_LATER_PIVOT_IDENTIFIER = "morphe_watch_later";
     private static final String WATCH_LATER_BROWSE_ID = "VLWL";
+    private static final boolean SHOW_HISTORY_BUTTON = Settings.SHOW_HISTORY_BUTTON.get();
+    public static final String HISTORY_PIVOT_IDENTIFIER = "morphe_history";
+    private static final String HISTORY_BROWSE_ID = "FEhistory";
+    private static final boolean SHOW_DOWNLOADS_BUTTON = Settings.SHOW_DOWNLOADS_BUTTON.get();
+    public static final String DOWNLOADS_PIVOT_IDENTIFIER = "morphe_downloads";
+    private static final String DOWNLOADS_BROWSE_ID = "FEdownloads";
 
     @Nullable
     private static Object pivotBarWatchLaterRenderer = null;
+
+    @Nullable
+    private static Object pivotBarHistoryRenderer = null;
+
+    @Nullable
+    private static Object pivotBarDownloadsRenderer = null;
 
     private static final View.OnClickListener openSearchBarOnClickListener = v -> {
         if (NavigationBar.isSearchBarActive() && searchQueryRef.get() != null) {
@@ -1801,6 +1813,12 @@ public final class NavigationBarPatch {
         if (SHOW_WATCH_LATER_BUTTON && pivotBarWatchLaterRenderer != null) {
             newList.add(index++, pivotBarWatchLaterRenderer);
         }
+        if (SHOW_HISTORY_BUTTON && pivotBarHistoryRenderer != null) {
+            newList.add(index++, pivotBarHistoryRenderer);
+        }
+        if (SHOW_DOWNLOADS_BUTTON && pivotBarDownloadsRenderer != null) {
+            newList.add(index++, pivotBarDownloadsRenderer);
+        }
         if (SHOW_SEARCH_BUTTON && pivotBarRenderer != null) {
             newList.add(index++, pivotBarRenderer);
         }
@@ -1856,7 +1874,8 @@ public final class NavigationBarPatch {
      * @param messageLite MessageLite class of PivotBarItemRenderer.
      */
     public static void createPivotBarItems(MessageLite messageLite) {
-        if (!SHOW_SEARCH_BUTTON && !SHOW_SETTINGS_BUTTON && !SHOW_WATCH_LATER_BUTTON) return;
+        if (!SHOW_SEARCH_BUTTON && !SHOW_SETTINGS_BUTTON && !SHOW_WATCH_LATER_BUTTON
+                && !SHOW_HISTORY_BUTTON && !SHOW_DOWNLOADS_BUTTON) return;
 
         try {
             var renderer = PivotBarItemRenderer.parseFrom(messageLite.toByteArray());
@@ -1914,6 +1933,55 @@ public final class NavigationBarPatch {
                         .setPivotBarItemRenderer(watchLaterRendererBytes)
                         .build().toByteArray());
             }
+            if (SHOW_HISTORY_BUTTON) {
+                String label = str("morphe_history");
+                byte[] historyRenderer = renderer.toBuilder()
+                        .setPivotIdentifier(HISTORY_PIVOT_IDENTIFIER)
+                        .setNavigationEndpoint(NavigationEndpoint.newBuilder()
+                                .setBrowseEndpoint(BrowseEndpoint.newBuilder().setBrowseId(HISTORY_BROWSE_ID)))
+                        .setAccessibility(Accessibility.newBuilder()
+                                .setAccessibilityData(AccessibilityData.newBuilder().setLabel(label)))
+                        .setTitle(Title.newBuilder().setRuns(Runs.newBuilder().setText(label)))
+                        .setIcon(Icon.newBuilder().setYtIconType(YTIconType.WATCH_HISTORY))
+                        .clearTargetId()
+                        .build().toByteArray();
+
+                // The tracking params and thumbnail belong to the home button.
+                var historyRendererBytes = PivotBarItemRendererBytes.parseFrom(historyRenderer).toBuilder()
+                        .clearTrackingParams()
+                        .clearThumbnail()
+                        .setNavigationType(NavigationType.PIVOT_BAR_NAVIGATION_TYPE_SELECT_TAB_VALUE)
+                        .build().toByteString();
+
+                pivotBarHistoryRenderer = buildPivotBarItem(PivotBarItemBytes.newBuilder()
+                        .setPivotBarItemRenderer(historyRendererBytes)
+                        .build().toByteArray());
+            }
+
+            if (SHOW_DOWNLOADS_BUTTON) {
+                String label = str("morphe_downloads");
+                byte[] downloadsRenderer = renderer.toBuilder()
+                        .setPivotIdentifier(DOWNLOADS_PIVOT_IDENTIFIER)
+                        .setNavigationEndpoint(NavigationEndpoint.newBuilder()
+                                .setBrowseEndpoint(BrowseEndpoint.newBuilder().setBrowseId(DOWNLOADS_BROWSE_ID)))
+                        .setAccessibility(Accessibility.newBuilder()
+                                .setAccessibilityData(AccessibilityData.newBuilder().setLabel(label)))
+                        .setTitle(Title.newBuilder().setRuns(Runs.newBuilder().setText(label)))
+                        .setIcon(Icon.newBuilder().setYtIconType(YTIconType.OFFLINE_DOWNLOAD))
+                        .clearTargetId()
+                        .build().toByteArray();
+
+                // The tracking params and thumbnail belong to the home button.
+                var downloadsRendererBytes = PivotBarItemRendererBytes.parseFrom(downloadsRenderer).toBuilder()
+                        .clearTrackingParams()
+                        .clearThumbnail()
+                        .setNavigationType(NavigationType.PIVOT_BAR_NAVIGATION_TYPE_SELECT_TAB_VALUE)
+                        .build().toByteString();
+
+                pivotBarDownloadsRenderer = buildPivotBarItem(PivotBarItemBytes.newBuilder()
+                        .setPivotBarItemRenderer(downloadsRendererBytes)
+                        .build().toByteArray());
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "createPivotBarItems failure", ex);
         }
@@ -1927,7 +1995,8 @@ public final class NavigationBarPatch {
      * @param messageLite MessageLite class of PivotBarIconOnlyItemRenderer.
      */
     public static void createIconOnlyPivotBarItems(MessageLite messageLite) {
-        if (!SHOW_SEARCH_BUTTON && !SHOW_SETTINGS_BUTTON && !SHOW_WATCH_LATER_BUTTON) return;
+        if (!SHOW_SEARCH_BUTTON && !SHOW_SETTINGS_BUTTON && !SHOW_WATCH_LATER_BUTTON
+                && !SHOW_HISTORY_BUTTON && !SHOW_DOWNLOADS_BUTTON) return;
 
         try {
             var renderer = PivotBarIconOnlyItemRendererBytes.parseFrom(messageLite.toByteArray());
@@ -1971,6 +2040,45 @@ public final class NavigationBarPatch {
                                         .setRuns(Runs.newBuilder().setText(str("morphe_watch_later"))))
                                 // The Cairo icon has no drawable in some app versions.
                                 .setIcon(Icon.newBuilder().setYtIconType(YTIconType.WATCH_LATER)
+                                        .build().toByteString())
+                                .clearTargetId()
+                                .clearTrackingParams()
+                                .clearThumbnail()
+                                .setNavigationType(NavigationType.PIVOT_BAR_NAVIGATION_TYPE_SELECT_TAB_VALUE)
+                                .build().toByteString())
+                        .build().toByteArray());
+            }
+            if (SHOW_HISTORY_BUTTON) {
+                // The tracking params and thumbnail belong to the home button.
+                pivotBarHistoryRenderer = buildPivotBarItem(PivotBarItemBytes.newBuilder()
+                        .setPivotBarIconOnlyItemRenderer(renderer.toBuilder()
+                                .setPivotIdentifier(HISTORY_PIVOT_IDENTIFIER)
+                                .setNavigationEndpoint(NavigationEndpoint.newBuilder()
+                                        .setBrowseEndpoint(BrowseEndpoint.newBuilder().setBrowseId(HISTORY_BROWSE_ID))
+                                        .build().toByteString())
+                                .setAccessibility(Title.newBuilder()
+                                        .setRuns(Runs.newBuilder().setText(str("morphe_history"))))
+                                .setIcon(Icon.newBuilder().setYtIconType(YTIconType.WATCH_HISTORY)
+                                        .build().toByteString())
+                                .clearTargetId()
+                                .clearTrackingParams()
+                                .clearThumbnail()
+                                .setNavigationType(NavigationType.PIVOT_BAR_NAVIGATION_TYPE_SELECT_TAB_VALUE)
+                                .build().toByteString())
+                        .build().toByteArray());
+            }
+
+            if (SHOW_DOWNLOADS_BUTTON) {
+                // The tracking params and thumbnail belong to the home button.
+                pivotBarDownloadsRenderer = buildPivotBarItem(PivotBarItemBytes.newBuilder()
+                        .setPivotBarIconOnlyItemRenderer(renderer.toBuilder()
+                                .setPivotIdentifier(DOWNLOADS_PIVOT_IDENTIFIER)
+                                .setNavigationEndpoint(NavigationEndpoint.newBuilder()
+                                        .setBrowseEndpoint(BrowseEndpoint.newBuilder().setBrowseId(DOWNLOADS_BROWSE_ID))
+                                        .build().toByteString())
+                                .setAccessibility(Title.newBuilder()
+                                        .setRuns(Runs.newBuilder().setText(str("morphe_downloads"))))
+                                .setIcon(Icon.newBuilder().setYtIconType(YTIconType.OFFLINE_DOWNLOAD)
                                         .build().toByteString())
                                 .clearTargetId()
                                 .clearTrackingParams()

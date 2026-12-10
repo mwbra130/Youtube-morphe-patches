@@ -700,6 +700,8 @@ To access Settings, enable the Settings button via Navigation → Toolbar → Sh
     <string name="morphe_show_settings_button_type_summary">When enabled, tap opens Morphe settings and long press opens YouTube settings, disable to swap</string>
     <!-- 'Watch later' should be translated using the same localized wording YouTube displays for the playlist. -->
     <string name="morphe_show_watch_later_button_title">Show Watch later button</string>
+    <string name="morphe_show_history_button_title">Show History button</string>
+    <string name="morphe_show_downloads_button_title">Show Downloads button</string>
     <string name="morphe_swap_create_with_notifications_button_title">Swap Create button with Notifications button</string>
     <string name="morphe_swap_create_with_notifications_button_summary">Moves the Notifications button to the navigation bar and the Create button to the toolbar. If changes do not take effect, try switching to Incognito mode</string>
     <string name="morphe_toolbar_buttons_order_title">Toolbar buttons order</string>
@@ -2748,6 +2750,8 @@ Tap here to open OpenRouter.ai"</string>
     <string name="morphe_tablet">Tablet</string>
     <!-- 'Watch later' should be translated using the same localized wording YouTube displays for the playlist. -->
     <string name="morphe_watch_later">Watch later</string>
+    <string name="morphe_history">History</string>
+    <string name="morphe_downloads">Downloads</string>
     <string name="morphe_get_caption_cookies_loading">Fetching caption cookies…</string>
     <string name="morphe_export_transcript_title">Save transcript</string>
     <string name="morphe_export_transcript_saved">Transcript saved</string>
