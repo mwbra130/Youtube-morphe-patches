@@ -103,6 +103,7 @@ import app.morphe.extension.shared.innertube.GuideResponseOuterClass.Title;
 import app.morphe.extension.shared.innertube.IconOuterClass.Icon;
 import app.morphe.extension.shared.innertube.IconOuterClass.YTIconType;
 import app.morphe.extension.youtube.patches.spoof.SpoofOSNamePatch;
+import app.morphe.extension.youtube.series.HistoryNavigation;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.settings.YouTubeActivityHook;
 import app.morphe.extension.youtube.shared.NavigationBar;
@@ -162,7 +163,7 @@ public final class NavigationBarPatch {
         public boolean isAvailable() {
             BooleanSetting setting = settingForKey(key);
             if (setting != null && setting.get()) return true;
-            return shownNavigationButtonCount() < maxNavigationBarIcons(navigationButtonSettings().size());
+            return shownNavigationButtonCount() < maxNavigationBarIcons(discoveredNavigationButtonCount());
         }
 
         @Override
@@ -213,10 +214,45 @@ public final class NavigationBarPatch {
 
     private static int shownNavigationButtonCount() {
         int count = 0;
-        for (BooleanSetting setting : navigationButtonSettings()) {
-            if (setting.get()) count++;
+        synchronized (discoveredNavigationButtons) {
+            for (Map.Entry<String, String> button : discoveredNavigationButtons.entrySet()) {
+                BooleanSetting setting = settingForDiscoveredButton(button.getKey(), button.getValue());
+                if (setting != null && setting.get()) count++;
+            }
         }
         return count;
+    }
+
+    private static int discoveredNavigationButtonCount() {
+        synchronized (discoveredNavigationButtons) {
+            int count = discoveredNavigationButtons.size();
+            return count > 0 ? count : navigationButtonSettings().size();
+        }
+    }
+
+    private static BooleanSetting settingForDiscoveredButton(String id, String label) {
+        return switch (id) {
+            case SEARCH_PIVOT_IDENTIFIER -> Settings.SHOW_SEARCH_BUTTON;
+            case SETTINGS_PIVOT_IDENTIFIER, SETTING_BUTTON_ENUM_NAME -> Settings.SHOW_SETTINGS_BUTTON;
+            case WATCH_LATER_PIVOT_IDENTIFIER -> Settings.SHOW_WATCH_LATER_BUTTON;
+            case HISTORY_PIVOT_IDENTIFIER -> Settings.SHOW_HISTORY_BUTTON;
+            case DOWNLOADS_PIVOT_IDENTIFIER -> Settings.SHOW_DOWNLOADS_BUTTON;
+            case HistoryNavigation.PIVOT_IDENTIFIER -> Settings.SERIES_TRACKER_NAVIGATION_BUTTON;
+            default -> settingForDiscoveredLabel(label);
+        };
+    }
+
+    private static BooleanSetting settingForDiscoveredLabel(String label) {
+        if (label == null) return null;
+        return switch (label) {
+            case "Home" -> Settings.SHOW_HOME_BUTTON;
+            case "Shorts" -> Settings.SHOW_SHORTS_BUTTON;
+            case "Create" -> Settings.SHOW_CREATE_BUTTON;
+            case "Subscriptions" -> Settings.SHOW_SUBSCRIPTIONS_BUTTON;
+            case "Notifications" -> Settings.SHOW_NOTIFICATIONS_BUTTON;
+            case "You", "Library" -> Settings.SHOW_YOU_BUTTON;
+            default -> null;
+        };
     }
 
     public static int maxNavigationBarIcons(int buttons) {
@@ -2061,7 +2097,7 @@ public final class NavigationBarPatch {
                 var downloadsRendererBytes = PivotBarItemRendererBytes.parseFrom(downloadsRenderer).toBuilder()
                         .clearTrackingParams()
                         .clearThumbnail()
-                        .setNavigationType(NavigationType.PIVOT_BAR_NAVIGATION_TYPE_SELECT_TAB_VALUE)
+                        .setNavigationType(NavigationType.PIVOT_BAR_NAVIGATION_TYPE_UNSELECTABLE_TAB_VALUE)
                         .build().toByteString();
 
                 pivotBarDownloadsRenderer = buildPivotBarItem(PivotBarItemBytes.newBuilder()
@@ -2169,7 +2205,7 @@ public final class NavigationBarPatch {
                                 .clearTargetId()
                                 .clearTrackingParams()
                                 .clearThumbnail()
-                                .setNavigationType(NavigationType.PIVOT_BAR_NAVIGATION_TYPE_SELECT_TAB_VALUE)
+                                .setNavigationType(NavigationType.PIVOT_BAR_NAVIGATION_TYPE_UNSELECTABLE_TAB_VALUE)
                                 .build().toByteString())
                         .build().toByteArray());
             }

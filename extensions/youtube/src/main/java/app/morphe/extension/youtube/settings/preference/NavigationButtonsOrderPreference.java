@@ -13,6 +13,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Picture;
@@ -70,6 +71,7 @@ public class NavigationButtonsOrderPreference extends Preference {
     private Map<String, String> dialogDiscovered;
     private List<String> dialogShownButtons;
     private Map<String, Picture> dialogIconsByLabel;
+    private Map<String, Picture> dialogIconsById;
     private String dialogSelectedLabel;
     private boolean dialogShowLabels;
     private int dialogMaxIcons;
@@ -115,23 +117,40 @@ public class NavigationButtonsOrderPreference extends Preference {
         dialogMaxIcons = dialogToolbar ? total : NavigationBarPatch.maxNavigationBarIcons(total);
 
         dialogIconsByLabel = new LinkedHashMap<>();
+        dialogIconsById = new LinkedHashMap<>();
         dialogSelectedLabel = "";
         dialogShowLabels = false;
+        List<String> lastBarIds = NavigationBarPatch.navigationButtons;
+        int buttonIndex = 0;
         for (WeakReference<View> reference : GlassNavigationBarLayout.lastButtons) {
             if (!(reference.get() instanceof ViewGroup button)) continue;
             View icon = null;
             for (int iconId : YouTubeGlassNavigationBar.BUTTON_ICONS) {
                 if (icon == null && iconId != 0) icon = button.findViewById(iconId);
             }
-            if (icon == null || icon.getWidth() <= 0 || icon.getHeight() <= 0) continue;
+            Picture picture = null;
+            if (icon instanceof ImageView imageView && imageView.getDrawable() != null
+                    && imageView.getDrawable().getConstantState() != null) {
+                Drawable copy = imageView.getDrawable().getConstantState().newDrawable();
+                int width = copy.getIntrinsicWidth() > 0 ? copy.getIntrinsicWidth() : Dim.dp24;
+                int height = copy.getIntrinsicHeight() > 0 ? copy.getIntrinsicHeight() : Dim.dp24;
+                picture = new Picture();
+                Canvas canvas = picture.beginRecording(width, height);
+                copy.setBounds(0, 0, width, height);
+                copy.draw(canvas);
+                picture.endRecording();
+            } else if (icon != null && icon.getWidth() > 0 && icon.getHeight() > 0) {
+                picture = new Picture();
+                icon.draw(picture.beginRecording(icon.getWidth(), icon.getHeight()));
+                picture.endRecording();
+            }
             View label = button.findViewById(YouTubeGlassNavigationBar.BUTTON_LABEL);
             String labelText = label instanceof TextView text ? text.getText().toString() : "";
-            Picture picture = new Picture();
-            icon.draw(picture.beginRecording(icon.getWidth(), icon.getHeight()));
-            picture.endRecording();
-            dialogIconsByLabel.put(labelText, picture);
+            if (picture != null && !labelText.isEmpty()) dialogIconsByLabel.put(labelText, picture);
+            if (picture != null && buttonIndex < lastBarIds.size()) dialogIconsById.put(lastBarIds.get(buttonIndex), picture);
             if (button.isSelected()) dialogSelectedLabel = labelText;
             if (label instanceof TextView text && text.getVisibility() == View.VISIBLE) dialogShowLabels = true;
+            buttonIndex++;
         }
 
         int[] values = new int[]{
@@ -258,6 +277,11 @@ public class NavigationButtonsOrderPreference extends Preference {
         return shownCount;
     }
 
+    private Picture dialogIconFor(String id, String labelText) {
+        Picture picture = dialogIconsById.get(id);
+        return picture != null ? picture : dialogIconsByLabel.get(labelText);
+    }
+
     private void refreshDialog() {
         dialogShownText.setText(str("morphe_navigation_buttons_order_buttons_shown",
                 dialogShownCount(), dialogOrder.size()));
@@ -271,7 +295,7 @@ public class NavigationButtonsOrderPreference extends Preference {
             if (!isShown(id, labelText, dialogShownButtons)) continue;
             if (labelText.equals(dialogSelectedLabel)) selected = previewLabels.size();
             previewLabels.add(labelText);
-            previewIcons.add(dialogIconsByLabel.get(labelText));
+            previewIcons.add(dialogIconFor(id, labelText));
             shownSlot++;
             if (shownSlot >= dialogMaxIcons) break;
         }
@@ -294,7 +318,7 @@ public class NavigationButtonsOrderPreference extends Preference {
             } else if (!shown || slot >= dialogMaxIcons) {
                 item.setAlpha(0.4f);
             }
-            Picture picture = dialogIconsByLabel.get(labelText);
+            Picture picture = dialogIconFor(id, labelText);
             if (picture != null) {
                 Bitmap bitmap = Bitmap.createBitmap(picture.getWidth(), picture.getHeight(), Bitmap.Config.ARGB_8888);
                 new Canvas(bitmap).drawPicture(picture);
