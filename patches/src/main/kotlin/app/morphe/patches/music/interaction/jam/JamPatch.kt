@@ -39,6 +39,27 @@ private val jamResources = patch {
                     setAttribute("android:name", "android.permission.ACCESS_WIFI_STATE")
                 }
             }
+
+            if (manifest.elements("uses-permission").none {
+                it.attribute("android:name") == "android.permission.INTERNET"
+            }) {
+                manifest.root.appendChild("uses-permission") {
+                    setAttribute("android:name", "android.permission.INTERNET")
+                }
+            }
+
+            val targetSdk = manifest.elements("uses-sdk").firstOrNull()
+                ?.attribute("android:targetSdkVersion")?.toIntOrNull()
+            if (
+                targetSdk != null && targetSdk >= 37 &&
+                manifest.elements("uses-permission").none {
+                    it.attribute("android:name") == "android.permission.ACCESS_LOCAL_NETWORK"
+                }
+            ) {
+                manifest.root.appendChild("uses-permission") {
+                    setAttribute("android:name", "android.permission.ACCESS_LOCAL_NETWORK")
+                }
+            }
             manifest.elements("application").first().appendChild("service") {
                 setAttribute("android:name", "app.morphe.extension.music.patches.jam.JamBridgeService")
                 setAttribute("android:exported", "true")
@@ -65,7 +86,7 @@ private val jamResources = patch {
  */
 val jamQueueSharingPatch = patch(
     name = "Jam queue sharing",
-    description = "Shares the host queue and playback controls through an authenticated Jam bridge. "
+    description = "Shares the host queue through Jam and adds an optional paired browser remote over trusted Wi-Fi. "
             + "Root installation is not supported."
 ) {
     dependsOn(
@@ -124,6 +145,12 @@ val jamQueueSharingPatch = patch(
                     NonInteractivePreference(
                         key = "morphe_music_jam_companion_package",
                         tag = "app.morphe.extension.music.patches.jam.JamCompanionPackagePreference",
+                        selectable = true
+                    ),
+                    SwitchPreference(key = "morphe_music_remote_control_enabled", summary = true),
+                    NonInteractivePreference(
+                        key = "morphe_music_remote_control_connect",
+                        tag = "app.morphe.extension.music.patches.jam.RemoteControlPreference",
                         selectable = true
                     )
                 )

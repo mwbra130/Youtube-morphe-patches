@@ -37,6 +37,10 @@ Second \"item\" text"</string>
     <string name="morphe_music_jam_controls_summary">Host or join a nearby Jam and manage the session</string>
     <string name="morphe_music_jam_companion_package_title">Jam Layer package</string>
     <string name="morphe_music_jam_companion_package_summary">Choose the installed companion app used for nearby queue sharing</string>
+    <string name="morphe_music_remote_control_enabled_title">Enable Music Remote</string>
+    <string name="morphe_music_remote_control_enabled_summary">Lets a browser on the same Wi-Fi network control playback on this phone</string>
+    <string name="morphe_music_remote_control_connect_title">Connect to computer</string>
+    <string name="morphe_music_remote_control_connect_summary">Show the local address and one-time pairing code for Windows or Chromebook</string>
 
     <string name="morphe_music_jam_package_message">Use an installed companion package. Pairing requires your approval and a local capability token</string>
     <string name="morphe_music_jam_wifi_title">Turn on Wi-Fi?</string>

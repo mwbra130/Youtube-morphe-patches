@@ -208,6 +208,18 @@ public final class JamBridgeService extends Service {
                 .put("clock", JamClock.snapshot());
     }
 
+    /** Entry point for browser requests after the HTTP transport authenticates the paired client. */
+    static JSONObject remoteCall(JSONObject request) {
+        synchronized (LOCK) {
+            try {
+                return BridgeProtocol.advertise(
+                        execute(BridgeProtocol.validate(request))
+                );
+            } catch (Exception error) {
+                return error(error.getMessage());
+            }
+        }
+    }
     private static JSONObject snapshot() throws Exception {
         return nativeCall(() -> snapshotOnExecutor(YouTubeMusicBridge.access()));
     }
