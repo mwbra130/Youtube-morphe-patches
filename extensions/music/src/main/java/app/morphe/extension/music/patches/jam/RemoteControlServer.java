@@ -440,16 +440,9 @@ public final class RemoteControlServer {
     }
 
     private byte[] asset(String name) throws IOException {
-        try (InputStream input = application.getAssets().open(name);
-             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[4096];
-            int count;
-            while ((count = input.read(buffer)) != -1) {
-                output.write(buffer, 0, count);
-                if (output.size() > 512 * 1024) throw new IOException("Remote page asset is too large");
-            }
-            return output.toByteArray();
-        }
+        byte[] content = RemoteControlAssets.read(name);
+        if (content.length > 512 * 1024) throw new IOException("Remote page asset is too large");
+        return content;
     }
 
     private static Request readRequest(InputStream input) throws IOException {
