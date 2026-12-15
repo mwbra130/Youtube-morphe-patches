@@ -209,10 +209,11 @@ public final class JamUI {
     }
 
     public static void install(Activity a) {
-        if (!ENABLED) return;
         Utils.runOnMainThread(() -> {
             try {
                 application = a.getApplicationContext();
+                RemoteControlServer.sync(application);
+                if (!ENABLED) return;
                 if (!capability(a).isEmpty()) {
                     bind(a);
                     ensurePolling();

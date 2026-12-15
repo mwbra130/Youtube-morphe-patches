@@ -10,6 +10,7 @@ package app.morphe.patches.music.misc.sharesheet
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
@@ -36,7 +37,7 @@ internal object ShareEntityServiceEndpointCommandFingerprint : Fingerprint(
         methodCall(
             returnType = "Z",
             parameters = listOf(),
-            location = MatchAfterImmediately()
+            location = MatchAfterWithin(1)
         ),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
         fieldAccess(

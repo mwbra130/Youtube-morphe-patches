@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <title>Morphe Music Remote</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-mark">M</div>
+      <div class="brand-copy">
+        <div class="eyebrow">MORPHE · YOUTUBE MUSIC</div>
+        <h1>Music Remote</h1>
+      </div>
+      <div class="connection"><span id="connectionDot"></span><span id="connectionText">Not connected</span></div>
+    </header>
+
+    <section id="pairPanel" class="panel pair-panel">
+      <div class="section-kicker">PAIR DEVICE</div>
+      <h2>Connect to your phone</h2>
+      <p>Enter the one-time code shown in YouTube Music under Music Remote → Connect to computer.</p>
+      <form id="pairForm">
+        <label for="pairCode">6-digit pairing code</label>
+        <div class="pair-row">
+          <input id="pairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
+          <button class="primary" type="submit">Connect</button>
+        </div>
+      </form>
+      <p id="pairError" class="error" role="status"></p>
+      <p class="fine-print">The phone remains the playback device. Use this page only on a trusted Wi-Fi network.</p>
+    </section>
+
+    <section id="remotePanel" class="remote-panel" hidden>
+      <section class="panel now-playing">
+        <div class="section-kicker">NOW PLAYING ON YOUR PHONE</div>
+        <div class="track-layout">
+          <div id="cover" class="cover"><span>♪</span></div>
+          <div class="track-copy">
+            <h2 id="trackTitle">Nothing playing</h2>
+            <p id="trackArtist">Open YouTube Music on your phone to load its queue.</p>
+            <div id="playbackStatus" class="playback-status">Phone is the audio source</div>
+          </div>
+        </div>
+        <div class="seek-wrap">
+          <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek position">
+          <div class="time-row"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+        </div>
+        <div class="transport">
+          <button class="transport-button" id="previous" aria-label="Previous track" title="Previous">|◀</button>
+          <button class="play-button" id="playPause" aria-label="Play or pause" title="Play or pause">▶</button>
+          <button class="transport-button" id="next" aria-label="Next track" title="Next">▶|</button>
+        </div>
+      </section>
+
+      <section class="panel queue-panel">
+        <div class="queue-heading">
+          <div><div class="section-kicker">PHONE QUEUE</div><h2>Up next <span id="queueCount">0</span></h2></div>
+          <button id="refresh" class="quiet-button" type="button">Refresh</button>
+        </div>
+        <form id="addForm" class="add-row">
+          <input id="videoInput" type="text" placeholder="Paste a YouTube Music or video URL" aria-label="YouTube URL or video ID">
+          <button class="secondary" type="submit">Add</button>
+        </form>
+        <p id="queueMessage" class="subtle" role="status">Queue is waiting for your phone.</p>
+        <div id="queue" class="queue-list"></div>
+      </section>
+
+      <footer class="remote-footer">
+        <span>Playback and queue changes run on the phone.</span>
+        <button id="disconnect" type="button" class="text-button">Unpair this browser</button>
+      </footer>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

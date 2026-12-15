@@ -12,6 +12,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.music.misc.extension.sharedExtensionPatch
+import app.morphe.patches.music.misc.playservice.is_9_50_or_greater
 import app.morphe.patches.music.misc.playservice.versionCheckPatch
 import app.morphe.patches.music.misc.settings.PreferenceScreen
 import app.morphe.patches.music.misc.settings.settingsPatch
@@ -32,6 +33,25 @@ private val jamResources = patch {
         // The companion app binds to this service, and binding to the companion needs package
         // visibility. Root installations keep the original manifest, so the patch does not support them.
         resourceXml("AndroidManifest.xml").use { manifest ->
+            if (manifest.elements("uses-permission").none {
+                it.attribute("android:name") == "android.permission.INTERNET"
+            }) {
+                manifest.root.appendChild("uses-permission") {
+                    setAttribute("android:name", "android.permission.INTERNET")
+                }
+            }
+            val targetSdk = manifest.elements("uses-sdk").firstOrNull()
+                ?.attribute("android:targetSdkVersion")?.toIntOrNull()
+            if (
+                targetSdk != null && targetSdk >= 37 &&
+                manifest.elements("uses-permission").none {
+                    it.attribute("android:name") == "android.permission.ACCESS_LOCAL_NETWORK"
+                }
+            ) {
+                manifest.root.appendChild("uses-permission") {
+                    setAttribute("android:name", "android.permission.ACCESS_LOCAL_NETWORK")
+                }
+            }
             manifest.elements("application").first().appendChild("service") {
                 setAttribute("android:name", "app.morphe.extension.music.patches.jam.JamBridgeService")
                 setAttribute("android:exported", "true")
@@ -80,10 +100,15 @@ val jamQueueSharingPatch = patch(
 
         MusicActivityOnCreateFingerprint.method.addInstructions(
             0,
-            "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS->install(Landroid/app/Activity;)V",
+            "invoke-static { p0 }, $EXTENSION_CLASS->install(Landroid/app/Activity;)V",
         )
 
-        BottomSheetPeekHeightFingerprint.let {
+        val bottomSheetPeekHeightFingerprint = if (is_9_50_or_greater) {
+            BottomSheetPeekHeight950Fingerprint
+        } else {
+            BottomSheetPeekHeightFingerprint
+        }
+        bottomSheetPeekHeightFingerprint.let {
             it.method.apply {
                 val index = it.instructionMatches.last().index
                 val register = getInstruction<OneRegisterInstruction>(index).registerA
@@ -117,6 +142,12 @@ val jamQueueSharingPatch = patch(
                     NonInteractivePreference(
                         key = "morphe_music_jam_companion_package",
                         tag = "app.morphe.extension.music.patches.jam.JamCompanionPackagePreference",
+                        selectable = true
+                    ),
+                    SwitchPreference(key = "morphe_music_remote_control_enabled", summary = true),
+                    NonInteractivePreference(
+                        key = "morphe_music_remote_control_connect",
+                        tag = "app.morphe.extension.music.patches.jam.RemoteControlPreference",
                         selectable = true
                     )
                 )
