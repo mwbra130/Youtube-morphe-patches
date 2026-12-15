@@ -27,7 +27,6 @@ internal object ApplySkipSilenceFingerprint : Fingerprint(
         ),
     ),
     returnType = "V",
-    parameters = listOf("J"),
     filters = listOf(
         fieldAccess(
             opcode = Opcode.IGET_OBJECT,
