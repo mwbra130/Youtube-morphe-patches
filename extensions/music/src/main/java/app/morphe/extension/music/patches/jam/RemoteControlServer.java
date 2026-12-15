@@ -274,36 +274,39 @@ public final class RemoteControlServer {
 
     private void handle(Socket socket) {
         try (Socket client = socket) {
-            InputStream input = client.getInputStream();
             OutputStream output = client.getOutputStream();
-            Request request = readRequest(input);
-            if (request == null) return;
-
-            String host = request.headers.get("host");
-            String expectedHost = address.getHostAddress() + ":" + listener.getLocalPort();
-            if (host == null || !expectedHost.equalsIgnoreCase(host)) {
-                respond(output, 421, "application/json; charset=utf-8", jsonError("Invalid Host header"));
-                return;
-            }
-            String origin = request.headers.get("origin");
-            if (origin != null && !("http://" + expectedHost).equalsIgnoreCase(origin)) {
-                respond(output, 403, "application/json; charset=utf-8", jsonError("Cross-origin request rejected"));
-                return;
-            }
-
-            route(request, output, client.getInetAddress().getHostAddress());
-        } catch (RequestException error) {
             try {
-                respond(socket.getOutputStream(), error.status, "application/json; charset=utf-8",
+                Request request = readRequest(client.getInputStream());
+                if (request == null) return;
+
+                String host = request.headers.get("host");
+                String expectedHost = address.getHostAddress() + ":" + listener.getLocalPort();
+                if (host == null || !expectedHost.equalsIgnoreCase(host)) {
+                    respond(output, 421, "application/json; charset=utf-8", jsonError("Invalid Host header"));
+                    return;
+                }
+                String origin = request.headers.get("origin");
+                if (origin != null && !("http://" + expectedHost).equalsIgnoreCase(origin)) {
+                    respond(output, 403, "application/json; charset=utf-8", jsonError("Cross-origin request rejected"));
+                    return;
+                }
+
+                route(request, output, client.getInetAddress().getHostAddress());
+            } catch (RequestException error) {
+                respond(output, error.status, "application/json; charset=utf-8",
                         jsonError(error.getMessage()));
-            } catch (IOException ignored) {
+            } catch (Exception error) {
+                // Keep the socket open while returning failures. Catching outside the
+                // try-with-resources block attempts to write after the socket is closed.
+                String detail = error.getMessage();
+                String message = "Remote request failed"
+                        + (detail == null || detail.isEmpty()
+                        ? " (" + error.getClass().getSimpleName() + ")"
+                        : ": " + detail);
+                respond(output, 500, "application/json; charset=utf-8", jsonError(message));
             }
-        } catch (Exception error) {
-            try {
-                respond(socket.getOutputStream(), 500, "application/json; charset=utf-8",
-                        jsonError("Remote request failed"));
-            } catch (IOException ignored) {
-            }
+        } catch (IOException ignored) {
+            // The peer disconnected before the response could be completed.
         }
     }
 
