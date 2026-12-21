@@ -1507,6 +1507,8 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
     <string name="morphe_hide_playlist_cards_title">Hide playlist cards</string>
     <string name="morphe_hide_podcast_cards_title">Hide podcast cards</string>
     <string name="morphe_hide_movies_section_title">Hide movies section</string>
+    <string name="morphe_hide_home_movies_title">Hide movies on Home</string>
+    <string name="morphe_hide_home_movies_summary">Hides movie recommendations and movie shelves on Home, including movies shown as regular video cards</string>
     <!-- 'Notifications' should be translated using the same localized wording YouTube displays for the menu item. -->
     <string name="morphe_hide_notifications_menu_header_title">Hide Notifications menu header</string>
     <string name="morphe_hide_notifications_menu_header_summary">Hides the Notifications menu header when clicking the bell button</string>

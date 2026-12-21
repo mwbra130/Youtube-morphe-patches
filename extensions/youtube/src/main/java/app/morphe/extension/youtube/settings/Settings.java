@@ -227,6 +227,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_PLAYLIST_CARDS = new BooleanSetting("morphe_hide_playlist_cards", FALSE);
     public static final BooleanSetting HIDE_PODCAST_CARDS = new BooleanSetting("morphe_hide_podcast_cards", FALSE);
     public static final BooleanSetting HIDE_MOVIES_SECTION = new BooleanSetting("morphe_hide_movies_section", TRUE);
+    public static final BooleanSetting HIDE_HOME_MOVIES = new BooleanSetting("morphe_hide_home_movies", FALSE);
     public static final BooleanSetting HIDE_NOTIFICATIONS_MENU_HEADER = new BooleanSetting("morphe_hide_notifications_menu_header", FALSE);
     public static final BooleanSetting HIDE_NOTIFY_ME_BUTTON = new BooleanSetting("morphe_hide_notify_me_button", TRUE);
     public static final BooleanSetting HIDE_PLAYABLES = new BooleanSetting("morphe_hide_playables", TRUE);

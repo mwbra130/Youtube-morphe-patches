@@ -118,6 +118,8 @@ private const val VIEW_COUNT_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/ViewCountFilter;"
 private const val VIDEO_DURATION_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/VideoDurationFilter;"
+private const val HOME_MOVIE_FILTER =
+    "Lapp/morphe/extension/youtube/patches/components/HomeMovieFilter;"
 private const val WATCHED_VIDEO_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/WatchedVideoFilter;"
 private const val UNWATCHED_VIDEOS_BUTTON =
@@ -549,6 +551,7 @@ val hideLayoutComponentsPatch = patch(
             SwitchPreference("morphe_hide_members_only_videos", summary = true),
             SwitchPreference("morphe_hide_mix_playlists"),
             SwitchPreference("morphe_hide_movies_section"),
+            SwitchPreference("morphe_hide_home_movies", summary = true),
             SwitchPreference("morphe_hide_playables", summary = true),
             SwitchPreference("morphe_hide_playlist_cards"),
             SwitchPreference("morphe_hide_podcast_cards"),
@@ -676,6 +679,7 @@ val hideLayoutComponentsPatch = patch(
         addLithoFilter(VIEW_COUNT_FILTER)
         addLithoFilter(VIDEO_DURATION_FILTER)
         addLithoFilter(WATCHED_VIDEO_FILTER)
+        addLithoFilter(HOME_MOVIE_FILTER)
         // The rows of the channel pages have no video in the buffer of their path.
         hookElement("$WATCHED_VIDEO_FILTER->filterElement")
         hookToolBar("$UNWATCHED_VIDEOS_BUTTON->onToolbarIcon")

@@ -40,17 +40,17 @@ public final class HorizontalShelvesFilter extends Filter {
     /**
      * Browse id of the Movies page of the Explore menu.
      */
-    private static final String MOVIES_PAGE_BROWSE_ID = "FEstorefront";
+    static final String MOVIES_PAGE_BROWSE_ID = "FEstorefront";
 
     /**
      * Url of the Movies page, opened by the header of some shelves of movies instead of the browse id.
      */
-    private static final String MOVIES_PAGE_URL = "youtube.com/feed/storefront";
+    static final String MOVIES_PAGE_URL = "youtube.com/feed/storefront";
 
     /**
      * Channel id of YouTube Movies, the browse id of the Movies page when it is opened as a channel.
      */
-    private static final String MOVIES_CHANNEL_ID = "UClgRkhTL3_hImCAmdLfDE4g";
+    static final String MOVIES_CHANNEL_ID = "UClgRkhTL3_hImCAmdLfDE4g";
 
     /**
      * Pages of the Explore menu, other than the pages ending with {@link #EXPLORE_PAGE_BROWSE_ID_SUFFIX},
