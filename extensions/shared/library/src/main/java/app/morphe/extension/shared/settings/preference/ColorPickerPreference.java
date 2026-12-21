@@ -37,9 +37,9 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import androidx.annotation.ColorInt;
+import androidx.annotation.Nullable;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -93,6 +93,10 @@ public class ColorPickerPreference extends EditTextPreference implements Setting
     /** Whether the opacity slider is enabled. */
     private boolean opacitySliderEnabled = false;
 
+    /** Runs if the next dialog closes without a color saved by its OK button. */
+    @Nullable
+    private Runnable onNextDialogCancelled;
+
     public static final int ID_PREFERENCE_COLOR_DOT =
             getIdentifierOrThrow(ResourceType.ID, "preference_color_dot");
     public static final int LAYOUT_MORPHE_COLOR_DOT_WIDGET =
@@ -120,11 +124,13 @@ public class ColorPickerPreference extends EditTextPreference implements Setting
      * @return #RRGGBB or #AARRGGBB hex color string
      */
     public static String getColorString(@ColorInt int color, boolean includeAlpha) {
+        // Must not be the locale of the device, which formats the digits of some languages with
+        // non ASCII characters, and Color.parseColor() would then reject the saved color.
         if (includeAlpha) {
-            return String.format("#%08X", color);
+            return String.format(Locale.US, "#%08X", color);
         }
         color = color & 0x00FFFFFF; // Mask to strip alpha.
-        return String.format("#%06X", color);
+        return String.format(Locale.US, "#%06X", color);
     }
 
     /**
@@ -132,6 +138,14 @@ public class ColorPickerPreference extends EditTextPreference implements Setting
      */
     public void setOpacitySliderEnabled(boolean enabled) {
         this.opacitySliderEnabled = enabled;
+    }
+
+    /**
+     * Runs once if the next dialog closes without a color saved by its OK button,
+     * such as with its cancel button, the back gesture or a touch outside of it.
+     */
+    public void setOnNextDialogCancelled(@Nullable Runnable onCancelled) {
+        this.onNextDialogCancelled = onCancelled;
     }
 
     public ColorPickerPreference(Context context) {
@@ -356,19 +370,10 @@ public class ColorPickerPreference extends EditTextPreference implements Setting
 
         contentContainer.addView(inputLayout);
 
-        // Create ScrollView to wrap the content container.
-        ScrollView contentScrollView = new ScrollView(context);
-        contentScrollView.setVerticalScrollBarEnabled(false);
-        contentScrollView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout.LayoutParams scrollViewParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1.0f
-        );
-        contentScrollView.setLayoutParams(scrollViewParams);
-        contentScrollView.addView(contentContainer);
-
         final int originalColor = currentColor;
+        final Runnable onCancelled = onNextDialogCancelled;
+        onNextDialogCancelled = null;
+        final boolean[] saved = {false};
         CustomDialog customDialog = new CustomDialog.Builder(context)
                 .setTitle(getTitle() != null ? getTitle().toString() : str("morphe_settings_color_picker_title"))
                 .setOkButton(() -> {
@@ -383,6 +388,7 @@ public class ColorPickerPreference extends EditTextPreference implements Setting
                             return;
                         }
                         setText(colorString);
+                        saved[0] = true;
                     } catch (Exception ex) {
                         // Should never happen due to a bad color string,
                         // since the text is validated and fixed while the user types.
@@ -400,8 +406,7 @@ public class ColorPickerPreference extends EditTextPreference implements Setting
                 .keepOpenOnNeutralClick()
                 .build();
 
-        // Add the ScrollView to the dialog's main layout.
-        customDialog.addContent(contentScrollView);
+        customDialog.addScrollableContent(contentContainer);
 
         // Set up color picker listener with debouncing.
         // Add listener last to prevent callbacks from set calls above.
@@ -425,6 +430,13 @@ public class ColorPickerPreference extends EditTextPreference implements Setting
         // Configure and show the dialog.
         Dialog dialog = customDialog.getDialog();
         dialog.setCanceledOnTouchOutside(cancelDialogOnTouchOutside());
+        if (onCancelled != null) {
+            dialog.setOnDismissListener(dialogInterface -> {
+                if (!saved[0]) {
+                    onCancelled.run();
+                }
+            });
+        }
         dialog.show();
     }
 

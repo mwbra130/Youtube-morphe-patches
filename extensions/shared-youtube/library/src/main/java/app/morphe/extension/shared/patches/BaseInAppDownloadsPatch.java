@@ -77,16 +77,27 @@ public class BaseInAppDownloadsPatch {
 
     /**
      * Clients that answer with stream urls, which the app can save.
-     * The visionOS streams need no JavaScript challenge, whose unsolved streams the server sends slowly.
+     * visionOS is not used: without attestation the server sends only about the first minute
+     * of its streams, then answers with an attestation required status (403 without UMP),
+     * and the transfer of a longer video never gets past 0%.
      */
     public static final List<ClientType> DOWNLOAD_CLIENTS = List.of(
-            ClientType.VISIONOS_1_03,
-            ClientType.VISIONOS_1_02,
-            ClientType.ANDROID_VR_DASH,
             ClientType.TV_DASH,
+            ClientType.ANDROID_VR_DASH,
             ClientType.ANDROID_CREATOR,
             ClientType.TV_SIMPLY
     );
+
+    /**
+     * Fetches the streams of the download clients. Blocks the calling thread.
+     *
+     * @return The streams, or null if no client answered with streams.
+     */
+    @Nullable
+    public static StreamingDataRequest.StreamData fetchDownloadStreams(String videoId) {
+        return StreamingDataRequest.fetchRequestForDownload(videoId, DOWNLOAD_CLIENTS, DOWNLOAD_CLIENTS.get(0))
+                .getStream();
+    }
 
     /**
      * How long a saved video stays valid before the app asks the server about it again.
@@ -670,8 +681,7 @@ public class BaseInAppDownloadsPatch {
                 return null;
             }
 
-            StreamingDataRequest.StreamData streams = StreamingDataRequest.fetchRequestForDownload(
-                    videoId, DOWNLOAD_CLIENTS, DOWNLOAD_CLIENTS.get(0)).getStream();
+            StreamingDataRequest.StreamData streams = fetchDownloadStreams(videoId);
             if (streams == null) {
                 Logger.printDebug(() -> "No streams to save the video with: " + videoId);
                 return null;
@@ -744,6 +754,8 @@ public class BaseInAppDownloadsPatch {
      * refreshes its saved videos, which the server schedules about every 12 hours.
      * The server disables saved videos that need Premium to be saved, such as music videos,
      * and the app then shows an error instead of playing them.
+     * The server can also accept a saved video with a lifetime that expires before the app
+     * refreshes it again, and then the app shows the video as unavailable.
      *
      * @param offlineState New offline state of a saved video.
      * @return An offline state that keeps the video playable, or null to keep the original.
@@ -756,16 +768,34 @@ public class BaseInAppDownloadsPatch {
             }
 
             OfflineState state = OfflineState.parseFrom(offlineState.toByteArray());
-            if (state.getAction() != OfflineStateAction.OFFLINE_STATE_ACTION_DISABLE) {
+            if (!needsPlayableState(state)) {
                 return null;
             }
 
-            Logger.printDebug(() -> "Replacing disabled offline state with reason: " + state.getDisabledReason());
-            return playableOfflineState(state.getToken()).toByteArray();
+            final String token = state.getToken();
+            if (token.isEmpty()) {
+                // A state without a token would break the saved video instead of keeping it playable.
+                Logger.printDebug(() -> "Offline state without a token, action: " + state.getAction());
+                return null;
+            }
+
+            Logger.printDebug(() -> "Replacing offline state with action: " + state.getAction()
+                    + " lifetime seconds: " + state.getPolicyLifetimeSeconds()
+                    + " disabled reason: " + state.getDisabledReason());
+            return playableOfflineState(token).toByteArray();
         } catch (Exception ex) {
             Logger.printException(() -> "replaceDisabledOfflineState failure", ex);
             return null;
         }
+    }
+
+    /**
+     * @return If the state can make the app show the saved video as unavailable: a non-OK action,
+     *         or an OK action with a lifetime shorter than {@link #OFFLINE_POLICY_LIFETIME_SECONDS}.
+     */
+    private static boolean needsPlayableState(OfflineState state) {
+        return state.getAction() != OfflineStateAction.OFFLINE_STATE_ACTION_OK
+                || state.getPolicyLifetimeSeconds() < OFFLINE_POLICY_LIFETIME_SECONDS;
     }
 
     /**

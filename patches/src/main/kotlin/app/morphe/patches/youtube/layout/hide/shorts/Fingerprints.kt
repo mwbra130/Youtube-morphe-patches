@@ -1,6 +1,10 @@
 /*
  * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches
+ * https://github.com/MorpheApp/morphe-patches/pull/654
+ * https://github.com/MorpheApp/morphe-patches/pull/1275
+ * https://github.com/MorpheApp/morphe-patches/pull/4696
+ * https://github.com/MorpheApp/morphe-patches/pull/5546
+ * https://github.com/MorpheApp/morphe-patches/pull/6164
  *
  * Original hard forked code:
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
@@ -69,6 +73,26 @@ internal object ShortsPlayerViewCreatedFingerprint : Fingerprint(
     parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
     filters = listOf(
         string("r_pfvc")
+    )
+)
+
+/**
+ * Looks up the Shorts header with the back button, title, search and menu buttons,
+ * which the app then sets up and shows.
+ */
+internal object ShortsStaticHeaderFingerprint : Fingerprint(
+    filters = listOf(
+        resourceLiteral(ResourceType.ID, "reel_static_header_group"),
+        methodCall(
+            smali = "Landroid/view/View;->findViewById(I)Landroid/view/View;",
+            location = MatchAfterWithin(5)
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            type = "Landroid/view/View;",
+            location = MatchAfterWithin(5)
+        )
     )
 )
 
@@ -170,7 +194,44 @@ internal object RenderNextUIFeatureFlagFingerprint : Fingerprint(
     )
 )
 
+/**
+ * Keeps the first tap of a double tap in one of two fields, depending on whether the taps are traced.
+ */
 internal object DoubleTapToLikeLogicFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = listOf(
+        literal(255),
+        methodCall("Landroid/view/MotionEvent;->getEventTime()J"),
+        methodCall("Ljava/lang/Math;->hypot(DD)D"),
+        // If the taps are traced.
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf(),
+            returnType = "Z",
+            location = MatchAfterWithin(15)
+        ),
+        // Traced first tap.
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            location = MatchAfterWithin(15)
+        ),
+        opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
+        // If there is a first tap that is not traced.
+        fieldAccess(
+            opcode = Opcode.IGET_BOOLEAN,
+            definingClass = "this",
+            location = MatchAfterWithin(5)
+        ),
+        opcode(Opcode.IF_NEZ, location = MatchAfterWithin(5))
+    )
+)
+
+/**
+ * 21.50 and older.
+ */
+internal object DoubleTapToLikeLogicLegacyFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf("Landroid/view/MotionEvent;"),
     filters = listOf(
@@ -284,5 +345,84 @@ internal object ReelSequenceResponseLegacyFingerprint : Fingerprint(
             definingClass = "Ljava/util/concurrent/Executor;",
             name = "execute"
         )
+    )
+)
+
+internal const val REEL_RECYCLER_VIEW_CLASS =
+    "Lcom/google/android/libraries/youtube/reel/internal/pager/ReelRecyclerView;"
+
+private const val RECYCLER_VIEW_CLASS = "Landroid/support/v7/widget/RecyclerView;"
+
+/**
+ * Reads canScrollHorizontally() and canScrollVertically() of the layout manager before handling a touch.
+ */
+private fun layoutManagerCanScrollFilters() = listOf(
+    // canScrollHorizontally()
+    methodCall(opcode = Opcode.INVOKE_VIRTUAL, returnType = "Z", parameters = listOf()),
+    opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    // The layout manager field, read from this RecyclerView.
+    fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", location = MatchAfterWithin(5)),
+    // canScrollVertically()
+    methodCall(opcode = Opcode.INVOKE_VIRTUAL, returnType = "Z", parameters = listOf(), location = MatchAfterImmediately()),
+    opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    fieldAccess(
+        opcode = Opcode.IGET_OBJECT,
+        definingClass = "this",
+        type = "Landroid/view/VelocityTracker;",
+        location = MatchAfterWithin(5)
+    )
+)
+
+internal object RecyclerViewOnInterceptTouchEventFingerprint : Fingerprint(
+    definingClass = RECYCLER_VIEW_CLASS,
+    name = "onInterceptTouchEvent",
+    returnType = "Z",
+    parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = layoutManagerCanScrollFilters()
+)
+
+internal object RecyclerViewOnTouchEventFingerprint : Fingerprint(
+    definingClass = RECYCLER_VIEW_CLASS,
+    name = "onTouchEvent",
+    returnType = "Z",
+    parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = layoutManagerCanScrollFilters()
+)
+
+/**
+ * Reads canScrollVertically() of the layout manager before handling a mouse wheel scroll.
+ */
+internal object RecyclerViewOnGenericMotionEventFingerprint : Fingerprint(
+    definingClass = RECYCLER_VIEW_CLASS,
+    name = "onGenericMotionEvent",
+    returnType = "Z",
+    parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = listOf(
+        // Mouse wheel and other pointer scrolls.
+        methodCall(smali = "Landroid/view/MotionEvent;->getSource()I"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        // The layout manager field, read from this RecyclerView.
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", location = MatchAfterWithin(5)),
+        // canScrollVertically()
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, returnType = "Z", parameters = listOf(), location = MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        // MotionEvent.AXIS_VSCROLL
+        literal(9L, location = MatchAfterWithin(2))
+    )
+)
+
+internal object SwipeRefreshLayoutCanChildScrollUpFingerprint : Fingerprint(
+    definingClass = "Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = "Landroid/view/View;"
+        ),
+        methodCall(smali = "Landroid/widget/ListView;->canScrollList(I)Z"),
+        methodCall(smali = "Landroid/view/View;->canScrollVertically(I)Z")
     )
 )

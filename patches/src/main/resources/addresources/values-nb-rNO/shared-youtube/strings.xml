@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">Mørk oransje </string>
   <string name="morphe_theme_color_dark_entry_15">Mørk rød </string>
   <string name="morphe_theme_color_dark_custom_title">Egendefinert mørk bakgrunn</string>
-  <string name="morphe_theme_color_dark_custom_summary">Angi bakgrunnsfargen for det mørke temaet</string>
   <string name="morphe_theme_color_entry_1">App-standard</string>
   <string name="morphe_theme_color_entry_4">Material You (Nøytral) </string>
   <string name="morphe_theme_color_entry_5">Material You (Primær) </string>
@@ -61,6 +60,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">Standard</string>
   <string name="morphe_download_mode_entry_in_app">Nedlasting i appen</string>
   <string name="morphe_download_mode_entry_external">Ekstern nedlaster</string>
+  <string name="morphe_download_mode_entry_export">Eksporter til dokumenter</string>
+  <string name="morphe_export_video_download_quality">Kvalitet</string>
+  <string name="morphe_export_video_download_format">Format</string>
+  <string name="morphe_export_video_download_audio_language">Lydspråk</string>
+  <string name="morphe_export_video_download_audio_only">Kun lyd</string>
+  <string name="morphe_export_video_download_button">Last ned</string>
   <string name="morphe_external_downloader_name_title">Nedlastingspakkenavn</string>
   <string name="morphe_external_downloader_name_summary">Pakkens navn til din installerte eksterne nedlastingsapp</string>
   <string name="morphe_external_downloader_other_item_hint">Angi pakkenavn</string>
@@ -180,7 +185,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\"Android VR\" krever en separat pålogging. Trykk her for å fortsette</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Logget inn på \"Android VR\" for øyeblikket</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">For å bruke denne funksjonen, endre \"Standardklient\" til \"Android VR\"</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">For å bruke denne funksjonen, endre \"Standardklient\" til \"Android VR\"</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Kontrolleres av MicroG-RE
+
+For å bruke den gamle påloggingsflyten, deaktiver \"Logg på Google-apper\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Logg inn på \"Android VR\"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Pålogging til \"Android VR\" kan løse avspillingsproblemer for enkelte brukere
 
@@ -273,7 +282,7 @@ Trykk fortsett nedenfor for å logge på"</string>
   <string name="morphe_video_effect_entry_none">Av</string>
   <string name="morphe_video_effects_custom_title">Rediger videoeffekter</string>
   <string name="morphe_video_effects_custom_summary">Endre, gi nytt navn til, slette eller legge til videoeffekter. Effekter er shader-kode, så en AI-chatbot kan skrive nye</string>
-  <string name="morphe_video_effects_custom_empty">Ingen videoeffekter. Trykk på Legg til effekt for å lage en.</string>
+  <string name="morphe_video_effects_custom_empty">Ingen videoeffekter. Trykk Legg til effekt for å lage en</string>
   <string name="morphe_video_effects_custom_add">Legg til effekt</string>
   <string name="morphe_video_effects_custom_restore">Gjenopprett standardverdier</string>
   <string name="morphe_video_effects_custom_add_title">Ny effekt</string>
@@ -284,13 +293,13 @@ Trykk fortsett nedenfor for å logge på"</string>
   <string name="morphe_video_effects_custom_error_message">"Videoer vises uten effekten til koden er rettet. Gi denne feilmeldingen til AI-en som skrev koden:
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"Koden slutter inne i en funksjon eller kommentar, så den ble sannsynligvis kuttet av under kopiering eller liming. Limt tekst kan kuttes ved %d tegn.
+  <string name="morphe_video_effects_custom_cut_off_message">"Koden slutter inne i en funksjon eller kommentar, så den ble sannsynligvis kuttet av da den ble kopiert eller limt inn. Limt inn tekst kan kuttes av ved %s tegn.
 
 Be AI-en om kortere kode, eller lim inn koden i deler."</string>
   <string name="morphe_video_effects_custom_copy_error">Kopier feilmelding</string>
   <string name="morphe_video_effects_custom_save_anyway">Lagre uansett</string>
   <string name="morphe_video_effects_custom_delete_title">Slett effekt?</string>
-  <string name="morphe_video_effects_custom_delete_message">%s vil bli slettet.</string>
+  <string name="morphe_video_effects_custom_delete_message">%s vil bli slettet</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">Nettverksproxy</string>
   <string name="morphe_proxy_screen_summary">Rute støttede nettverksforespørsler gjennom en proxy</string>
@@ -464,8 +473,6 @@ ID-en til videoen du ser, sendes til Return YouTube Dislike API, og liker og mis
   <string name="morphe_navigation_screen_title">Navigasjon</string>
   <string name="morphe_privacy_screen_title">Personvern &amp; lenker</string>
   <string name="morphe_morphe_settings_screen_title">Innstillinger &amp; sikkerhetskopiering</string>
-  <string name="morphe_settings_search_bar_title">Vis søkefelt i innstillinger</string>
-  <string name="morphe_settings_search_bar_summary">Innstillingsskjermen viser et søkefelt med knappene Språk og Om, i stedet for navnet på innstillingene og en søkeknapp</string>
   <string name="morphe_video_quality_category_title">Kvalitet</string>
   <string name="morphe_video_audio_category_title">Lyd</string>
   <string name="morphe_video_picture_category_title">Bilde</string>
@@ -493,6 +500,8 @@ ID-en til videoen du ser, sendes til Return YouTube Dislike API, og liker og mis
   <string name="morphe_flyout_menu_screen_title">Utfellingsmeny</string>
   <string name="morphe_miniplayer_screen_title">Minispiller</string>
   <string name="morphe_appearance_title">Utseende</string>
+  <string name="morphe_buttons_category_title">Knapper</string>
+  <string name="morphe_glass_category_title">Glass</string>
   <string name="morphe_cancel">Avbryt</string>
   <string name="morphe_comments_screen_summary">Velg hvilke komponenter som vises i kommentarfeltet</string>
   <string name="morphe_copy_code">Kopier kode</string>
@@ -528,6 +537,8 @@ ID-en til videoen du ser, sendes til Return YouTube Dislike API, og liker og mis
   <string name="morphe_navigation_bar_glass_size_height">Høyde</string>
   <string name="morphe_navigation_bar_glass_size_width">Maksimal bredde</string>
   <string name="morphe_navigation_bar_glass_title">Aktiver glass-navigasjonslinje</string>
+  <string name="morphe_navigation_buttons_order_title">Rekkefølge for navigasjonsknapper</string>
+  <string name="morphe_navigation_buttons_order_summary">Dra knappene for å endre rekkefølgen deres i navigasjonslinjen</string>
   <string name="morphe_positive_number_invalid">Verdien må være et positivt tall</string>
   <string name="morphe_private_user_id_invalid">Privat bruker-ID må være minst 30 tegn lang</string>
   <string name="morphe_private_user_id_title">Din private bruker-ID</string>
@@ -548,4 +559,27 @@ ID-en til videoen du ser, sendes til Return YouTube Dislike API, og liker og mis
   <string name="morphe_videos">Videoer</string>
   <string name="morphe_vote_downvote">Nedstem</string>
   <string name="morphe_vote_upvote">Oppstem</string>
+  <!-- interaction.discordrpc.discordRpcPatch -->
+  <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+  <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_enabled_title">Aktiver Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_account_title">Discord-konto</string>
+  <string name="morphe_discord_rpc_account_login_failed">Kunne ikke logge inn på Discord: %s</string>
+  <string name="morphe_discord_rpc_account_no_browser">Kunne ikke logge inn på Discord, ingen nettleser er installert</string>
+  <string name="morphe_discord_rpc_account_summary_discord_app">Ikke nødvendig, Discord-appen på denne enheten viser aktiviteten din. Trykk for å logge inn uansett</string>
+  <string name="morphe_discord_rpc_account_summary_logged_in">Logget inn som %s</string>
+  <string name="morphe_discord_rpc_account_summary_logged_out">Ikke logget inn. Trykk for å logge inn</string>
+  <string name="morphe_discord_rpc_account_log_out">Logg ut</string>
+  <string name="morphe_discord_rpc_account_logged_out_toast">Logget ut</string>
+  <string name="morphe_discord_rpc_activity_name_title">Aktivitetsnavn</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">Egendefinert</string>
+  <string name="morphe_discord_rpc_button_label_title">Knappetekst</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">Egendefinert aktivitetsnavn</string>
+  <string name="morphe_discord_rpc_details_template_title">Første linje</string>
+  <string name="morphe_discord_rpc_display_category_title">Visning</string>
+  <string name="morphe_discord_rpc_hide_when_paused_title">Skjul når pausert</string>
+  <string name="morphe_discord_rpc_show_buttons_title">Vis knapp</string>
+  <string name="morphe_discord_rpc_show_timestamps_title">Vis tidsstempler</string>
+  <string name="morphe_discord_rpc_state_template_title">Andre linje</string>
+  <string name="morphe_discord_rpc_templates_category_title">Tekst</string>
 </resources>

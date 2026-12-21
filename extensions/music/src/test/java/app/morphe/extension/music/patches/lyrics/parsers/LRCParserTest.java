@@ -22,7 +22,7 @@ import app.morphe.extension.music.patches.lyrics.model.Word;
 
 public class LRCParserTest {
 
-    // ── parseSynced ──
+    // -- parseSynced --
 
     @Test
     public void parseSyncedNullOrEmptyReturnsEmpty() {
@@ -168,7 +168,7 @@ public class LRCParserTest {
         assertTrue(lines.get(1).isBG());
     }
 
-    // ── parsePlain ──
+    // -- parsePlain --
 
     @Test
     public void parsePlainNullOrEmptyReturnsEmpty() {
@@ -222,7 +222,7 @@ public class LRCParserTest {
         assertEquals(2, result.slots()[3]);
     }
 
-    // ── extractCreditMetadata ──
+    // -- extractCreditMetadata --
 
     @Test
     public void extractCreditMetadataNullOrEmpty() {
@@ -282,7 +282,7 @@ public class LRCParserTest {
         assertTrue(credits.isEmpty());
     }
 
-    // ── hasOuterParentheses ──
+    // -- hasOuterParentheses --
 
     @Test
     public void hasOuterParenthesesBasic() {
@@ -303,7 +303,7 @@ public class LRCParserTest {
         assertFalse(LRCParser.hasOuterParentheses("("));
     }
 
-    // ── cleanTextForComparison ──
+    // -- cleanTextForComparison --
 
     @Test
     public void cleanTextForComparisonNull() {
@@ -322,7 +322,7 @@ public class LRCParserTest {
         assertEquals("hello", LRCParser.cleanTextForComparison("HELLO"));
     }
 
-    // ── estimateEndMs ──
+    // -- estimateEndMs --
 
     @Test
     public void estimateEndMsNextLineSoon() {
@@ -351,7 +351,7 @@ public class LRCParserTest {
         assertEquals(11000L, end);
     }
 
-    // ── inferMissingWordEnds ──
+    // -- inferMissingWordEnds --
 
     @Test
     public void inferMissingWordEndsFillsGaps() {
@@ -380,7 +380,7 @@ public class LRCParserTest {
         assertTrue(words.isEmpty());
     }
 
-    // ── markEchoesAsBackground ──
+    // -- markEchoesAsBackground --
 
     @Test
     public void markEchoesAsBackgroundRepeatedLine() {
@@ -402,7 +402,7 @@ public class LRCParserTest {
         assertFalse(lines.get(1).isBG());
     }
 
-    // ── fillEstimatedEnds ──
+    // -- fillEstimatedEnds --
 
     @Test
     public void fillEstimatedEndsGivesEachLineAnEnd() {
@@ -414,7 +414,7 @@ public class LRCParserTest {
         assertEquals(5000L + 10000L, lines.get(1).endTimeMs());
     }
 
-    // ── formatCentiseconds ──
+    // -- formatCentiseconds --
 
     @Test
     public void formatCentisecondsBasic() {
@@ -423,7 +423,7 @@ public class LRCParserTest {
         assertEquals("01:02.03", LRCParser.formatCentiseconds(62030));
     }
 
-    // ── parseSyncedWithCreditLines ──
+    // -- parseSyncedWithCreditLines --
 
     @Test
     public void parseSyncedWithCreditLines() {
@@ -434,5 +434,60 @@ public class LRCParserTest {
         // Only au is a true credit line; ti stays in rawFormat for TTMLGenerator.
         assertEquals(1, result.creditLines.size());
         assertTrue(result.creditLines.contains("au:Composer"));
+    }
+
+    /**
+     * A section label that carries its own word timing writes the tags in brackets,
+     * {@code [<mm:ss.xx>word ...]}. The bracket is a wrapper, so the words survive the
+     * round trip instead of being lost.
+     */
+    @Test
+    public void parseSyncedWithBracketedWordTiming() {
+        List<LyricsLine> lines = LRCParser.parseSynced(
+                "[00:24.27] [<00:24.27>Verse <00:24.36>1<00:24.48>]");
+        assertEquals(1, lines.size());
+        LyricsLine line = lines.get(0);
+        assertEquals(24270L, line.startTimeMs());
+        assertEquals("Verse 1", line.text());
+        assertEquals(2, line.words().size());
+        assertEquals(24270L, line.words().get(0).startMs());
+        assertEquals(24360L, line.words().get(0).endMs());
+        assertEquals(24360L, line.words().get(1).startMs());
+        assertEquals(24480L, line.words().get(1).endMs());
+    }
+
+    /** Wrapper directly after the timestamp, and a label with no spaces between words. */
+    @Test
+    public void parseSyncedBracketedWordTimingKeepsLine() {
+        List<LyricsLine> lines = LRCParser.parseSynced(
+                "[01:26.97][<01:26.97>Post<01:27.15>-<01:27.33>Chorus<01:27.51>]");
+        assertEquals(1, lines.size());
+        assertEquals("Post-Chorus", lines.get(0).text());
+        assertEquals(3, lines.get(0).words().size());
+    }
+
+    /** What the parser reads is what the cache writes back. */
+    @Test
+    public void formatLineBracketedWordTimingRoundTrips() {
+        LyricsLine parsed = LRCParser.parseSynced(
+                "[00:24.27] [<00:24.27>Verse <00:24.36>1<00:24.48>]").get(0);
+        String written = LRCParser.formatLine(parsed);
+        assertEquals("[00:24.27]<00:24.27>Verse <00:24.36>1<00:24.48>", written);
+        assertEquals(parsed.text(), LRCParser.parseSynced(written).get(0).text());
+    }
+
+    @Test
+    public void parseSyncedAndPlainDecodeHtmlEntitiesWithoutBreakingWordTags() {
+        List<LyricsLine> synced = LRCParser.parseSynced(
+                "[00:14.41]<00:14.41>It&apos;s <00:14.96>2 &lt; 3 &amp; &quot;true&quot;");
+        assertEquals(1, synced.size());
+        LyricsLine line = synced.get(0);
+        assertEquals("It's 2 < 3 & \"true\"", line.text());
+        assertEquals("It's", line.words().get(0).text());
+        assertEquals("2 < 3 & \"true\"", line.words().get(1).text());
+
+        List<LyricsLine> plain = LRCParser.parsePlain("It&apos;s true &#39;n&#x27; roll");
+        assertEquals(1, plain.size());
+        assertEquals("It's true 'n' roll", plain.get(0).text());
     }
 }

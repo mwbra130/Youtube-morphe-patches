@@ -23,6 +23,7 @@ import app.morphe.patches.reddit.misc.version.is_2026_38_0_or_greater
 import app.morphe.patches.reddit.misc.version.is_2026_43_0_or_greater
 import app.morphe.patches.reddit.misc.version.is_2026_46_0_or_greater
 import app.morphe.patches.reddit.misc.version.is_2026_49_0_or_greater
+import app.morphe.patches.reddit.misc.version.is_2026_50_0_or_greater
 import app.morphe.patches.reddit.misc.version.versionCheckPatch
 import app.morphe.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
 import app.morphe.util.findInstructionIndicesReversedOrThrow
@@ -95,7 +96,7 @@ val fullWidthFeedMediaPatch = patch(
                 addInstructions(
                     index + 1,
                     """
-                        invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->getMediaInset(I)I
+                        invoke-static { v$register }, $EXTENSION_CLASS->getMediaInset(I)I
                         move-result v$register
                     """
                 )
@@ -105,7 +106,6 @@ val fullWidthFeedMediaPatch = patch(
         // YouTube videos in the feed are inset by their own flag and padding.
         YouTubeVideoSectionToStringFingerprint.let { toString ->
             val sectionClass = toString.classDef.type
-            val insetField = toString.instructionMatches.last().fieldReference
 
             YouTubeVideoSectionConstructorFingerprint.let { constructor ->
                 val index = constructor.instructionMatches.first().index
@@ -113,7 +113,7 @@ val fullWidthFeedMediaPatch = patch(
                 constructor.method.addInstructions(
                     index,
                     """
-                        invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->isMediaInsetEnabled(Z)Z
+                        invoke-static { v$register }, $EXTENSION_CLASS->isMediaInsetEnabled(Z)Z
                         move-result v$register
                     """
                 )
@@ -127,7 +127,7 @@ val fullWidthFeedMediaPatch = patch(
                     addInstructions(
                         insetIndex + 1,
                         """
-                            invoke-static/range { v$insetRegister .. v$insetRegister }, $EXTENSION_CLASS->getMediaInset(I)I
+                            invoke-static { v$insetRegister }, $EXTENSION_CLASS->getMediaInset(I)I
                             move-result v$insetRegister
                         """
                     )
@@ -143,7 +143,7 @@ val fullWidthFeedMediaPatch = patch(
                         addInstruction(shapeIndex + 2, "check-cast v$resultRegister, ${shapeMethod.returnType}")
                         replaceInstruction(
                             shapeIndex,
-                            "invoke-static/range { v$shapeRegister .. v$shapeRegister }, " +
+                            "invoke-static { v$shapeRegister }, " +
                                     "$EXTENSION_CLASS->applyMediaShape(Ljava/lang/Object;)Ljava/lang/Object;"
                         )
                     }
@@ -162,7 +162,7 @@ val fullWidthFeedMediaPatch = patch(
                     addInstructions(
                         paddingIndex + 1,
                         """
-                            invoke-static/range { v$paddingRegister .. v$paddingRegister }, $EXTENSION_CLASS->getMediaSidePadding(F)F
+                            invoke-static { v$paddingRegister }, $EXTENSION_CLASS->getMediaSidePadding(F)F
                             move-result v$paddingRegister
                         """
                     )
@@ -181,7 +181,7 @@ val fullWidthFeedMediaPatch = patch(
                     addInstructions(
                         index,
                         """
-                            invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->isMediaInsetEnabled(Z)Z
+                            invoke-static { v$register }, $EXTENSION_CLASS->isMediaInsetEnabled(Z)Z
                             move-result v$register
                         """
                     )
@@ -223,13 +223,13 @@ val fullWidthFeedMediaPatch = patch(
                 addInstructions(
                     0,
                     """
-                        invoke-static/range { p2 .. p3 }, $EXTENSION_CLASS->getPostVideoHeight(II)I
+                        invoke-static { p2, p3 }, $EXTENSION_CLASS->getPostVideoHeight(II)I
                         move-result v0
                         move/16 p3, v0
-                        invoke-static/range { p2 .. p2 }, $EXTENSION_CLASS->getPostVideoWidth(I)I
+                        invoke-static { p2 }, $EXTENSION_CLASS->getPostVideoWidth(I)I
                         move-result v0
                         move/16 p2, v0
-                        invoke-static/range { p14 .. p14 }, $EXTENSION_CLASS->isMediaInsetEnabled(Z)Z
+                        invoke-static { p14 }, $EXTENSION_CLASS->isMediaInsetEnabled(Z)Z
                         move-result v0
                         move/16 p14, v0
                     """
@@ -271,7 +271,7 @@ val fullWidthFeedMediaPatch = patch(
                         addInstructions(
                             index + 2,
                             """
-                                invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->getMediaSidePadding(F)F
+                                invoke-static { v$register }, $EXTENSION_CLASS->getMediaSidePadding(F)F
                                 move-result v$register
                             """
                         )
@@ -284,8 +284,10 @@ val fullWidthFeedMediaPatch = patch(
             // Galleries in the post details. Same register limits as videos.
             // 2026.49.0 removed a parameter before the inset parameter.
             val insetRegister = if (is_2026_49_0_or_greater) "p12" else "p13"
-            val postDetailGalleryFingerprint = if (is_2026_49_0_or_greater) {
+            val postDetailGalleryFingerprint = if (is_2026_50_0_or_greater) {
                 PostDetailGalleryFingerprint
+            } else if (is_2026_49_0_or_greater) {
+                PostDetailGallery_2026_49_Fingerprint
             } else if (is_2026_43_0_or_greater) {
                 PostDetailGallery_2026_43_Fingerprint
             } else {

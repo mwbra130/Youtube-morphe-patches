@@ -22,12 +22,17 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.reddit.patches.HideNavigationButtonsPatch.ShortcutIconInterface;
 import app.morphe.extension.reddit.settings.RedditActivityHook;
 import app.morphe.extension.reddit.settings.Settings;
+import app.morphe.extension.reddit.utils.ComposeUtils;
+import app.morphe.extension.reddit.utils.ComposeUtils.MutableState;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
+import app.morphe.extension.shared.Utils;
 import kotlin.jvm.functions.Function2;
 
 /**
@@ -38,8 +43,14 @@ public final class NavigationShortcuts {
 
     public static final String FAVORITE_ID = "ShortcutFavorite";
     public static final String CUSTOM_FEED_ID = "ShortcutCustomFeed";
+    public static final String AUTO_SCROLL_ID = "ShortcutAutoScroll";
     private static final String MORPHE_ID = "ShortcutMorphe";
     private static final String SAVED_ID = "ShortcutSaved";
+
+    /**
+     * Name of the Reddit icon that the auto-scroll shortcut shows while scrolling.
+     */
+    private static final String AUTO_SCROLL_PAUSE_ICON_NAME = "pause";
 
     /**
      * Compose group key of the first shortcut icon. Each shortcut adds its index.
@@ -153,20 +164,50 @@ public final class NavigationShortcuts {
                     null,
                     "com.reddit.screen.customfeed.customfeed.CustomFeedScreen",
                     "com.reddit.feeds.custom.impl.screen.CustomFeedPostsScreen"),
+            new Shortcut(AUTO_SCROLL_ID,
+                    "morphe_navigation_bar_shortcut_auto_scroll",
+                    "morphe_navigation_bar_shortcut_auto_scroll_editor",
+                    "play",
+                    null),
     };
 
     /**
      * Icon content of a shortcut tab, called by the app as a composable lambda.
      */
     private record IconContent(
-            HideNavigationButtonsPatch.ShortcutIconInterface icon) implements Function2<Object, Object, Object> {
+            ShortcutIconInterface icon,
+            @Nullable ShortcutIconInterface selectedIcon,
+            int labelId) implements Function2<Object, Object, Object> {
 
         @Override
         public Object invoke(Object composer, Object changed) {
             try {
-                icon.patch_drawIcon(composer);
+                if (selectedIcon != null && NavigationShortcutHighlight.isIconSelected(labelId)) {
+                    selectedIcon.patch_drawIcon(composer);
+                } else {
+                    icon.patch_drawIcon(composer);
+                }
             } catch (Exception ex) {
                 Logger.printException(() -> "IconContent failure", ex);
+            }
+            return null;
+        }
+    }
+
+    /**
+     * Icon content of the auto-scroll shortcut tab. Reading the state recomposes the icon when it changes.
+     */
+    private record AutoScrollIconContent(
+            ShortcutIconInterface playIcon,
+            ShortcutIconInterface pauseIcon,
+            MutableState scrolling) implements Function2<Object, Object, Object> {
+
+        @Override
+        public Object invoke(Object composer, Object changed) {
+            try {
+                (Boolean.TRUE.equals(scrolling.patch_getValue()) ? pauseIcon : playIcon).patch_drawIcon(composer);
+            } catch (Exception ex) {
+                Logger.printException(() -> "AutoScrollIconContent failure", ex);
             }
             return null;
         }
@@ -175,6 +216,11 @@ public final class NavigationShortcuts {
     @Nullable
     private static List<Object> models;
     private static volatile Map<Object, Shortcut> modelToShortcut = Collections.emptyMap();
+    /**
+     * Whether auto-scroll is scrolling, or null if the auto-scroll shortcut was not created.
+     */
+    @Nullable
+    private static volatile MutableState autoScrollState;
 
     private NavigationShortcuts() {
     }
@@ -203,6 +249,11 @@ public final class NavigationShortcuts {
         return label;
     }
 
+    @Nullable
+    private static ShortcutIconInterface getIcon(Map<?, ?> icons, String name) {
+        return icons.get(name) instanceof ShortcutIconInterface icon ? icon : null;
+    }
+
     /**
      * @param anyTabModel Any tab UI model. Its class creates the shortcut tab UI models.
      * @return The shortcut tab UI models, or an empty list if the app version has no shortcuts.
@@ -221,22 +272,61 @@ public final class NavigationShortcuts {
         Map<Object, Shortcut> shortcutsByModel = new IdentityHashMap<>(SHORTCUTS.length);
         for (int i = 0; i < SHORTCUTS.length; i++) {
             Shortcut shortcut = SHORTCUTS[i];
-            Object icon = icons.get(shortcut.iconName);
-            if (!(icon instanceof HideNavigationButtonsPatch.ShortcutIconInterface shortcutIcon)) {
+            final boolean isAutoScroll = AUTO_SCROLL_ID.equals(shortcut.id);
+            // Feed auto-scroll needs a restart to turn on or off.
+            if (isAutoScroll && !FeedAutoScrollPatch.isTrackingFeeds()) {
+                continue;
+            }
+            ShortcutIconInterface shortcutIcon = getIcon(icons, shortcut.iconName);
+            if (shortcutIcon == null) {
                 Logger.printException(() -> "Icon not found: " + shortcut.iconName);
                 continue;
+            }
+            Function2<Object, Object, Object> iconContent;
+            if (isAutoScroll) {
+                ShortcutIconInterface pauseIcon = getIcon(icons, AUTO_SCROLL_PAUSE_ICON_NAME);
+                if (pauseIcon == null) {
+                    Logger.printException(() -> "Icon not found: " + AUTO_SCROLL_PAUSE_ICON_NAME);
+                    continue;
+                }
+                MutableState state = (MutableState) ComposeUtils.newMutableState(Boolean.FALSE);
+                autoScrollState = state;
+                iconContent = new AutoScrollIconContent(shortcutIcon, pauseIcon, state);
+            } else {
+                ShortcutIconInterface selectedIcon = shortcut.screenClasses.length == 0
+                        ? null : getIcon(icons, shortcut.iconName + "-fill");
+                iconContent = new IconContent(shortcutIcon, selectedIcon, shortcut.labelId);
             }
             Object model = factory.patch_newShortcutTab(
                     shortcut.labelId,
                     ICON_COMPOSABLE_KEY + i,
-                    new IconContent(shortcutIcon));
+                    iconContent);
             list.add(model);
             shortcutsByModel.put(model, shortcut);
         }
 
         modelToShortcut = shortcutsByModel;
         models = list;
+        if (autoScrollState != null) {
+            // The floating button can already be shown.
+            Utils.runOnMainThread(FeedAutoScrollButton::updateVisibility);
+        }
         return list;
+    }
+
+    /**
+     * @return If the navigation bar has the auto-scroll button, which replaces the floating button.
+     *         Tablets keep the floating button.
+     */
+    static boolean isAutoScrollShortcutShown() {
+        return autoScrollState != null && !Utils.isTablet();
+    }
+
+    static void setAutoScrollScrolling(boolean scrolling) {
+        MutableState state = autoScrollState;
+        if (state != null) {
+            state.patch_setValue(scrolling);
+        }
     }
 
     /**
@@ -266,6 +356,10 @@ public final class NavigationShortcuts {
         if (shortcut == null) {
             return false;
         }
+        if (AUTO_SCROLL_ID.equals(shortcut.id)) {
+            FeedAutoScrollPatch.onNavigationBarButtonClick();
+            return true;
+        }
 
         // The page of the shortcut is already shown.
         if (NavigationShortcutHighlight.isSelected(shortcut.labelId)) {
@@ -277,12 +371,9 @@ public final class NavigationShortcuts {
             return true;
         }
         if (SAVED_ID.equals(shortcut.id)) {
-            // Expected before the screen is pushed, because pushing can attach it right away.
-            NavigationShortcutHighlight.expectPage(shortcut.labelId, shortcut.opensTab, shortcut.screenClasses);
-            if (!HideNavigationButtonsPatch.openProfileScreen(HideNavigationButtonsPatch.PROFILE_DESTINATION_SAVED)) {
-                // Signed out, the Profile tab opens instead and the button is not selected for it.
-                NavigationShortcutHighlight.expectPage(shortcut.labelId, false, new String[0]);
-            }
+            // Signed out, the Profile tab opens instead and the button is not selected for it.
+            openShortcutPage(shortcut, () -> HideNavigationButtonsPatch.openProfileScreen(
+                    HideNavigationButtonsPatch.PROFILE_DESTINATION_SAVED));
             return true;
         }
 
@@ -316,6 +407,34 @@ public final class NavigationShortcuts {
     }
 
     /**
+     * Opens the page of a shortcut, and selects the shortcut while the page is shown.
+     *
+     * @param tabModel Tab UI model of the shortcut, or null to only open the page.
+     * @param open     Opens the page, and returns if it was opened.
+     */
+    static void openShortcutPage(@Nullable Object tabModel, BooleanSupplier open) {
+        Shortcut shortcut = modelToShortcut.get(tabModel);
+        if (shortcut == null) {
+            open.getAsBoolean();
+            return;
+        }
+        openShortcutPage(shortcut, open);
+    }
+
+    private static void openShortcutPage(Shortcut shortcut, BooleanSupplier open) {
+        // Expected before the screen is pushed, because pushing can attach it right away.
+        NavigationShortcutHighlight.expectPage(shortcut.labelId, shortcut.opensTab, shortcut.screenClasses);
+        boolean opened = false;
+        try {
+            opened = open.getAsBoolean();
+        } finally {
+            if (!opened) {
+                NavigationShortcutHighlight.expectPage(shortcut.labelId, false, new String[0]);
+            }
+        }
+    }
+
+    /**
      * Injection point. Called by the deep link activity before it starts the screen of a link.
      * <p>
      * The app opens the page of a link in a new MainActivity on top of the current one.
@@ -337,6 +456,45 @@ public final class NavigationShortcuts {
         }
     }
 
+    @Nullable
+    private static Shortcut findShortcut(String id) {
+        for (Shortcut shortcut : SHORTCUTS) {
+            if (shortcut.id.equals(id)) {
+                return shortcut;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @return Name of the Reddit icon of a shortcut, or null if the tab is not a shortcut.
+     */
+    @Nullable
+    static String getIconName(String id) {
+        Shortcut shortcut = findShortcut(id);
+        return shortcut == null ? null : shortcut.iconName;
+    }
+
+    /**
+     * @param favoriteSubreddit Subreddit of the Favorite shortcut, or null if none is chosen.
+     * @param customFeedName    Name of the Custom feed shortcut feed, or null if none is chosen.
+     * @return The navigation bar label of a shortcut, or null if the tab is not a shortcut.
+     */
+    @Nullable
+    static String getBarLabel(String id, @Nullable String favoriteSubreddit, @Nullable String customFeedName) {
+        Shortcut shortcut = findShortcut(id);
+        if (shortcut == null) {
+            return null;
+        }
+        if (FAVORITE_ID.equals(id) && favoriteSubreddit != null) {
+            return favoriteSubreddit;
+        }
+        if (CUSTOM_FEED_ID.equals(id) && customFeedName != null) {
+            return customFeedName;
+        }
+        return Utils.getContext().getString(shortcut.labelId);
+    }
+
     /**
      * @param favoriteSubreddit Subreddit of the Favorite shortcut, or null if none is chosen.
      * @param customFeedName    Name of the Custom feed shortcut feed, or null if none is chosen.
@@ -351,12 +509,8 @@ public final class NavigationShortcuts {
         if (CUSTOM_FEED_ID.equals(id) && customFeedName != null) {
             return customFeedName;
         }
-        for (Shortcut shortcut : SHORTCUTS) {
-            if (shortcut.id.equals(id)) {
-                return str(shortcut.editorLabelKey);
-            }
-        }
-        return null;
+        Shortcut shortcut = findShortcut(id);
+        return shortcut == null ? null : str(shortcut.editorLabelKey);
     }
 
     /**

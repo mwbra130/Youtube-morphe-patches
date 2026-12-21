@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">深橙色</string>
   <string name="morphe_theme_color_dark_entry_15">深紅色</string>
   <string name="morphe_theme_color_dark_custom_title">自訂深色背景</string>
-  <string name="morphe_theme_color_dark_custom_summary">設定深色主題的背景顏色</string>
   <string name="morphe_theme_color_entry_1">應用程式預設</string>
   <string name="morphe_theme_color_entry_4">Material You（中性）</string>
   <string name="morphe_theme_color_entry_5">Material You（主要）</string>
@@ -61,6 +60,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">預設</string>
   <string name="morphe_download_mode_entry_in_app">在應用程式內下載</string>
   <string name="morphe_download_mode_entry_external">外部下載器</string>
+  <string name="morphe_download_mode_entry_export">匯出到文件</string>
+  <string name="morphe_export_video_download_quality">品質</string>
+  <string name="morphe_export_video_download_format">格式</string>
+  <string name="morphe_export_video_download_audio_language">音訊語言</string>
+  <string name="morphe_export_video_download_audio_only">僅音訊</string>
+  <string name="morphe_export_video_download_button">下載</string>
   <string name="morphe_external_downloader_name_title">下載器套件名稱</string>
   <string name="morphe_external_downloader_name_summary">您已安裝的外部下載器應用程式的套件名稱</string>
   <string name="morphe_external_downloader_other_item_hint">輸入套件名稱</string>
@@ -180,7 +185,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\"Android VR\" 需要單獨登入。請點擊此處繼續</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">目前已登入 \"Android VR\"</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">如要使用這項功能，請將「預設用戶端」改為 \"Android VR\"</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">如要使用這項功能，請將「預設用戶端」改為「Android VR」</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"由 MicroG-RE 控制
+
+如要使用舊版登入流程，請停用「登入 Google 應用程式」"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">登入 \"Android VR\"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"登入 'Android VR' 可解決部份使用者的播放問題
 
@@ -273,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effect_entry_none">關閉</string>
   <string name="morphe_video_effects_custom_title">編輯影片效果</string>
   <string name="morphe_video_effects_custom_summary">變更、重新命名、刪除或新增影片效果。效果是著色器代碼，因此 AI 聊天機器人可以編寫新的效果</string>
-  <string name="morphe_video_effects_custom_empty">沒有影片效果。點擊「新增效果」來建立一個。</string>
+  <string name="morphe_video_effects_custom_empty">沒有影片效果。點擊「新增效果」來建立一個</string>
   <string name="morphe_video_effects_custom_add">新增效果</string>
   <string name="morphe_video_effects_custom_restore">還原預設值</string>
   <string name="morphe_video_effects_custom_add_title">新效果</string>
@@ -284,13 +293,13 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effects_custom_error_message">"在代碼修正之前，影片將在不套用效果的情況下顯示。請將此錯誤提供給撰寫該代碼的 AI：
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"代碼在函數或註釋中結束，因此在複製或貼上時可能被截斷。貼上的文本可能會在 %d 個字元處被截斷。
+  <string name="morphe_video_effects_custom_cut_off_message">"程式碼在函數或註釋中結束，因此在複製或貼上時可能被截斷。貼上的文字可能會在 %s 個字元處被截斷。
 
-請要求 AI 提供較短的代碼，或分段貼上代碼。"</string>
+請要求 AI 提供較短的程式碼，或分段貼上程式碼。"</string>
   <string name="morphe_video_effects_custom_copy_error">複製錯誤</string>
   <string name="morphe_video_effects_custom_save_anyway">仍要儲存</string>
   <string name="morphe_video_effects_custom_delete_title">刪除效果？</string>
-  <string name="morphe_video_effects_custom_delete_message">%s 將被刪除。</string>
+  <string name="morphe_video_effects_custom_delete_message">%s 將被刪除</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">網路代理</string>
   <string name="morphe_proxy_screen_summary">透過代理伺服器轉送支援的網路請求</string>
@@ -464,8 +473,6 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_navigation_screen_title">導覽</string>
   <string name="morphe_privacy_screen_title">隱私權 &amp; 連結</string>
   <string name="morphe_morphe_settings_screen_title">設定 &amp; 備份</string>
-  <string name="morphe_settings_search_bar_title">在設定中顯示搜尋欄</string>
-  <string name="morphe_settings_search_bar_summary">設定畫面顯示包含「語言」和「關於」按鈕的搜尋欄，而非設定名稱和搜尋按鈕</string>
   <string name="morphe_video_quality_category_title">畫質</string>
   <string name="morphe_video_audio_category_title">音訊</string>
   <string name="morphe_video_picture_category_title">畫面</string>
@@ -493,6 +500,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_flyout_menu_screen_title">彈出式選單</string>
   <string name="morphe_miniplayer_screen_title">迷你播放器</string>
   <string name="morphe_appearance_title">外觀</string>
+  <string name="morphe_buttons_category_title">按鈕</string>
+  <string name="morphe_glass_category_title">玻璃</string>
   <string name="morphe_cancel">取消</string>
   <string name="morphe_comments_screen_summary">選擇要在評論區中顯示哪些元件</string>
   <string name="morphe_copy_code">複製代碼</string>
@@ -528,6 +537,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_navigation_bar_glass_size_height">高度</string>
   <string name="morphe_navigation_bar_glass_size_width">最大寬度</string>
   <string name="morphe_navigation_bar_glass_title">啟用玻璃效果導覽列</string>
+  <string name="morphe_navigation_buttons_order_title">導覽列按鈕順序</string>
+  <string name="morphe_navigation_buttons_order_summary">拖動按鈕以更改其在導覽列中的順序</string>
   <string name="morphe_positive_number_invalid">值必須為正數</string>
   <string name="morphe_private_user_id_invalid">私人使用者 ID 長度必須至少為 30 個字元</string>
   <string name="morphe_private_user_id_title">您的個人使用者 ID</string>
@@ -548,4 +559,27 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_videos">影片</string>
   <string name="morphe_vote_downvote">倒讚</string>
   <string name="morphe_vote_upvote">按讚</string>
+  <!-- interaction.discordrpc.discordRpcPatch -->
+  <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+  <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_enabled_title">啟用 Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_account_title">Discord 帳戶</string>
+  <string name="morphe_discord_rpc_account_login_failed">無法登入 Discord：%s</string>
+  <string name="morphe_discord_rpc_account_no_browser">無法登入 Discord，未安裝網頁瀏覽器</string>
+  <string name="morphe_discord_rpc_account_summary_discord_app">不需要，此裝置上的 Discord 應用程式會顯示您的活動。點擊仍要登入</string>
+  <string name="morphe_discord_rpc_account_summary_logged_in">以 %s 身份登入</string>
+  <string name="morphe_discord_rpc_account_summary_logged_out">未登入。點擊以登入</string>
+  <string name="morphe_discord_rpc_account_log_out">登出</string>
+  <string name="morphe_discord_rpc_account_logged_out_toast">已登出</string>
+  <string name="morphe_discord_rpc_activity_name_title">活動名稱</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">自訂</string>
+  <string name="morphe_discord_rpc_button_label_title">按鈕標籤</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">自訂活動名稱</string>
+  <string name="morphe_discord_rpc_details_template_title">第一行</string>
+  <string name="morphe_discord_rpc_display_category_title">顯示</string>
+  <string name="morphe_discord_rpc_hide_when_paused_title">暫停時隱藏</string>
+  <string name="morphe_discord_rpc_show_buttons_title">顯示按鈕</string>
+  <string name="morphe_discord_rpc_show_timestamps_title">顯示時間戳記</string>
+  <string name="morphe_discord_rpc_state_template_title">第二行</string>
+  <string name="morphe_discord_rpc_templates_category_title">文字</string>
 </resources>

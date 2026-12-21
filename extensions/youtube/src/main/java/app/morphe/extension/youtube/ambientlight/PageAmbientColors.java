@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/5968
+ * https://github.com/MorpheApp/morphe-patches/pull/6375
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -25,6 +26,8 @@ import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -34,6 +37,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
+import android.view.animation.Animation;
 import android.widget.ImageView;
 import android.widget.Toolbar;
 
@@ -53,17 +57,23 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
 import app.morphe.extension.shared.theme.ThemeUtils;
+import app.morphe.extension.shared.ui.TranslucentDrawable;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.PlayerType;
 
 /**
- * Spreads a glow of the main color of the images of a page from its top, as the 'You' tab does
- * with the color of the avatar.
+ * Spreads a glow of the main color of the images of a page from its top.
  * <p>
  * Feed pages (home, subscriptions) take the color of the thumbnails near the top of the screen,
  * and follow them when the page is scrolled. Channel pages take it from the banner and avatar.
+ * The search pages, the 'You' tab and its pages, such as the history, the playlists and the downloads,
+ * the notifications, the comments a notification opens, the messages and the list of all the
+ * subscribed channels glow with the colors of the feed.
+ * YouTube's own glow of a page, such as the one of the 'You' tab with the color of the avatar,
+ * is hidden, so all pages glow alike.
  * The glow is the background of the whole page with all its tabs, and the page colored
  * backgrounds in it, such as the bar of the tabs, are made transparent.
  */
@@ -73,7 +83,13 @@ public final class PageAmbientColors {
     }
 
     private enum Page {
-        NONE, FEED, CHANNEL
+        NONE, FEED, CHANNEL,
+        /**
+         * The search pages, the 'You' tab and its pages, the notifications, the comments a
+         * notification opens, the messages and the list of all the subscribed channels,
+         * which glow with the colors of the feed.
+         */
+        FEED_COLORED
     }
 
     /** The setting needs an app restart, so it is read once. */
@@ -82,6 +98,16 @@ public final class PageAmbientColors {
     private static final String[] FEED_BROWSE_IDS = {
             "FEwhat_to_watch", "FEsubscriptions", "FEtrending", "FEexplore"
     };
+    /**
+     * The 'You' tab, the history, the notifications tab, the notifications opened from the top bar,
+     * the comments a notification opens, the messages and the list of all the subscribed channels.
+     */
+    private static final String[] FEED_COLORED_BROWSE_IDS = {
+            "FElibrary", "FEhistory", "FEactivity", "FEnotifications_inbox", "FEcomment_stream",
+            "FEconnections_inbox", "FEchannels"
+    };
+    /** Playlists, also Watch later and Liked videos, are their id after this prefix. */
+    private static final String PLAYLIST_BROWSE_ID_PREFIX = "VL";
     private static final int CHANNEL_ID_LENGTH = 24;
 
     /** Images load after the page, so the first color is taken again a few times. */
@@ -98,13 +124,15 @@ public final class PageAmbientColors {
     /** The toolbar is drawn again after a page is shown, once the app has set its backgrounds. */
     private static final long[] TOOLBAR_REDRAW_DELAYS_MS = {150, 500};
 
+    /** The eased fall off of the glow: where its strength is the percentage given. */
+    private static final float[] VERTICAL_STOPS = {0f, 0.12f, 0.27f, 0.43f, 0.59f, 0.74f, 0.88f, 1f};
+    private static final int[] VERTICAL_STRENGTHS = {100, 88, 68, 46, 27, 13, 4, 0};
+    private static final float[] CORNER_STOPS = {0f, 0.5f, 1f};
+    private static final float[] ACCENT_STOPS = {0f, 0.55f, 1f};
     /** How far down the window the glow reaches, of its height. */
     private static final float REACH = 0.86f;
     /** Width of the readback of the page, in pixels. */
     private static final int SAMPLE_WIDTH = 48;
-    private static final int HUE_BINS = 24;
-    /** A pixel this close to the glow as it was drawn shows the glow, and not an image. */
-    private static final int GLOW_DISTANCE = 48;
     /** A new color closer than this to the one shown is not worth a change. */
     private static final int MIN_COLOR_CHANGE = 40;
     /** A background color this close to the page color is taken for the page color. */
@@ -115,9 +143,9 @@ public final class PageAmbientColors {
     /** Status bar scrims are only on the containers near the top of the page tree. */
     private static final int MAX_SCRIM_DEPTH = 5;
     /** The thumbnails of the feeds and the images below them are as wide as the page. */
-    private static final float THUMBNAIL_WIDTH_FRACTION = 0.9f;
-    private static final float MIN_THUMBNAIL_HEIGHT_FRACTION = 0.4f;
-    private static final float MAX_BLUR_HEIGHT_FRACTION = 0.3f;
+    private static final float THUMBNAIL_WIDTH_FRACTION = AmbientColorMath.THUMBNAIL_WIDTH_FRACTION;
+    private static final float MIN_THUMBNAIL_HEIGHT_FRACTION = AmbientColorMath.MIN_THUMBNAIL_HEIGHT_FRACTION;
+    private static final float MAX_BLUR_HEIGHT_FRACTION = AmbientColorMath.MAX_BLUR_HEIGHT_FRACTION;
     private static final int THUMBNAIL_BLUR_GAP = 2;
     /** Where the image below a thumbnail starts to fade out. */
     private static final float BLUR_FADE_START = 0.15f;
@@ -127,10 +155,19 @@ public final class PageAmbientColors {
     private static final int BLUR_BELOW_THUMBNAIL = 1;
     /** Further down, the image is the background of the metadata of the card. */
     private static final int BLUR_BEHIND_METADATA = 2;
+    /** Litho has not mounted the thumbnail, which is above the top of the list. */
+    private static final int BLUR_UNKNOWN = 3;
+    /**
+     * The background of the header of a playlist: the blurred image of its thumbnail, and the shade over it.
+     * They cover the whole header, and only the glow is shown around the thumbnail.
+     */
+    private static final int BLUR_HEADER_BACKGROUND = 4;
 
     private static final Handler handler = new Handler(Looper.getMainLooper());
     private static final Map<Object, Page> fragmentPages = new WeakHashMap<>();
     private static final Map<Object, WeakReference<View>> fragmentViews = new WeakHashMap<>();
+    /** The channel id of a channel page, which its about page has too. */
+    private static final Map<Object, String> fragmentChannelIds = new WeakHashMap<>();
     private static final Map<View, PageLight> lights = new WeakHashMap<>();
 
     /**
@@ -153,6 +190,8 @@ public final class PageAmbientColors {
     private static final Map<View, Long> drawnLocations = new WeakHashMap<>();
     /** Blurred images of the thumbnails in the cards, and the fades over them. */
     private static final Map<ImageView, ThumbnailBlurFade> thumbnailBlurs = new WeakHashMap<>();
+    /** The watch page while the Enhanced Ambient mode makes it see-through. */
+    private static WeakReference<View> seeThroughPageRef = new WeakReference<>(null);
 
     private static final PorterDuffXfermode SRC_ATOP = new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP);
     private static final PorterDuffXfermode DST_IN = new PorterDuffXfermode(PorterDuff.Mode.DST_IN);
@@ -170,6 +209,19 @@ public final class PageAmbientColors {
     private static final int NEW_CONTENT_DOT_ID = ResourceUtils.getIdentifier(ResourceType.ID, "new_content_dot");
     /** The inline player of the feeds, which is drawn below the page. */
     private static final int INLINE_PLAYER_CONTAINER_ID = ResourceUtils.getIdentifier(ResourceType.ID, "inline_player_container");
+    /** The channel sidebar of the tablet Subscriptions feed, beside the list of videos. */
+    private static final int PARENT_CONTAINER_ID = ResourceUtils.getIdentifier(ResourceType.ID, "parent_container");
+    /** The floating filter chips bar over the tablet Subscriptions video list. */
+    private static final int FILTER_CONTAINER_ID = ResourceUtils.getIdentifier(ResourceType.ID, "filter_container");
+    /** YouTube's own background behind a browse page, such as a channel's tinted background. */
+    private static final int PANE_FRAGMENT_BACKGROUND_CONTAINER_ID = ResourceUtils.getIdentifier(
+            ResourceType.ID, "pane_fragment_background_container");
+    /** The container of the pages, which has the page color the server sends for a page as its background. */
+    private static final int PANE_FRAGMENT_CONTAINER_ID = ResourceUtils.getIdentifier(
+            ResourceType.ID, "pane_fragment_container");
+    /** The header of a playlist, which collapses when its page is scrolled. */
+    private static final int COLLAPSING_HEADER_CONTAINER_ID = ResourceUtils.getIdentifier(
+            ResourceType.ID, "collapsing_header_container");
     private static WeakReference<View> inlinePlayerContainerRef = new WeakReference<>(null);
 
     private static boolean hasId(View view, int id) {
@@ -186,6 +238,13 @@ public final class PageAmbientColors {
 
     /** Toolbars filled with the page color and the glow. */
     private static final Map<View, Boolean> opaqueViews = new WeakHashMap<>();
+    /**
+     * The backgrounds of the promos of pages with nothing to show, which the server fills with
+     * the page color of the app's own dark or light theme, not the color of the patched theme.
+     */
+    private static final Map<View, Boolean> promoBackgrounds = new WeakHashMap<>();
+    /** Browse background containers hidden while their page glows, restored when it stops. */
+    private static final Map<View, Boolean> hiddenPaneBackgrounds = new WeakHashMap<>();
 
     private static final Map<View, Boolean> scrimsChecked = new WeakHashMap<>();
 
@@ -222,8 +281,20 @@ public final class PageAmbientColors {
                     }
                     field.setAccessible(true);
                     if (!(field.get(view) instanceof ColorDrawable color) || color == view.getBackground()) continue;
-                    if (Color.alpha(color.getColor()) == 255 && distance(color.getColor(), pageColor) <= PAGE_COLOR_DISTANCE) {
-                        color.setAlpha(0);
+                    // The state of a color drawable of a resource is shared with every other
+                    // drawable of the same color, such as the window background of an
+                    // activity that opens later, which would show nothing.
+                    ColorDrawable own = (ColorDrawable) color.mutate();
+                    // The app fades the scrim of a collapsing toolbar in and out with its alpha,
+                    // which is not the alpha of its color.
+                    final int alpha = own.getAlpha();
+                    own.setAlpha(255);
+                    final int baseColor = own.getColor();
+                    own.setAlpha(alpha);
+                    if (Color.alpha(baseColor) == 255 && distance(baseColor, pageColor) <= PAGE_COLOR_DISTANCE) {
+                        // Hidden with its color, and not its alpha, which the app sets again
+                        // when the scrim fades, as when the page is scrolled.
+                        own.setColor(Color.TRANSPARENT);
                     }
                 }
             }
@@ -390,6 +461,13 @@ public final class PageAmbientColors {
     /** The colors of the page shown last, which a new page starts with. */
     private static boolean hasSeedColors;
     private static int seedPrimary, seedAccent;
+    /** The channel whose header the seed colors are of, or null. */
+    @Nullable
+    private static String seedChannelId;
+
+    /** The colors of the feed shown last, which the search pages glow with. */
+    private static boolean hasFeedColors;
+    private static int feedPrimary, feedAccent;
 
     private static final Map<Drawable, Boolean> ringsRemoved = new WeakHashMap<>();
 
@@ -419,7 +497,7 @@ public final class PageAmbientColors {
         if (fragment == null) return;
         if (SystemClock.uptimeMillis() < handoverEnd) {
             View view = viewOf(fragment);
-            if (view != null && view.isShown()) {
+            if (view != null && isDrawn(view)) {
                 handler.postDelayed(checkHandoverRunnable, HANDOVER_CHECK_MS);
                 return;
             }
@@ -432,16 +510,25 @@ public final class PageAmbientColors {
     }
 
     /**
-     * A tab of the navigation bar that is not a feed was selected, and its page is not given yet.
-     * The page left stops glowing at once, as the 'You' tab shows a glow of its own.
+     * A tab of the navigation bar without a lit page was selected, and its page is not given yet.
+     * The page left stops glowing at once.
      */
     private static volatile boolean navigatingAway;
+
+    /**
+     * A tab of the navigation bar that is not a feed was selected, and its page is not given yet.
+     * Its top bar keeps the background of the theme at once.
+     */
+    private static volatile boolean feedTabLeft;
 
     static {
         if (ENABLED) {
             NavigationBar.addOnNavigationButtonChangedListener(button -> Utils.runOnMainThread(() -> {
-                final boolean away = button != NavigationBar.NavigationButton.HOME
-                        && button != NavigationBar.NavigationButton.SUBSCRIPTIONS;
+                final boolean feed = button == NavigationBar.NavigationButton.HOME
+                        || button == NavigationBar.NavigationButton.SUBSCRIPTIONS;
+                feedTabLeft = !feed;
+                final boolean away = !feed && button != NavigationBar.NavigationButton.LIBRARY
+                        && button != NavigationBar.NavigationButton.NOTIFICATIONS;
                 if (away == navigatingAway) return;
                 navigatingAway = away;
                 for (PageLight light : lights.values()) {
@@ -458,6 +545,10 @@ public final class PageAmbientColors {
             if (id.equals(browseId)) return Page.FEED;
         }
         if (browseId.length() == CHANNEL_ID_LENGTH && browseId.startsWith("UC")) return Page.CHANNEL;
+        for (String id : FEED_COLORED_BROWSE_IDS) {
+            if (id.equals(browseId)) return Page.FEED_COLORED;
+        }
+        if (browseId.startsWith(PLAYLIST_BROWSE_ID_PREFIX)) return Page.FEED_COLORED;
         return Page.NONE;
     }
 
@@ -468,10 +559,14 @@ public final class PageAmbientColors {
     private static volatile Page shownPage = Page.NONE;
 
     /**
-     * @return If the page shown glows. Other pages, such as the 'You' tab, keep the top bar of the theme.
+     * @return If the page shown glows below a transparent top bar, as the app has it.
+     *         The search pages and the 'You' tab keep the top bar of the theme, which hides
+     *         YouTube's own glow of the 'You' tab. A channel keeps it too: its transparent top
+     *         bar and tabs bar show the page under them while it slides in and out, and its bars
+     *         of the theme are drawn with the glow.
      */
-    public static boolean isShownPageLit() {
-        return ENABLED && !navigatingAway && shownPage != Page.NONE;
+    public static boolean hasTransparentTopBar() {
+        return ENABLED && !feedTabLeft && shownPage == Page.FEED;
     }
 
     /**
@@ -479,17 +574,43 @@ public final class PageAmbientColors {
      */
     public static void setBrowsePage(NavigationBar.BrowsePage fragment, @Nullable String browseId) {
         if (!ENABLED) return;
+        if (fragment != currentFragmentRef.get()) {
+            // A page hidden below another one, as the home feed below the search page,
+            // is given its browse id again when the app returns from the background.
+            View view = viewOf(fragment);
+            if (view != null && view.getVisibility() != View.VISIBLE) return;
+        }
+        Page page = pageOf(browseId);
+        if (page == Page.CHANNEL) fragmentChannelIds.put(fragment, browseId);
+        showPage(fragment, page);
+    }
+
+    /**
+     * Injection point. Called when the search results are shown, which are not a browse page.
+     */
+    public static void setSearchResultsPage(NavigationBar.SearchResultsPage fragment) {
+        if (!ENABLED) return;
+        showPage(fragment, Page.FEED_COLORED);
+    }
+
+    private static void showPage(Object fragment, Page page) {
         try {
-            Page page = pageOf(browseId);
             shownPage = page;
-            Utils.runOnMainThread(() -> {
+            // At once on the main thread, as the page left can be removed in the same frame, as the search page
+            // when the search results are shown. A later frame would show neither page with its glow.
+            Utils.runOnMainThreadNowOrLater(() -> {
                 Object previous = currentFragmentRef.get();
                 currentFragmentRef = new WeakReference<>(fragment);
                 // The page left is given its browse id again before the new page, and stays dark.
+                // A lit page left keeps its glow while it is still shown, also below a page that
+                // does not glow, as a playlist opened from the search results slides in over them.
                 Page previousPage = previous == null ? null : fragmentPages.get(previous);
-                final boolean handOver = previous != fragment && !navigatingAway && page != Page.NONE
+                final boolean handOver = previous != fragment && !navigatingAway
                         && previousPage != null && previousPage != Page.NONE;
-                if (previous != fragment) navigatingAway = false;
+                if (previous != fragment) {
+                    navigatingAway = false;
+                    feedTabLeft = false;
+                }
                 fragmentPages.put(fragment, page);
                 if (previous != fragment) {
                     handler.removeCallbacks(checkHandoverRunnable);
@@ -498,8 +619,8 @@ public final class PageAmbientColors {
                         handoverEnd = SystemClock.uptimeMillis() + HANDOVER_MS;
                         handler.postDelayed(checkHandoverRunnable, HANDOVER_CHECK_MS);
                     }
-                    // The page left stops glowing at once, or once it is no longer shown if the new
-                    // page glows too, and does not show over the new one.
+                    // The page left stops glowing at once, or once it is no longer shown,
+                    // and does not show over the new one.
                     for (PageLight light : lights.values()) {
                         light.onCurrentChanged();
                     }
@@ -510,29 +631,62 @@ public final class PageAmbientColors {
                 invalidateToolbarSoon();
             });
         } catch (Exception ex) {
-            Logger.printException(() -> "setBrowsePage failure", ex);
+            Logger.printException(() -> "showPage failure", ex);
         }
-    }
-
-    /**
-     * Injection point. Called when the search results are shown, which are not a browse page.
-     */
-    public static void clearBrowseId() {
-        if (!ENABLED) return;
-        shownPage = Page.NONE;
-        Utils.runOnMainThread(PageAmbientColors::invalidateToolbarSoon);
     }
 
     /**
      * Injection point. The view a browse fragment created.
      */
     public static void onBrowseViewCreated(NavigationBar.BrowsePage fragment, @Nullable View view) {
+        onViewCreated(fragment, view);
+    }
+
+    /**
+     * Injection point. The view the search results created.
+     */
+    public static void onSearchResultsViewCreated(NavigationBar.SearchResultsPage fragment, @Nullable View view) {
+        onViewCreated(fragment, view);
+    }
+
+    /**
+     * Injection point. The container of the promo of a page with nothing to show, such as the
+     * subscriptions with no channel, after its background color is set.
+     */
+    public static void setPromoBackground(View view) {
+        if (!ENABLED) return;
+        try {
+            promoBackgrounds.put(view, Boolean.TRUE);
+        } catch (Exception ex) {
+            Logger.printException(() -> "setPromoBackground failure", ex);
+        }
+    }
+
+    /**
+     * Injection point. The view the search page created, which is made again every time it is opened.
+     */
+    public static void onSearchViewCreated(Object fragment, @Nullable View view) {
+        if (!ENABLED || view == null) return;
+        fragmentViews.put(fragment, new WeakReference<>(view));
+        showPage(fragment, Page.FEED_COLORED);
+    }
+
+    /**
+     * Injection point. The view the downloads page created, which is not a browse page.
+     */
+    public static void onDownloadsViewCreated(Object fragment, @Nullable View view) {
+        if (!ENABLED || view == null) return;
+        fragmentViews.put(fragment, new WeakReference<>(view));
+        showPage(fragment, Page.FEED_COLORED);
+    }
+
+    private static void onViewCreated(Object fragment, @Nullable View view) {
         if (!ENABLED || view == null) return;
         try {
             fragmentViews.put(fragment, new WeakReference<>(view));
-            Utils.runOnMainThread(() -> apply(fragment));
+            Utils.runOnMainThreadNowOrLater(() -> apply(fragment));
         } catch (Exception ex) {
-            Logger.printException(() -> "onBrowseViewCreated failure", ex);
+            Logger.printException(() -> "onViewCreated failure", ex);
         }
     }
 
@@ -560,6 +714,7 @@ public final class PageAmbientColors {
                 lights.put(view, light);
             }
             light.fragmentRef = new WeakReference<>(fragment);
+            light.channelId = fragmentChannelIds.get(fragment);
             light.setPage(page);
         } catch (Exception ex) {
             Logger.printException(() -> "apply failure", ex);
@@ -579,13 +734,25 @@ public final class PageAmbientColors {
         return view.getParent() instanceof View parent ? parent : null;
     }
 
+    /**
+     * A page hidden by another page, such as the search page or a channel sliding in over it,
+     * is still drawn with its views until its animation ends.
+     */
+    private static boolean isDrawn(View view) {
+        if (!view.isAttachedToWindow()) return false;
+        for (View parent = view; parent != null; parent = parentOf(parent)) {
+            if (parent.getVisibility() != View.VISIBLE && parent.getAnimation() == null) return false;
+        }
+        return true;
+    }
+
     /** The glow of the page in view, which the toolbar continues. */
     @Nullable
     private static PageLight shownLight() {
         PageLight handover = null;
         for (PageLight light : lights.values()) {
             View root = light.rootRef.get();
-            if (root == null || !light.isLit() || !light.hasColors || !root.isShown()) continue;
+            if (root == null || !light.isLit() || !light.hasColors || !isDrawn(root)) continue;
             if (light.isCurrent()) return light;
             if (light.isHandingOver()) handover = light;
         }
@@ -600,6 +767,9 @@ public final class PageAmbientColors {
         for (View view : aroundViews.keySet()) {
             if (view != null) view.invalidate();
         }
+        for (PageLight light : lights.values()) {
+            light.invalidateStatusBarCover();
+        }
         invalidateThumbnailBlurs();
         View toolbar = NavigationBar.getToolbarLayout();
         if (toolbar == null) return;
@@ -610,16 +780,45 @@ public final class PageAmbientColors {
         toolbar.invalidate();
     }
 
+    private static int seeThroughColor(int color) {
+        return AmbientLightMath.seeThroughColor(color, ThemeUtils.getAppBackgroundColor(), Utils.isDarkModeEnabled()
+                ? AmbientLightMath.APP_DARK_PAGE_COLOR
+                : AmbientLightMath.APP_LIGHT_PAGE_COLOR);
+    }
+
+    /**
+     * The white feed cards stand out from the gray that the server sends as the page color of a light page,
+     * such as the home feed, which the app draws in place of its own white page.
+     *
+     * @param replacement The color from {@link #seeThroughColor(int)}.
+     * @return The color that replaces the color of a background of the view.
+     */
+    private static int seeThroughColor(View view, int color, int replacement) {
+        if (replacement != 0 || Utils.isDarkModeEnabled()) return replacement;
+        for (View current = parentOf(view); current != null; current = parentOf(current)) {
+            if (hasId(current, PANE_FRAGMENT_CONTAINER_ID)) {
+                return current.getBackground() instanceof ColorDrawable page
+                        ? AmbientLightMath.raisedOnLightPage(color, page.getColor())
+                        : 0;
+            }
+        }
+        return 0;
+    }
+
     /** Litho backgrounds of the page color that wait to be mounted in the page. Main thread. */
     private static final Map<Drawable, Boolean> lithoPending = new WeakHashMap<>();
     /** Litho backgrounds of the page color the glow shows through. Main thread. */
     private static final Map<Drawable, Boolean> lithoSeeThrough = new WeakHashMap<>();
+    /** The last Litho fill of a color other than the page color that covers its whole view. Main thread. */
+    private static final Map<View, Drawable> lithoHostFills = new WeakHashMap<>();
+    /** Litho fills filled with the color of the glow behind them, and that color. Main thread. */
+    private static final Map<Drawable, Integer> lithoGlowFills = new WeakHashMap<>();
 
     /**
      * Injection point, from the Litho color hook of the Ambient mode patch.
      * <p>
      * Litho draws backgrounds such as those of the Shorts shelf, the bar of the channels of the
-     * subscriptions feed and the cards of the feed card layout itself, and not as the
+     * subscriptions feed and the feed cards, and not as the
      * background of a view. Those of the page color are transparent in a glowing page.
      *
      * @return The color to draw the drawable with.
@@ -627,10 +826,9 @@ public final class PageAmbientColors {
     public static int getLithoColor(Drawable drawable, int color) {
         if (!ENABLED) return color;
         try {
-            final int pageColor = ThemeUtils.getAppBackgroundColor();
             // The page color, a darker one, and a slightly raised one, which is drawn as a
             // translucent fill, as the Enhanced ambient mode does on the watch page.
-            final int replacement = AmbientLightMath.seeThroughColor(color, pageColor, pageColor);
+            int replacement = seeThroughColor(color);
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 if (replacement != color) {
                     final Drawable pending = drawable;
@@ -638,12 +836,45 @@ public final class PageAmbientColors {
                 }
                 return color;
             }
+            lithoGlowFills.remove(drawable);
+            // The header of a playlist is filled with the color of its thumbnail, see BLUR_HEADER_BACKGROUND.
+            View header = hostOf(drawable);
+            Rect headerBounds = drawable.getBounds();
+            if (header != null && header.isAttachedToWindow() && coversHeader(header, headerBounds.left,
+                    headerBounds.top, headerBounds.right, headerBounds.bottom, null)) {
+                View root = glowingRootOf(header);
+                if (root == null) {
+                    // Chosen again once its page glows.
+                    lithoSeeThrough.remove(drawable);
+                    lithoPending.put(drawable, Boolean.TRUE);
+                    return color;
+                }
+                if (isHeaderBackground(header, headerBounds.left, headerBounds.top,
+                        headerBounds.right, headerBounds.bottom, root)) {
+                    lithoPending.remove(drawable);
+                    lithoSeeThrough.put(drawable, Boolean.TRUE);
+                    return Color.TRANSPARENT;
+                }
+            }
+            View host = hostOf(drawable);
+            if (host != null) replacement = seeThroughColor(host, color, replacement);
             if (replacement == color) {
                 lithoSeeThrough.remove(drawable);
                 lithoPending.remove(drawable);
+                Rect bounds = drawable.getBounds();
+                if (host != null && bounds.left == 0 && bounds.top == 0 && bounds.width() == host.getWidth()
+                        && bounds.height() == host.getHeight() && lithoHostFills.put(host, drawable) != drawable) {
+                    // A fill over it that was chosen before it stays as well.
+                    for (Drawable seeThrough : new ArrayList<>(lithoSeeThrough.keySet())) {
+                        View seeThroughHost = seeThrough == null ? null : hostOf(seeThrough);
+                        if (seeThroughHost != null && seeThroughHost != host && isInside(seeThroughHost, host)
+                                && seeThrough.getBounds().equals(bounds)) {
+                            handler.post(() -> chooseColorAgain(seeThrough));
+                        }
+                    }
+                }
                 return color;
             }
-            View host = hostOf(drawable);
             PageLight light = shownLight();
             View root = light == null ? null : light.rootRef.get();
             if (host == null || !host.isAttachedToWindow() || root == null) {
@@ -655,23 +886,331 @@ public final class PageAmbientColors {
             lithoPending.remove(drawable);
             // Not the small backgrounds of buttons.
             final int width = drawable.getBounds().width();
+            final int minWidth = paneWidth(host, root) / 2;
             // A fill of another lit page that is still shown, as the Subscriptions feed while a
             // channel opens over it, also stays see-through.
             final boolean inPage = isInside(host, root)
-                    || (width >= root.getWidth() / 2 && host.isShown() && isInsideOtherPage(host, root));
-            if (!inPage || width < root.getWidth() / 2) {
+                    || (width >= minWidth && isDrawn(host) && isInsideOtherPage(host, root));
+            if (!inPage || width < minWidth) {
                 lithoSeeThrough.remove(drawable);
                 // A fill of a page that is not shown, such as the channel bar of the Subscriptions
                 // feed under an opened channel, is chosen again when its page is shown again.
-                if (!inPage && width >= root.getWidth() / 2) lithoPending.put(drawable, Boolean.TRUE);
+                if (!inPage && width >= minWidth) lithoPending.put(drawable, Boolean.TRUE);
                 return color;
             }
+            // A fill that covers a fill of another color, as the rows of a playlist over the background
+            // revealed when a row is swiped to remove it, is filled with the color of the glow behind it.
+            final Rect bounds = drawable.getBounds();
+            for (View view = host; view != null && view != root && !(view instanceof RecyclerView)
+                    && view.getWidth() == bounds.width() && view.getHeight() == bounds.height();
+                 view = parentOf(view)) {
+                Drawable covered = lithoHostFills.get(view);
+                if (covered != null && covered != drawable && hostOf(covered) == view
+                        && covered.getBounds().equals(bounds)) {
+                    lithoSeeThrough.remove(drawable);
+                    final int glow = light.glowColorAt(host, bounds);
+                    lithoGlowFills.put(drawable, glow);
+                    return glow;
+                }
+            }
             lithoSeeThrough.put(drawable, Boolean.TRUE);
-            // A drawable keeps the color it has when it is given the color 0.
-            return replacement == 0 ? color & 0x00FFFFFF : replacement;
+            return AmbientColorMath.seeThroughLithoColor(color, replacement);
         } catch (Exception ex) {
             Logger.printException(() -> "getLithoColor failure", ex);
             return color;
+        }
+    }
+
+    /**
+     * RenderNext views with a background of the page color, and if the glow shows through it. Main thread.
+     */
+    private static final Map<View, Boolean> renderNextViews = new WeakHashMap<>();
+    /**
+     * RenderNext images that are not drawn while the glow shows through the background below them,
+     * mapped to the background paint unit that hides them. Main thread.
+     */
+    private static final Map<Object, WeakReference<Object>> renderNextHiddenImages = new WeakHashMap<>();
+    /**
+     * RenderNext images that can be the background of the header of a playlist, see {@link #BLUR_HEADER_BACKGROUND},
+     * mapped to the view that draws them. They are not drawn while their page glows. Main thread.
+     */
+    private static final Map<Object, WeakReference<View>> renderNextHeaderImages = new WeakHashMap<>();
+    /** RenderNext backgrounds the glow shows through. Main thread. */
+    private static final Map<Object, Boolean> renderNextSeeThrough = new WeakHashMap<>();
+    /** The last RenderNext background of a color other than the page color that covers its whole view. Main thread. */
+    private static final Map<View, WeakReference<Object>> renderNextHostFills = new WeakHashMap<>();
+    /** RenderNext backgrounds filled with the color of the glow behind them, and that color. Main thread. */
+    private static final Map<Object, Integer> renderNextGlowFills = new WeakHashMap<>();
+
+    /**
+     * Injection point.
+     */
+    public static boolean isRenderNextImageHidden(Object unit, Canvas canvas) {
+        if (!renderNextHeaderImages.isEmpty()) {
+            WeakReference<View> viewRef = renderNextHeaderImages.get(unit);
+            View view = viewRef == null ? null : viewRef.get();
+            if (view != null && ElementHostsPatch.isDrawnBy(view, unit)) {
+                View root = glowingRootOf(view);
+                if (root != null) {
+                    Rect bounds = ElementHostsPatch.getBounds(view, unit);
+                    if (isHeaderBackground(view, bounds.left, bounds.top, bounds.right, bounds.bottom, root)) {
+                        return true;
+                    }
+                }
+            } else if (viewRef != null) {
+                renderNextHeaderImages.remove(unit);
+            }
+        }
+        if (renderNextHiddenImages.isEmpty()) return false;
+        WeakReference<Object> backgroundRef = renderNextHiddenImages.get(unit);
+        if (backgroundRef == null) return false;
+        Object background = backgroundRef.get();
+        if (background != null && renderNextSeeThrough.containsKey(background)) return true;
+        renderNextHiddenImages.remove(unit);
+        return false;
+    }
+
+    /**
+     * @return Vertical offset of {@code view} inside its {@link RecyclerView} item row,
+     *         or {@code -1} if {@code view} is not inside a {@link RecyclerView}.
+     */
+    private static int listRowOffsetY(View view) {
+        int offsetY = 0;
+        for (View current = view; current != null; ) {
+            View parent = parentOf(current);
+            if (parent == null) return -1;
+            if (parent instanceof RecyclerView) return offsetY;
+            offsetY += current.getTop();
+            current = parent;
+        }
+        return -1;
+    }
+
+    /**
+     * A background is drawn before the images over it, so they are chosen every time they are drawn.
+     */
+    private static void hideRenderNextImages(View view, Object backgroundUnit, Rect background) {
+        final int rowOffsetY = listRowOffsetY(view);
+        if (rowOffsetY < 0) return;
+        hideRenderNextImages(view, 0, 0, rowOffsetY, backgroundUnit, background);
+    }
+
+    private static void hideRenderNextImages(View target, int dx, int dy, int rowOffsetY,
+                                             Object backgroundUnit, Rect background) {
+        for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(target)) {
+            Object imageUnit = image.unit();
+            Rect bounds = image.bounds();
+            if (ElementHostsPatch.hasBounds(imageUnit) && AmbientColorMath.isCardBlurImage(
+                    background.left, background.top, background.right, background.bottom,
+                    bounds.left + dx, bounds.top + dy, bounds.right + dx, bounds.bottom + dy,
+                    rowOffsetY)) {
+                renderNextHiddenImages.put(imageUnit, new WeakReference<>(backgroundUnit));
+            } else {
+                WeakReference<Object> ownerRef = renderNextHiddenImages.get(imageUnit);
+                if (ownerRef != null && ownerRef.get() == backgroundUnit) {
+                    renderNextHiddenImages.remove(imageUnit);
+                }
+            }
+        }
+        if (target instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() == View.VISIBLE) {
+                    hideRenderNextImages(child, dx + child.getLeft(), dy + child.getTop(),
+                            rowOffsetY, backgroundUnit, background);
+                }
+            }
+        }
+    }
+
+    /**
+     * RenderNext draws the backgrounds of its elements itself, without a drawable, so their color
+     * is chosen every time they are drawn. See {@link #getLithoColor(Drawable, int)}.
+     *
+     * @param unit The RenderNext paint unit that draws the background.
+     * @return The color to draw the background with.
+     */
+    static int getRenderNextColor(Object unit, int color) {
+        if (!ENABLED) return color;
+        try {
+            // The header of a playlist is filled with the color of its thumbnail, see BLUR_HEADER_BACKGROUND.
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                PageLight light = shownLight();
+                View header = light == null || light.page != Page.FEED_COLORED
+                        ? null : ElementHostsPatch.getBackgroundView(unit);
+                View root = header == null ? null : glowingRootOf(header);
+                if (root != null) {
+                    Rect bounds = ElementHostsPatch.getBounds(header, unit);
+                    if (isHeaderBackground(header, bounds.left, bounds.top, bounds.right, bounds.bottom, root)) {
+                        keepRenderNextColor(unit);
+                        return Color.TRANSPARENT;
+                    }
+                }
+            }
+            int replacement = seeThroughColor(color);
+            if (replacement == color) {
+                keepRenderNextColor(unit);
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    View view = ElementHostsPatch.getBackgroundView(unit);
+                    if (view != null) {
+                        Rect bounds = ElementHostsPatch.getBounds(view, unit);
+                        if (bounds.left == 0 && bounds.top == 0 && bounds.width() == view.getWidth()
+                                && bounds.height() == view.getHeight()) {
+                            renderNextHostFills.put(view, new WeakReference<>(unit));
+                        }
+                    }
+                }
+                return color;
+            }
+            View view = ElementHostsPatch.getBackgroundView(unit);
+            if (view == null || Looper.myLooper() != Looper.getMainLooper()) return color;
+
+            replacement = seeThroughColor(view, color, replacement);
+            PageLight light = shownLight();
+            View root = light == null ? null : light.rootRef.get();
+            final boolean inPage = root != null
+                    && (isInside(view, root) || (isDrawn(view) && isInsideOtherPage(view, root)));
+            if (!inPage) {
+                // The view is drawn again once it is in the glowing page, also if it showed the glow before, as
+                // a card of the feed that is drawn again while the watch page covers the feed. Its other
+                // backgrounds that still show the glow are drawn again with their own color.
+                if (Boolean.TRUE.equals(renderNextViews.put(view, Boolean.FALSE))) {
+                    clearRenderNextView(view);
+                    handler.post(() -> ElementHostsPatch.invalidateWithLayers(view));
+                }
+                keepRenderNextColor(unit);
+                return color;
+            }
+            // Not the small backgrounds of buttons.
+            Rect bounds = ElementHostsPatch.getBounds(view, unit);
+            if (bounds.width() < paneWidth(view, root) / 2) {
+                keepRenderNextColor(unit);
+                return color;
+            }
+            renderNextViews.put(view, Boolean.TRUE);
+            // A background that covers a background of another color, as the rows of a playlist over the
+            // background revealed when a row is swiped to remove it, is filled with the color of the glow behind it.
+            for (View current = view; current != null && current != root && !(current instanceof RecyclerView)
+                    && current.getWidth() == bounds.width() && current.getHeight() == bounds.height();
+                 current = parentOf(current)) {
+                WeakReference<Object> coveredRef = renderNextHostFills.get(current);
+                Object covered = coveredRef == null ? null : coveredRef.get();
+                if (covered != null && covered != unit
+                        // The background of the view itself, which is not one of its paint units.
+                        && ElementHostsPatch.getBackgroundView(covered) == current) {
+                    keepRenderNextColor(unit);
+                    final int glow = light.glowColorAt(view, bounds);
+                    renderNextGlowFills.put(unit, glow);
+                    return glow;
+                }
+            }
+            return seeThroughRenderNextColor(view, unit, bounds, color, replacement);
+        } catch (Exception ex) {
+            Logger.printException(() -> "getRenderNextColor failure", ex);
+            return color;
+        }
+    }
+
+    /**
+     * @param replacement A translucent color that replaces the color, or 0 if it is made transparent.
+     * @return The color to draw a RenderNext background with, that the light below it shows through.
+     */
+    static int seeThroughRenderNextColor(View view, Object unit, Rect bounds, int color, int replacement) {
+        // A background over another one, such as below the avatar glow of a card, would add to its color.
+        for (Object other : ElementHostsPatch.getDrawnUnits(view)) {
+            if (other != unit && renderNextSeeThrough.containsKey(other)
+                    && ElementHostsPatch.getBounds(view, other).contains(bounds)) {
+                keepRenderNextColor(unit);
+                return color & 0x00FFFFFF;
+            }
+        }
+        renderNextSeeThrough.put(unit, Boolean.TRUE);
+        hideRenderNextImages(view, unit, bounds);
+        return AmbientColorMath.seeThroughLithoColor(color, replacement);
+    }
+
+    /**
+     * The background is drawn with its own color, and any images it hid are shown again.
+     */
+    static void keepRenderNextColor(Object unit) {
+        if (!renderNextSeeThrough.isEmpty()) {
+            renderNextSeeThrough.remove(unit);
+        }
+        if (!renderNextGlowFills.isEmpty()) {
+            renderNextGlowFills.remove(unit);
+        }
+    }
+
+    static void clearRenderNextView(@Nullable View view) {
+        if (view == null || renderNextSeeThrough.isEmpty()) return;
+        for (Object unit : ElementHostsPatch.getDrawnUnits(view)) {
+            renderNextSeeThrough.remove(unit);
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                clearRenderNextView(group.getChildAt(i));
+            }
+        }
+    }
+
+    /**
+     * Draws the RenderNext views that entered or left the glowing page again.
+     */
+    private static void updateRenderNextViews(View root) {
+        // The color of the glow behind a background changes as it scrolls and as the glow fades.
+        if (!renderNextGlowFills.isEmpty()) {
+            PageLight light = lights.get(root);
+            List<View> changed = new ArrayList<>();
+            for (Iterator<Map.Entry<Object, Integer>> iterator = renderNextGlowFills.entrySet().iterator(); iterator.hasNext(); ) {
+                Map.Entry<Object, Integer> entry = iterator.next();
+                Object unit = entry.getKey();
+                if (unit == null) continue;
+                View view = ElementHostsPatch.getBackgroundView(unit);
+                if (view != null && (!isInside(view, root) || !view.isShown())) continue;
+                if (view == null || light == null || light.glowColorAt(view,
+                        ElementHostsPatch.getBounds(view, unit)) != entry.getValue()) {
+                    // Added again when it is drawn again.
+                    iterator.remove();
+                    if (view != null) changed.add(view);
+                }
+            }
+            for (View view : changed) {
+                ElementHostsPatch.invalidateWithLayers(view);
+            }
+        }
+        if (renderNextViews.isEmpty()) return;
+        for (Iterator<Map.Entry<View, Boolean>> iterator = renderNextViews.entrySet().iterator(); iterator.hasNext(); ) {
+            Map.Entry<View, Boolean> entry = iterator.next();
+            View view = entry.getKey();
+            if (view == null) continue;
+            final boolean wasSeeThrough = entry.getValue();
+            final boolean inPage = isInside(view, root)
+                    || (wasSeeThrough && isDrawn(view) && isInsideOtherPage(view, root));
+            if (wasSeeThrough == inPage) continue;
+            if (!wasSeeThrough && !view.isAttachedToWindow()) continue;
+            iterator.remove();
+            if (!inPage) clearRenderNextView(view);
+            ElementHostsPatch.invalidateWithLayers(view);
+        }
+    }
+
+    private static void restoreRenderNextViews() {
+        List<View> views = new ArrayList<>();
+        for (Object unit : renderNextGlowFills.keySet()) {
+            View view = unit == null ? null : ElementHostsPatch.getBackgroundView(unit);
+            if (view != null) views.add(view);
+        }
+        renderNextGlowFills.clear();
+        for (Map.Entry<View, Boolean> entry : renderNextViews.entrySet()) {
+            View view = entry.getKey();
+            if (view != null && entry.getValue()) {
+                views.add(view);
+            }
+        }
+        renderNextViews.clear();
+        for (View view : views) {
+            clearRenderNextView(view);
+            ElementHostsPatch.invalidateWithLayers(view);
         }
     }
 
@@ -689,8 +1228,19 @@ public final class PageAmbientColors {
      * The drawables that left the page get their color back, and those mounted in it lose it.
      */
     private static void updateLithoDrawables(View root) {
-        if (lithoPending.isEmpty() && lithoSeeThrough.isEmpty()) return;
+        if (lithoPending.isEmpty() && lithoSeeThrough.isEmpty() && lithoGlowFills.isEmpty()) return;
         List<Drawable> changed = new ArrayList<>();
+        // The color of the glow behind a fill changes as it scrolls and as the glow fades.
+        PageLight light = lithoGlowFills.isEmpty() ? null : lights.get(root);
+        for (Map.Entry<Drawable, Integer> entry : lithoGlowFills.entrySet()) {
+            Drawable drawable = entry.getKey();
+            if (drawable == null) continue;
+            View host = hostOf(drawable);
+            if (host != null && (!isInside(host, root) || !host.isShown())) continue;
+            if (host == null || light == null || light.glowColorAt(host, drawable.getBounds()) != entry.getValue()) {
+                changed.add(drawable);
+            }
+        }
         for (Iterator<Drawable> iterator = lithoSeeThrough.keySet().iterator(); iterator.hasNext(); ) {
             Drawable drawable = iterator.next();
             if (drawable == null) continue;
@@ -698,7 +1248,7 @@ public final class PageAmbientColors {
             if (host == null || !isInside(host, root)) {
                 // A fill of another page, as the Subscriptions feed while a channel opens over it,
                 // keeps its color while that page is still shown, and is chosen again with it.
-                if (host != null && host.isShown() && isInsideOtherPage(host, root)) continue;
+                if (host != null && isDrawn(host) && isInsideOtherPage(host, root)) continue;
                 iterator.remove();
                 changed.add(drawable);
             }
@@ -727,7 +1277,9 @@ public final class PageAmbientColors {
 
     private static void restoreLithoDrawables() {
         List<Drawable> drawables = new ArrayList<>(lithoSeeThrough.keySet());
+        drawables.addAll(lithoGlowFills.keySet());
         lithoSeeThrough.clear();
+        lithoGlowFills.clear();
         for (Drawable drawable : drawables) {
             if (drawable != null) chooseColorAgain(drawable);
         }
@@ -748,6 +1300,41 @@ public final class PageAmbientColors {
             if (parent == ancestor) return true;
         }
         return false;
+    }
+
+    /**
+     * @return The width of the pane of the page that holds {@code view}, such as the channel
+     *         sidebar of the tablet Subscriptions feed, or of the page itself.
+     */
+    private static int paneWidth(View view, View root) {
+        if (PARENT_CONTAINER_ID != 0) {
+            for (View current = view; current != null && current != root; current = parentOf(current)) {
+                if (hasId(current, PARENT_CONTAINER_ID)) {
+                    final int width = current.getWidth();
+                    if (width > 0) return width;
+                }
+            }
+        }
+        return root.getWidth();
+    }
+
+    /**
+     * Excludes a vertical side pane (such as the tablet Subscriptions channel sidebar) from the
+     * feed sample rectangle so the glow follows the video thumbnails rather than sidebar icons.
+     */
+    private static void excludeSidePane(View root, Rect rect) {
+        if (PARENT_CONTAINER_ID == 0) return;
+        View sidebar = root.findViewById(PARENT_CONTAINER_ID);
+        if (sidebar == null || !sidebar.isShown()) return;
+        Rect sidebarRect = new Rect();
+        if (!sidebar.getGlobalVisibleRect(sidebarRect)) return;
+        final int sidebarWidth = sidebarRect.width();
+        if (sidebarWidth <= 0 || sidebarWidth >= rect.width() / 2) return;
+        if (sidebarRect.left <= rect.left + 1 && sidebarRect.right < rect.right) {
+            rect.left = sidebarRect.right;
+        } else if (sidebarRect.right >= rect.right - 1 && sidebarRect.left > rect.left) {
+            rect.right = sidebarRect.left;
+        }
     }
 
     private static void invalidateToolbarSoon() {
@@ -783,65 +1370,179 @@ public final class PageAmbientColors {
     }
 
     /**
-     * @return The banner of a channel: the largest image as wide as the page near its top.
+     * @return The channel top toolbar, whose bottom marks the start of the channel header.
      */
     @Nullable
-    private static View findBanner(View view, int pageWidth) {
-        if (view.getVisibility() != View.VISIBLE) return null;
-        if (view instanceof ImageView && view.getWidth() >= pageWidth * 0.9f
-                && view.getHeight() >= view.getWidth() * 0.12f && view.getHeight() <= view.getWidth() * 0.8f) {
-            return view;
-        }
+    private static View findTopToolbar(View view, View root, int minWidth, int depth) {
+        if (depth > MAX_PAGE_DEPTH || view.getVisibility() != View.VISIBLE) return null;
+        if (view != root && PageLight.isTopToolbar(view, root, minWidth)) return view;
         if (view instanceof ViewGroup group) {
-            View best = null;
             for (int i = 0, count = group.getChildCount(); i < count; i++) {
-                View banner = findBanner(group.getChildAt(i), pageWidth);
-                if (banner != null && (best == null
-                        || (long) banner.getWidth() * banner.getHeight() > (long) best.getWidth() * best.getHeight())) {
-                    best = banner;
-                }
+                View found = findTopToolbar(group.getChildAt(i), root, minWidth, depth + 1);
+                if (found != null) return found;
             }
-            return best;
         }
         return null;
     }
 
-    /**
-     * The glow color of an image color: deep and rich on a dark page, pale on a light one.
-     */
-    private static int glowColor(int color, boolean dark) {
-        float[] hsv = new float[3];
-        Color.colorToHSV(color, hsv);
-        if (dark) {
-            hsv[1] = Math.max(0.5f, Math.min(0.88f, hsv[1] * 1.35f));
-            hsv[2] = 0.52f;
-        } else {
-            hsv[1] = Math.max(0.14f, Math.min(0.32f, hsv[1] * 0.45f));
-            hsv[2] = 1f;
+    private static void visibleWindowRect(View view, int windowX, int windowY,
+                                          int left, int top, int right, int bottom,
+                                          Rect scratch, Rect out) {
+        if (!view.getGlobalVisibleRect(scratch)) {
+            out.setEmpty();
+            return;
         }
-        return Color.HSVToColor(hsv);
+        out.set(windowX + left, windowY + top, windowX + right, windowY + bottom);
+        if (!out.intersect(scratch)) {
+            out.setEmpty();
+        }
+    }
+
+    private static int checkBannerCandidate(View view, int left, int top, int right, int bottom,
+                                            int pageWidth, int maxBottom, int[] location, boolean located,
+                                            long[] bestArea, Rect scratch, Rect outVisible) {
+        final int width = right - left;
+        final int height = bottom - top;
+        if (!AmbientColorMath.isChannelBanner(width, height, pageWidth)) return Integer.MIN_VALUE;
+        if (!located) view.getLocationInWindow(location);
+        final int windowTop = location[1] + top;
+        final long area = (long) width * height;
+        if (windowTop >= maxBottom || area <= bestArea[0]) return Integer.MIN_VALUE;
+        bestArea[0] = area;
+        visibleWindowRect(view, location[0], location[1], left, top, right, bottom, scratch, outVisible);
+        return windowTop;
+    }
+
+    /**
+     * @return The window top of the channel banner (with its visible bounds in {@code outVisible}),
+     *         or {@link Integer#MIN_VALUE} if none is found.
+     */
+    private static int findBanner(View view, View root, int pageWidth, int maxBottom,
+                                  int[] location, long[] bestArea, Rect scratch, Rect outVisible, int depth) {
+        if (depth > MAX_PAGE_DEPTH || view.getVisibility() != View.VISIBLE) return Integer.MIN_VALUE;
+        if (view != root && PageLight.isTopToolbar(view, root, pageWidth / 2)) return Integer.MIN_VALUE;
+        if (view instanceof ImageView) {
+            return checkBannerCandidate(view, 0, 0, view.getWidth(), view.getHeight(),
+                    pageWidth, maxBottom, location, false, bestArea, scratch, outVisible);
+        }
+        int bestTop = Integer.MIN_VALUE;
+        if (ElementHostsPatch.isRenderNextView(view)) {
+            boolean located = false;
+            for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(view)) {
+                if (!ElementHostsPatch.hasBounds(image.unit())) continue;
+                Rect bounds = image.bounds();
+                if (!located) {
+                    view.getLocationInWindow(location);
+                    located = true;
+                }
+                final int found = checkBannerCandidate(view, bounds.left, bounds.top, bounds.right, bounds.bottom,
+                        pageWidth, maxBottom, location, true, bestArea, scratch, outVisible);
+                if (found != Integer.MIN_VALUE) bestTop = found;
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                final int found = findBanner(group.getChildAt(i), root, pageWidth, maxBottom,
+                        location, bestArea, scratch, outVisible, depth + 1);
+                if (found != Integer.MIN_VALUE) bestTop = found;
+            }
+        }
+        return bestTop;
+    }
+
+    private static int checkAvatarCandidate(View view, int left, int top, int right, int bottom,
+                                            int minTop, int maxBottom, int minSize, int maxSize,
+                                            int[] location, boolean located, int[] bestScore,
+                                            Rect scratch, Rect outVisible) {
+        final int width = right - left;
+        final int height = bottom - top;
+        if (width < minSize || width > maxSize || height < minSize || height > maxSize) return Integer.MIN_VALUE;
+        if (!located) view.getLocationInWindow(location);
+        final int windowTop = location[1] + top;
+        if (!AmbientColorMath.isChannelAvatar(width, height, windowTop, minTop, maxBottom, minSize, maxSize)) {
+            return Integer.MIN_VALUE;
+        }
+        final int area = width * height;
+        if (bestScore[0] != Integer.MAX_VALUE && (windowTop > bestScore[0]
+                || (windowTop == bestScore[0] && area <= bestScore[1]))) {
+            return Integer.MIN_VALUE;
+        }
+        bestScore[0] = windowTop;
+        bestScore[1] = area;
+        visibleWindowRect(view, location[0], location[1], left, top, right, bottom, scratch, outVisible);
+        return windowTop;
+    }
+
+    /**
+     * @return The window top of the channel header avatar (with its visible bounds in {@code outVisible}),
+     *         or {@link Integer#MIN_VALUE} if none is found.
+     */
+    private static int findChannelAvatar(View view, View root, int minWidth,
+                                         int minTop, int maxBottom, int minSize, int maxSize,
+                                         int[] location, int[] bestScore, Rect scratch, Rect outVisible, int depth) {
+        if (depth > MAX_PAGE_DEPTH || view.getVisibility() != View.VISIBLE) return Integer.MIN_VALUE;
+        if (view != root && PageLight.isTopToolbar(view, root, minWidth)) return Integer.MIN_VALUE;
+        if (view instanceof ImageView) {
+            return checkAvatarCandidate(view, 0, 0, view.getWidth(), view.getHeight(),
+                    minTop, maxBottom, minSize, maxSize, location, false, bestScore, scratch, outVisible);
+        }
+        int bestTop = Integer.MIN_VALUE;
+        if (ElementHostsPatch.isRenderNextView(view)) {
+            boolean located = false;
+            for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(view)) {
+                if (!ElementHostsPatch.hasBounds(image.unit())) continue;
+                Rect bounds = image.bounds();
+                if (!located) {
+                    view.getLocationInWindow(location);
+                    located = true;
+                }
+                final int found = checkAvatarCandidate(view, bounds.left, bounds.top, bounds.right, bounds.bottom,
+                        minTop, maxBottom, minSize, maxSize, location, true, bestScore, scratch, outVisible);
+                if (found != Integer.MIN_VALUE) bestTop = found;
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                final int found = findChannelAvatar(group.getChildAt(i), root, minWidth,
+                        minTop, maxBottom, minSize, maxSize, location, bestScore, scratch, outVisible, depth + 1);
+                if (found != Integer.MIN_VALUE) bestTop = found;
+            }
+        }
+        return bestTop;
+    }
+
+    private static int mapSampleStart(int value, int origin, int span, int sampleSpan) {
+        return Math.max(0, Math.min(sampleSpan, (int) Math.ceil((value - origin) * (double) sampleSpan / span)));
+    }
+
+    private static int mapSampleEnd(int value, int origin, int span, int sampleSpan) {
+        return Math.max(0, Math.min(sampleSpan, (value - origin) * sampleSpan / span));
+    }
+
+    private static void mapRegionToSample(Rect source, Rect union, int sampleHeight, int[] out, int offset) {
+        final int left = mapSampleStart(source.left, union.left, union.width(), SAMPLE_WIDTH);
+        final int top = mapSampleStart(source.top, union.top, union.height(), sampleHeight);
+        int right = mapSampleEnd(source.right, union.left, union.width(), SAMPLE_WIDTH);
+        int bottom = mapSampleEnd(source.bottom, union.top, union.height(), sampleHeight);
+        if (right <= left) right = Math.min(SAMPLE_WIDTH, left + 1);
+        if (bottom <= top) bottom = Math.min(sampleHeight, top + 1);
+        out[offset] = left;
+        out[offset + 1] = top;
+        out[offset + 2] = right;
+        out[offset + 3] = bottom;
     }
 
     private static int mix(int from, int to, float fraction) {
-        if (fraction >= 1f) return to;
-        if (fraction <= 0f) return from;
-        return Color.argb(
-                Math.round(Color.alpha(from) + (Color.alpha(to) - Color.alpha(from)) * fraction),
-                Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * fraction),
-                Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * fraction),
-                Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * fraction));
+        return AmbientColorMath.mix(from, to, fraction);
     }
 
     private static int distance(int first, int second) {
-        return Math.abs(Color.red(first) - Color.red(second))
-                + Math.abs(Color.green(first) - Color.green(second))
-                + Math.abs(Color.blue(first) - Color.blue(second));
+        return AmbientColorMath.distance(first, second);
     }
 
     /** The color with its alpha scaled by the alpha given. */
     private static int withAlpha(int color, int alpha) {
-        alpha = Math.max(0, Math.min(255, alpha)) * Color.alpha(color) / 255;
-        return (color & 0x00FFFFFF) | (alpha << 24);
+        return AmbientColorMath.withAlpha(color, alpha);
     }
 
     /**
@@ -855,22 +1556,50 @@ public final class PageAmbientColors {
         private final Drawable original;
         private Page page = Page.NONE;
         private boolean scrollSamplePending;
+        /** The page scrolled since the last frame. */
+        private boolean scrolled;
         /** The window position of the banner of a channel when it was first found, or else -1. */
         private int bannerTop = -1;
+        /** The window position of the avatar of a channel without a banner, or else -1. */
+        private int avatarTop = -1;
 
         /** Colors as shown, faded from {@code from} to {@code to}. */
         private int fromPrimary, fromAccent, toPrimary, toAccent;
         private long fadeStart;
+        private boolean fading;
         boolean hasColors;
         /** When the page was last set, for the first samples of a channel. */
         private long pageSetTime;
         private boolean sampledColors;
+        @Nullable
+        String channelId;
+        /**
+         * The page starts with the colors of the header of its own channel, as the about page of a
+         * channel opened from it, or the channel shown again after it. A page without the header
+         * keeps them, and does not take the colors of its text, as the links of the about page.
+         */
+        private boolean keepsChannelColors;
 
         private final Paint verticalPaint = new Paint(Paint.DITHER_FLAG);
         private final Paint cornerPaint = new Paint(Paint.DITHER_FLAG);
         private final Paint accentPaint = new Paint(Paint.DITHER_FLAG);
         private int shaderPrimary, shaderAccent, shaderWidth, shaderHeight;
         private boolean shaderDark;
+        // The shaders copy these.
+        private final int[] verticalColors = new int[VERTICAL_STOPS.length];
+        private final int[] radialColors = new int[3];
+        private final Matrix shaderMatrix = new Matrix();
+
+        /** Reused between samples, one of which is read back at a time. */
+        private boolean sampling;
+        @Nullable
+        private Bitmap sampleBitmap, expectedBitmap;
+        @Nullable
+        private Canvas expectedCanvas;
+        private int[] samplePixels = new int[0];
+        private int[] glowPixels = new int[0];
+        private final int[] sampledPageColors = new int[2];
+        private final int[] channelSampleRegions = new int[8];
 
         private final Runnable clearRunnable = this::clearPageBackgrounds;
         /** Token of the delayed first samples of the page. */
@@ -884,6 +1613,20 @@ public final class PageAmbientColors {
         private final ViewTreeObserver.OnScrollChangedListener scrollListener = this::onScrolled;
         private boolean listening;
         private final int[] location = new int[2];
+        /** Bounds of the inline preview player clipped out on the last draw, in root coordinates. */
+        private final Rect drawnInlinePlayerClip = new Rect();
+        private final Rect inlinePlayerClip = new Rect();
+        /** YouTube's own browse background container inside this page, if inflated. */
+        private WeakReference<View> paneBackgroundRef = new WeakReference<>(null);
+        /** The channel's pinned top toolbar, whose top marks the bottom of the status bar area. */
+        private WeakReference<View> topToolbarRef = new WeakReference<>(null);
+        /**
+         * Covers the status bar strip inside an edge-to-edge channel page above its pinned toolbar,
+         * so scrolled header content does not show behind the transparent status bar.
+         */
+        @Nullable
+        private StatusBarCover statusBarCover;
+        private boolean statusBarCoverAttached;
 
         PageLight(View root) {
             rootRef = new WeakReference<>(root);
@@ -930,8 +1673,13 @@ public final class PageAmbientColors {
             if (!isCurrent()) {
                 handler.removeCallbacks(sampleRunnable);
                 scrollSamplePending = false;
+            } else if (isLit() && hasColors) {
+                // A page shown again, as the home page after a channel left with back, keeps colors
+                // that are not set again, and a channel opened from it starts with them.
+                rememberColors();
             }
             invalidateSelf();
+            invalidateStatusBarCover();
             root.invalidate();
         }
 
@@ -939,8 +1687,15 @@ public final class PageAmbientColors {
             this.page = page;
             pageSetTime = SystemClock.uptimeMillis();
             sampledColors = false;
+            keepsChannelColors = page == Page.CHANNEL && hasColors && channelId != null
+                    && channelId.equals(seedChannelId) && Color.alpha(toPrimary) != 0;
+            // The banner of a channel shown before is not where the banner of this one is.
+            bannerTop = -1;
+            avatarTop = -1;
+            topToolbarRef = new WeakReference<>(null);
             View root = rootRef.get();
             if (root == null) return;
+            if (page != Page.CHANNEL) removeStatusBarCover(root);
             if (root.getBackground() != this) {
                 root.setBackground(this);
             }
@@ -951,20 +1706,32 @@ public final class PageAmbientColors {
                 listen(true);
                 if (isCurrent()) clearPageBackgrounds();
                 handler.postDelayed(clearRunnable, CLEAR_DELAY_MS);
+                if (page == Page.FEED_COLORED) {
+                    // These pages have few images of their own, and glow with the colors of the feed.
+                    if (hasFeedColors) setColors(feedPrimary, feedAccent);
+                    invalidateSelf();
+                    return;
+                }
                 final long now = SystemClock.uptimeMillis();
                 for (long delay : page == Page.CHANNEL ? CHANNEL_SAMPLES_MS : FIRST_SAMPLES_MS) {
                     handler.postAtTime(this::sample, firstSamplesToken, now + delay);
                 }
                 if (page == Page.CHANNEL) {
                     handler.postAtTime(() -> {
-                        if (!sampledColors && isCurrent()) fadeOut();
+                        if (!sampledColors && !keepsChannelColors && isCurrent()) fadeOut();
                     }, firstSamplesToken, now + CHANNEL_NO_COLORS_MS);
                 }
             } else {
                 listen(false);
+                if (!sampling) releaseSampleBitmaps();
                 restoreBackgrounds();
             }
             invalidateSelf();
+        }
+
+        private void releaseSampleBitmaps() {
+            sampleBitmap = expectedBitmap = null;
+            expectedCanvas = null;
         }
 
         private void listen(boolean listen) {
@@ -1002,9 +1769,22 @@ public final class PageAmbientColors {
         private void onPreDraw() {
             try {
                 View root = rootRef.get();
-                if (root == null || !isLit() || !isCurrent() || !root.isShown()) return;
+                if (root == null || !isLit() || !root.isShown()) return;
+                if (!isCurrent()) {
+                    // The page left with back is still drawn while the next one slides in, and
+                    // the app sets some of its backgrounds again, as the loading frame filled
+                    // with the page color, which would cover its glow until it is cleared again.
+                    if (isHandingOver()) rewrapOverlayViews(root);
+                    return;
+                }
                 updateStatusBar(true);
                 rewrapAroundViews(root);
+                View paneBackground = paneBackgroundRef.get();
+                if (paneBackground != null && paneBackground.getVisibility() == View.VISIBLE
+                        && isInside(paneBackground, root)) {
+                    hidePaneBackground(paneBackground);
+                }
+                updateStatusBarCover(root);
                 // When the app starts, the toolbar can be made after the page.
                 View toolbar = NavigationBar.getToolbarLayout();
                 if (toolbar != null && !(toolbar.getBackground() instanceof Overlay)) invalidateToolbar();
@@ -1015,21 +1795,21 @@ public final class PageAmbientColors {
                     View decor = root.getRootView();
                     redrawUnlit(decor);
                 }
-                for (View view : overlayViews.keySet()) {
-                    if (view == null) continue;
-                    Drawable background = view.getBackground();
-                    if (background instanceof Overlay || !isInside(view, root)) continue;
-                    if (opaqueViews.containsKey(view)) {
-                        makeOpaqueToolbar(view);
-                        continue;
-                    }
-                    if (background == null) continue;
-                    Drawable overlay = overlayFor(view, background, ThemeUtils.getAppBackgroundColor(),
-                            isOverlay(view));
-                    if (overlay != null) view.setBackground(overlay);
+                rewrapOverlayViews(root);
+                // Litho mounts the images of a row while the list scrolls, without a layout.
+                if (scrolled) {
+                    scrolled = false;
+                    fadeThumbnailBlurs(root, root, 0);
                 }
                 updateLithoDrawables(root);
+                updateRenderNextViews(root);
                 redrawMoved(root);
+                // Inline preview playback starts, moves, and stops without invalidating the page.
+                inlinePlayerBounds(root, inlinePlayerClip);
+                if (!inlinePlayerClip.equals(drawnInlinePlayerClip)) {
+                    invalidateSelf();
+                    root.invalidate();
+                }
             } catch (Exception ex) {
                 Logger.printException(() -> "onPreDraw failure", ex);
             }
@@ -1044,6 +1824,7 @@ public final class PageAmbientColors {
          * A feed follows the images in view while it is scrolled, and not only once it stopped.
          */
         private void onScrolled() {
+            scrolled = true;
             View root = rootRef.get();
             if (page != Page.FEED || root == null || !root.isShown() || !isCurrent()) return;
             if (!scrollSamplePending) {
@@ -1052,6 +1833,23 @@ public final class PageAmbientColors {
             }
             handler.removeCallbacks(sampleRunnable);
             handler.postDelayed(sampleRunnable, SCROLL_SAMPLE_INTERVAL_MS + SCROLL_SAMPLE_DELAY_MS);
+        }
+
+        /** The backgrounds the app set again over the glow are drawn with it over them again. */
+        private static void rewrapOverlayViews(View root) {
+            for (View view : overlayViews.keySet()) {
+                if (view == null) continue;
+                Drawable background = view.getBackground();
+                if (background instanceof Overlay || !isInside(view, root)) continue;
+                if (opaqueViews.containsKey(view)) {
+                    makeOpaqueToolbar(view);
+                    continue;
+                }
+                if (background == null) continue;
+                Drawable overlay = overlayFor(view, background, ThemeUtils.getAppBackgroundColor(),
+                        isOverlay(view));
+                if (overlay != null) view.setBackground(overlay);
+            }
         }
 
         /**
@@ -1067,6 +1865,7 @@ public final class PageAmbientColors {
                 if (root == null || !isLit() || !root.isShown()) return;
                 checkThumbnailBlurs(root);
                 clearPageBackgrounds(root, root, root.getWidth() / 2, ThemeUtils.getAppBackgroundColor(), 0);
+                updateStatusBarCover(root);
                 if (isCurrent()) glowAroundPage(root);
             } catch (Exception ex) {
                 Logger.printException(() -> "clearPageBackgrounds failure", ex);
@@ -1075,14 +1874,27 @@ public final class PageAmbientColors {
 
         private void clearPageBackgrounds(View view, View root, int minWidth, int pageColor, int depth) {
             if (depth > MAX_PAGE_DEPTH) return;
+            if (view != root && hasId(view, PANE_FRAGMENT_BACKGROUND_CONTAINER_ID)) {
+                hidePaneBackground(view);
+                return;
+            }
+            if (view != root && page == Page.FEED_COLORED && hasId(view, COLLAPSING_HEADER_CONTAINER_ID)) {
+                findRenderNextHeaderImages(view, root, depth);
+            }
             final boolean overlay = isOverlay(view);
             if (view != root && overlay) {
                 // Also while hidden, as it is shown when the page starts to scroll.
                 wrapBackground(view, pageColor, minWidth);
             }
             if (view.getVisibility() != View.VISIBLE) return;
+            if (view != root && hasId(view, PARENT_CONTAINER_ID) && view.getWidth() > 0) {
+                minWidth = Math.min(minWidth, view.getWidth() / 2);
+            }
             if (view instanceof ViewGroup && depth <= MAX_SCRIM_DEPTH) hideStatusBarScrims(view);
-            if (view != root && page == Page.CHANNEL && isTopToolbar(view, root, minWidth)) {
+            final boolean channelToolbar = view != root && page == Page.CHANNEL && isTopToolbar(view, root, minWidth);
+            if (channelToolbar || (view != root && hasId(view, FILTER_CONTAINER_ID) && view.getWidth() >= minWidth)
+                    || promoBackgrounds.containsKey(view)) {
+                if (channelToolbar) topToolbarRef = new WeakReference<>(view);
                 makeOpaqueToolbar(view);
             } else if (view != root && !overlay) {
                 if (isIndicator(view)) {
@@ -1168,6 +1980,12 @@ public final class PageAmbientColors {
                     // Still a ColorDrawable, which the app may expect its background to be.
                     return new ColorLight(view, color, false);
                 }
+                // Some bars of a channel without a banner have the plain black background of the app,
+                // which is darker than a dark theme color. Fill them as the page with the glow.
+                if (Color.alpha(value) == 255 && AmbientLightMath.luma(pageColor) <= 64
+                        && AmbientLightMath.luma(value) <= 24) {
+                    return new ColorLight(view, color, true);
+                }
                 return null;
             }
             if (always) return new ToolbarLight(view, background);
@@ -1182,12 +2000,98 @@ public final class PageAmbientColors {
                     return new ToolbarLight(view, background);
                 }
             }
+            // The touch feedback of the native rows, as those of the history, can be the solid
+            // ripple of the theme: its content, not a mask, fills the row with the page background
+            // under the ripple. It is kept, as the ripple is masked by it, and the glow is drawn over it.
+            Drawable current = background.getCurrent();
+            if (current instanceof LayerDrawable layers && !(current instanceof RippleDrawable)) {
+                for (int i = 0, count = layers.getNumberOfLayers(); i < count; i++) {
+                    if (layers.getDrawable(i) instanceof RippleDrawable ripple) current = ripple;
+                }
+            }
+            if (current instanceof RippleDrawable ripple) {
+                for (int i = 0, count = ripple.getNumberOfLayers(); i < count; i++) {
+                    if (ripple.getId(i) == android.R.id.mask) continue;
+                    Integer color = solidColor(ripple.getDrawable(i).getCurrent());
+                    if (color != null && Color.alpha(color) == 255
+                            && distance(color, pageColor) <= PAGE_COLOR_DISTANCE) {
+                        return new ToolbarLight(view, background);
+                    }
+                }
+            }
             return null;
+        }
+
+        private void hidePaneBackground(View view) {
+            paneBackgroundRef = new WeakReference<>(view);
+            if (view.getVisibility() == View.VISIBLE) {
+                view.setVisibility(View.INVISIBLE);
+                hiddenPaneBackgrounds.put(view, Boolean.TRUE);
+            }
+        }
+
+        private void restorePaneBackgrounds(View root) {
+            paneBackgroundRef = new WeakReference<>(null);
+            for (View view : new ArrayList<>(hiddenPaneBackgrounds.keySet())) {
+                if (view != null && isInside(view, root)) {
+                    hiddenPaneBackgrounds.remove(view);
+                    if (view.getVisibility() == View.INVISIBLE) {
+                        view.setVisibility(View.VISIBLE);
+                    }
+                }
+            }
+        }
+
+        private void updateStatusBarCover(View root) {
+            int coverHeight = 0;
+            if (page == Page.CHANNEL) {
+                View toolbar = topToolbarRef.get();
+                if (toolbar != null && toolbar.isShown() && isInside(toolbar, root)) {
+                    root.getLocationInWindow(location);
+                    final int rootTop = location[1];
+                    toolbar.getLocationInWindow(location);
+                    final int toolbarTop = location[1];
+                    if (toolbarTop > rootTop && toolbarTop < root.getRootView().getHeight() / 4) {
+                        coverHeight = toolbarTop - rootTop;
+                    }
+                }
+            }
+            final int width = coverHeight > 0 ? root.getWidth() : 0;
+            if (coverHeight > 0 && width > 0) {
+                if (statusBarCover == null) {
+                    statusBarCover = new StatusBarCover();
+                }
+                if (!statusBarCoverAttached) {
+                    root.getOverlay().add(statusBarCover);
+                    statusBarCoverAttached = true;
+                }
+                Rect bounds = statusBarCover.getBounds();
+                if (bounds.left != 0 || bounds.top != 0 || bounds.right != width || bounds.bottom != coverHeight) {
+                    statusBarCover.setBounds(0, 0, width, coverHeight);
+                }
+            } else {
+                removeStatusBarCover(root);
+            }
+        }
+
+        private void removeStatusBarCover(View root) {
+            if (statusBarCoverAttached && statusBarCover != null) {
+                root.getOverlay().remove(statusBarCover);
+                statusBarCoverAttached = false;
+            }
+        }
+
+        void invalidateStatusBarCover() {
+            if (statusBarCoverAttached && statusBarCover != null) {
+                statusBarCover.invalidateSelf();
+            }
         }
 
         private void restoreBackgrounds() {
             View root = rootRef.get();
             if (root == null) return;
+            removeStatusBarCover(root);
+            restorePaneBackgrounds(root);
             for (View view : new ArrayList<>(overlayViews.keySet())) {
                 if (view != null && isInside(view, root) && view.getBackground() instanceof Overlay overlay) {
                     view.setBackground(overlay.original());
@@ -1195,6 +2099,54 @@ public final class PageAmbientColors {
                 }
             }
             restoreLithoDrawables();
+            restoreRenderNextViews();
+        }
+
+        private final class StatusBarCover extends TranslucentDrawable {
+            @Override
+            public void draw(@NonNull Canvas canvas) {
+                View root = rootRef.get();
+                if (root == null || page != Page.CHANNEL || !hasColors || isInsideLitPage(root)) return;
+                if (!isCurrent() && !isHandingOver()) return;
+                Rect bounds = getBounds();
+                if (bounds.isEmpty()) return;
+                canvas.save();
+                canvas.clipRect(bounds);
+                canvas.drawColor(ThemeUtils.getAppBackgroundColor() | 0xFF000000);
+                canvas.restore();
+                root.getLocationInWindow(location);
+                drawGlow(canvas, bounds, location[0], location[1], false);
+            }
+        }
+
+        private final Bitmap glowSample = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        private final Canvas glowSampleCanvas = new Canvas(glowSample);
+        private final Rect glowSampleBounds = new Rect();
+        private final int[] glowSampleLocation = new int[2];
+
+        /**
+         * @return The opaque color of the page and its glow at the center of these bounds of the view,
+         *         or of their part on the page, as of a row swiped beyond the side of the page.
+         */
+        int glowColorAt(View view, Rect bounds) {
+            View root = rootRef.get();
+            view.getLocationInWindow(glowSampleLocation);
+            int x = bounds.centerX();
+            if (root != null) {
+                root.getLocationInWindow(location);
+                final int pageLeft = location[0] - glowSampleLocation[0];
+                final int pageRight = pageLeft + root.getWidth() - 1;
+                x = Math.max(Math.max(bounds.left, pageLeft),
+                        Math.min(x, Math.min(bounds.right - 1, pageRight)));
+            }
+            final int y = bounds.centerY();
+            glowSample.eraseColor(ThemeUtils.getAppBackgroundColor() | 0xFF000000);
+            glowSampleBounds.set(x, y, x + 1, y + 1);
+            glowSampleCanvas.save();
+            glowSampleCanvas.translate(-x, -y);
+            drawGlow(glowSampleCanvas, glowSampleBounds, glowSampleLocation[0], glowSampleLocation[1], false);
+            glowSampleCanvas.restore();
+            return glowSample.getPixel(0, 0) | 0xFF000000;
         }
 
         /**
@@ -1222,6 +2174,9 @@ public final class PageAmbientColors {
             int rootX = location[0];
             int width = root.getWidth();
             int height = root.getRootView().getHeight();
+            // A page that is not laid out yet, as the page shown again after closing Shorts,
+            // has no size and nothing to light.
+            if (width <= 0 || height <= 0) return;
             boolean dark = Utils.isDarkModeEnabled();
             final float reach = height * REACH;
             if (primary != shaderPrimary || accent != shaderAccent || width != shaderWidth
@@ -1235,22 +2190,24 @@ public final class PageAmbientColors {
                 final int strength = dark ? 0xB8 : 0xA8;
                 // An eased fall off, so that the glow has no visible end.
                 // A long and soft fall off over most of the screen, with the same strength at the top.
+                for (int i = 0; i < VERTICAL_STOPS.length; i++) {
+                    verticalColors[i] = withAlpha(primary, strength * VERTICAL_STRENGTHS[i] / 100);
+                }
                 verticalPaint.setShader(new LinearGradient(0, 0, 0, reach,
-                        new int[]{withAlpha(primary, strength), withAlpha(primary, strength * 88 / 100),
-                                withAlpha(primary, strength * 68 / 100), withAlpha(primary, strength * 46 / 100),
-                                withAlpha(primary, strength * 27 / 100), withAlpha(primary, strength * 13 / 100),
-                                withAlpha(primary, strength * 4 / 100), withAlpha(primary, 0)},
-                        new float[]{0f, 0.12f, 0.27f, 0.43f, 0.59f, 0.74f, 0.88f, 1f}, Shader.TileMode.CLAMP));
+                        verticalColors, VERTICAL_STOPS, Shader.TileMode.CLAMP));
                 // Brighter in the top left corner, as light falling in.
-                int bright = brighter(primary, dark);
+                int bright = AmbientColorMath.brighter(primary, dark);
                 // Both lights end above the end of the glow, also on a wide screen,
                 // so that they are not cut off there.
                 float cornerX = width * 0.08f;
                 float cornerRadius = Math.max(width * 0.9f, reach * 0.7f);
+                radialColors[0] = withAlpha(bright, 0x70);
+                radialColors[1] = withAlpha(bright, 0x2A);
+                radialColors[2] = withAlpha(bright, 0);
                 RadialGradient corner = new RadialGradient(cornerX, 0, cornerRadius,
-                        new int[]{withAlpha(bright, 0x70), withAlpha(bright, 0x2A), withAlpha(bright, 0)},
-                        new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
-                corner.setLocalMatrix(verticalScale(cornerX, 0, Math.min(1f, reach * 0.85f / cornerRadius)));
+                        radialColors, CORNER_STOPS, Shader.TileMode.CLAMP);
+                shaderMatrix.setScale(1f, Math.min(1f, reach * 0.85f / cornerRadius), cornerX, 0);
+                corner.setLocalMatrix(shaderMatrix);
                 cornerPaint.setShader(corner);
                 if (accent == primary) {
                     accentPaint.setShader(null);
@@ -1258,12 +2215,14 @@ public final class PageAmbientColors {
                     float accentX = width * 0.98f;
                     float accentY = reach * 0.08f;
                     float accentRadius = width * 0.85f;
+                    radialColors[0] = withAlpha(accent, strength * 50 / 100);
+                    radialColors[1] = withAlpha(accent, strength * 16 / 100);
+                    radialColors[2] = withAlpha(accent, 0);
                     RadialGradient accentLight = new RadialGradient(accentX, accentY, accentRadius,
-                            new int[]{withAlpha(accent, strength * 50 / 100), withAlpha(accent, strength * 16 / 100),
-                                    withAlpha(accent, 0)},
-                            new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
-                    accentLight.setLocalMatrix(verticalScale(accentX, accentY,
-                            Math.min(1f, (reach * 0.8f - accentY) / accentRadius)));
+                            radialColors, ACCENT_STOPS, Shader.TileMode.CLAMP);
+                    shaderMatrix.setScale(1f, Math.min(1f, (reach * 0.8f - accentY) / accentRadius),
+                            accentX, accentY);
+                    accentLight.setLocalMatrix(shaderMatrix);
                     accentPaint.setShader(accentLight);
                 }
             }
@@ -1272,10 +2231,47 @@ public final class PageAmbientColors {
             float dy = -viewWindowY;
             if (dy + reach <= bounds.top || dy >= bounds.bottom) return;
 
+            // A page that is not lit, as the search page, slides in over this one below the status
+            // bar, and this page is still drawn above it. The glow fades with the animation of this
+            // page, instead of going at once when the page is hidden, or coming back at once.
+            int alpha = 255;
+            Animation animation = root.getAnimation();
+            if (animation != null && handoverFragmentRef.get() == null) {
+                // Between two lit pages, as a channel opened from the home page or left with back,
+                // each keeps its glow, also before the new page is given.
+                boolean litPageAnimates = false;
+                for (Map.Entry<View, PageLight> entry : lights.entrySet()) {
+                    View other = entry.getKey();
+                    if (other != null && other != root && other.getAnimation() != null
+                            && entry.getValue().isLit()) {
+                        litPageAnimates = true;
+                        break;
+                    }
+                }
+                if (!litPageAnimates) {
+                    final long duration = animation.computeDurationHint();
+                    final float progress = !animation.hasStarted() ? 0f : duration <= 0 ? 1f
+                            : Math.max(0f, Math.min(1f, (root.getDrawingTime() - animation.getStartTime()) / (float) duration));
+                    alpha = Math.round(255 * (root.getVisibility() == View.VISIBLE ? progress : 1f - progress));
+                    if (animate && progress < 1f) {
+                        // While it animates the page is drawn from what it and its views drew last.
+                        invalidateSelf();
+                        for (View view : drawnLocations.keySet()) {
+                            if (view != null && isInside(view, root)) view.invalidate();
+                        }
+                        invalidateToolbar();
+                    }
+                    if (alpha == 0) return;
+                }
+            }
+
             PorterDuffXfermode mode = atop ? SRC_ATOP : null;
             verticalPaint.setXfermode(mode);
             cornerPaint.setXfermode(mode);
             accentPaint.setXfermode(mode);
+            verticalPaint.setAlpha(alpha);
+            cornerPaint.setAlpha(alpha);
+            accentPaint.setAlpha(alpha);
             canvas.save();
             canvas.clipRect(bounds);
             canvas.translate(dx, dy);
@@ -1288,27 +2284,18 @@ public final class PageAmbientColors {
             }
             canvas.restore();
 
-            if (animate && fraction < 1f) {
-                invalidateSelf();
-                invalidateToolbar();
+            // A fade between equal colors draws nothing new.
+            if (animate && fading) {
+                if (fraction < 1f && (fromPrimary != toPrimary || fromAccent != toAccent)) {
+                    invalidateSelf();
+                    invalidateToolbar();
+                } else {
+                    // Redraw the toolbar and surrounding views once more on the final frame
+                    // so they do not stay stuck on the previous fade step or accent.
+                    fading = false;
+                    invalidateToolbar();
+                }
             }
-        }
-
-        private static Matrix verticalScale(float x, float y, float scale) {
-            Matrix matrix = new Matrix();
-            matrix.setScale(1f, scale, x, y);
-            return matrix;
-        }
-
-        private static int brighter(int color, boolean dark) {
-            float[] hsv = new float[3];
-            Color.colorToHSV(color, hsv);
-            if (dark) {
-                hsv[2] = Math.min(1f, hsv[2] * 1.4f);
-            } else {
-                hsv[1] = Math.min(1f, hsv[1] * 1.3f);
-            }
-            return Color.HSVToColor(Color.alpha(color), hsv);
         }
 
         @Override
@@ -1323,7 +2310,11 @@ public final class PageAmbientColors {
             // glow, so that the glow of the page below does not show through the one above.
             final boolean handingOver = drawn && handoverFragmentRef.get() != null;
             final int saveCount = canvas.save();
-            if (drawn) clipOutInlinePlayer(canvas, root);
+            if (drawn) {
+                clipOutInlinePlayer(canvas, root);
+            } else {
+                drawnInlinePlayerClip.setEmpty();
+            }
             if (handingOver) {
                 fillPaint.setColor(ThemeUtils.getAppBackgroundColor() | 0xFF000000);
                 canvas.drawRect(getBounds(), fillPaint);
@@ -1344,6 +2335,14 @@ public final class PageAmbientColors {
          * The glow is not drawn there, or it would tint the video.
          */
         private void clipOutInlinePlayer(Canvas canvas, View root) {
+            inlinePlayerBounds(root, drawnInlinePlayerClip);
+            if (!drawnInlinePlayerClip.isEmpty()) {
+                canvas.clipOutRect(drawnInlinePlayerClip);
+            }
+        }
+
+        private void inlinePlayerBounds(View root, Rect out) {
+            out.setEmpty();
             View container = inlinePlayerContainerRef.get();
             if (container == null || !container.isAttachedToWindow()) {
                 container = INLINE_PLAYER_CONTAINER_ID == 0
@@ -1358,11 +2357,20 @@ public final class PageAmbientColors {
             final int rootY = location[1];
             for (int i = 0, count = group.getChildCount(); i < count; i++) {
                 View player = group.getChildAt(i);
-                if (player.getVisibility() != View.VISIBLE || player.getWidth() == 0) continue;
+                if (player.getVisibility() != View.VISIBLE || player.getWidth() == 0 || player.getHeight() == 0) {
+                    continue;
+                }
                 player.getLocationInWindow(location);
                 final int left = location[0] - rootX;
                 final int top = location[1] - rootY;
-                canvas.clipOutRect(left, top, left + player.getWidth(), top + player.getHeight());
+                final int width = Math.round(player.getWidth() * player.getScaleX());
+                final int height = Math.round(player.getHeight() * player.getScaleY());
+                if (width <= 0 || height <= 0) continue;
+                if (out.isEmpty()) {
+                    out.set(left, top, left + width, top + height);
+                } else {
+                    out.union(left, top, left + width, top + height);
+                }
             }
         }
 
@@ -1373,6 +2381,7 @@ public final class PageAmbientColors {
          */
         private void sample() {
             try {
+                if (sampling) return;
                 View root = rootRef.get();
                 if (root == null || !isLit() || !isCurrent() || !root.isShown()) return;
                 if (PlayerType.getCurrent().isMaximizedOrFullscreen()) return;
@@ -1383,136 +2392,177 @@ public final class PageAmbientColors {
 
                 Rect rect = new Rect();
                 if (!root.getGlobalVisibleRect(rect)) return;
-                // Below the toolbar.
-                View toolbar = NavigationBar.getToolbarLayout();
-                if (toolbar != null && toolbar.isShown()) {
-                    int[] toolbarLocation = new int[2];
-                    toolbar.getLocationInWindow(toolbarLocation);
-                    int toolbarBottom = toolbarLocation[1] + toolbar.getHeight();
-                    if (toolbarBottom < rect.top + windowHeight / 3) {
-                        rect.top = Math.max(rect.top, toolbarBottom);
-                    }
-                }
 
                 final Page sampledPage = page;
+                final Rect bannerRect = new Rect();
+                final Rect avatarRect = new Rect();
+                int ignoredForeground = 0;
                 if (sampledPage == Page.CHANNEL) {
                     // The banner and the avatar, which are at the top while the page is new.
                     // Banners load slowly, and a page without colors yet is sampled for longer.
                     if (SystemClock.uptimeMillis() - pageSetTime > CHANNEL_SAMPLES_MS[CHANNEL_SAMPLES_MS.length - 1] + 500) {
                         return;
                     }
+                    // On channel pages NavigationBar.getToolbarLayout() is toolbar_container, which
+                    // wraps the whole collapsing header (banner, avatar, buttons). On bannerless
+                    // channels its height can be under a third of the screen, which would push
+                    // rect.top below the avatar and sample the tab content instead. Use the actual
+                    // top toolbar inside the page.
+                    View pageToolbar = findTopToolbar(root, root, rect.width() / 2, 0);
+                    if (pageToolbar != null) {
+                        pageToolbar.getLocationInWindow(location);
+                        int pageToolbarBottom = location[1] + pageToolbar.getHeight();
+                        if (pageToolbarBottom < rect.top + windowHeight / 3) {
+                            rect.top = Math.max(rect.top, pageToolbarBottom);
+                        }
+                    }
                     // The header scrolls with the page, and what is at the top then are videos.
-                    View banner = findBanner(root, rect.width());
-                    if (banner != null) {
-                        int[] bannerLocation = new int[2];
-                        banner.getLocationInWindow(bannerLocation);
-                        if (bannerTop < 0) bannerTop = bannerLocation[1];
-                        if (bannerLocation[1] < bannerTop - windowHeight / 50) return;
+                    final float density = root.getResources().getDisplayMetrics().density;
+                    final int pageWidth = rect.width();
+                    Rect visibleScratch = new Rect();
+                    long[] bestBannerArea = {0};
+                    final int foundBannerTop = findBanner(root, root, pageWidth, rect.top + windowHeight / 2,
+                            location, bestBannerArea, visibleScratch, bannerRect, 0);
+                    if (foundBannerTop != Integer.MIN_VALUE) {
+                        if (bannerTop < 0) bannerTop = foundBannerTop;
+                        if (foundBannerTop < bannerTop - windowHeight / 50) return;
+                        if (!bannerRect.isEmpty() && !bannerRect.intersect(rect)) {
+                            bannerRect.setEmpty();
+                        }
                     } else if (bannerTop >= 0) {
                         // Scrolled out of the list.
                         return;
                     }
-                    RecyclerView list = findList(root, new Rect(), rect.width() / 2, windowHeight / 4);
+                    final int minAvatarSize = Math.round(44 * density);
+                    final int maxAvatarSize = Math.round(140 * density);
+                    final int avatarMinTop = !bannerRect.isEmpty()
+                            ? bannerRect.bottom - bannerRect.height() / 2
+                            : rect.top;
+                    final int avatarMaxBottom = !bannerRect.isEmpty()
+                            ? bannerRect.bottom + Math.round(180 * density)
+                            : rect.top + Math.max(Math.round(pageWidth * 0.5f), Math.round(240 * density));
+                    int[] bestAvatar = {Integer.MAX_VALUE, 0};
+                    final int foundAvatarTop = findChannelAvatar(root, root, pageWidth / 2,
+                            avatarMinTop, avatarMaxBottom, minAvatarSize, maxAvatarSize,
+                            location, bestAvatar, visibleScratch, avatarRect, 0);
+                    if (foundAvatarTop != Integer.MIN_VALUE) {
+                        if (foundBannerTop == Integer.MIN_VALUE) {
+                            if (avatarTop < 0) avatarTop = foundAvatarTop;
+                            if (foundAvatarTop < avatarTop - windowHeight / 50) return;
+                        }
+                        if (!avatarRect.isEmpty() && !avatarRect.intersect(rect)) {
+                            avatarRect.setEmpty();
+                        }
+                    } else if (foundBannerTop == Integer.MIN_VALUE && avatarTop >= 0) {
+                        return;
+                    }
+                    RecyclerView list = findList(root, new Rect(), pageWidth / 2, windowHeight / 4);
                     if (list != null && list.computeVerticalScrollOffset() > 0) return;
-                    rect.bottom = Math.min(rect.bottom, rect.top + Math.round(rect.width() * 0.5f));
+                    // Restrict sampling to the banner and avatar images so custom foreground colors
+                    // on the channel title, handle, and subscribe button do not dominate the glow.
+                    if (!bannerRect.isEmpty() && !avatarRect.isEmpty()) {
+                        rect.set(bannerRect);
+                        rect.union(avatarRect);
+                    } else if (!bannerRect.isEmpty()) {
+                        rect.set(bannerRect);
+                    } else if (!avatarRect.isEmpty()) {
+                        rect.set(avatarRect);
+                    } else {
+                        if (keepsChannelColors) return;
+                        rect.bottom = Math.min(rect.bottom, rect.top + Math.round(pageWidth * 0.5f));
+                        ignoredForeground = ThemeUtils.getAppForegroundColor();
+                    }
                 } else {
+                    // Below the toolbar.
+                    View toolbar = NavigationBar.getToolbarLayout();
+                    if (toolbar != null && toolbar.isShown()) {
+                        int[] toolbarLocation = new int[2];
+                        toolbar.getLocationInWindow(toolbarLocation);
+                        int toolbarBottom = toolbarLocation[1] + toolbar.getHeight();
+                        if (toolbarBottom < rect.top + windowHeight / 3) {
+                            rect.top = Math.max(rect.top, toolbarBottom);
+                        }
+                    }
                     // The images near the top, where the glow is.
                     rect.bottom = Math.min(rect.bottom, Math.round(windowHeight * 0.6f));
+                    excludeSidePane(root, rect);
                 }
                 if (rect.width() <= 0 || rect.height() <= 0) return;
 
                 final int sampleWidth = SAMPLE_WIDTH;
                 final int sampleHeight = Math.max(8, Math.min(160,
                         Math.round(SAMPLE_WIDTH * rect.height() / (float) rect.width())));
-                Bitmap bitmap = Bitmap.createBitmap(sampleWidth, sampleHeight, Bitmap.Config.ARGB_8888);
+                final int[] sampleRegions;
+                if (!bannerRect.isEmpty() && !avatarRect.isEmpty()) {
+                    mapRegionToSample(bannerRect, rect, sampleHeight, channelSampleRegions, 0);
+                    mapRegionToSample(avatarRect, rect, sampleHeight, channelSampleRegions, 4);
+                    sampleRegions = channelSampleRegions;
+                } else {
+                    sampleRegions = null;
+                }
+                if (expectedCanvas == null || sampleBitmap == null || sampleBitmap.getHeight() != sampleHeight) {
+                    sampleBitmap = Bitmap.createBitmap(sampleWidth, sampleHeight, Bitmap.Config.ARGB_8888);
+                    expectedBitmap = Bitmap.createBitmap(sampleWidth, sampleHeight, Bitmap.Config.ARGB_8888);
+                    expectedCanvas = new Canvas(expectedBitmap);
+                }
+                final Bitmap bitmap = sampleBitmap;
+                final Bitmap expected = expectedBitmap;
                 // What the glow looks like there now, so that it is not taken for an image.
-                Bitmap expected = Bitmap.createBitmap(sampleWidth, sampleHeight, Bitmap.Config.ARGB_8888);
-                Canvas canvas = new Canvas(expected);
-                canvas.drawColor(ThemeUtils.getAppBackgroundColor());
+                Canvas canvas = expectedCanvas;
+                canvas.save();
+                canvas.drawColor(ThemeUtils.getAppBackgroundColor(), PorterDuff.Mode.SRC);
                 canvas.scale(sampleWidth / (float) rect.width(), sampleHeight / (float) rect.height());
                 drawGlow(canvas, new Rect(0, 0, rect.width(), rect.height()), rect.left, rect.top, false);
+                canvas.restore();
 
-                PixelCopy.request(window, new Rect(rect), bitmap, result -> {
+                final int sampledIgnoredForeground = ignoredForeground;
+                final Rect copiedRect = new Rect(rect);
+                sampling = true;
+                // Before Android 14 the request blocks until the copy is finished.
+                Utils.runOnBackgroundThread(() -> {
                     try {
-                        if (result != PixelCopy.SUCCESS || page != sampledPage || !isCurrent()) return;
-                        analyze(bitmap, expected);
+                        PixelCopy.request(window, copiedRect, bitmap, result -> {
+                            sampling = false;
+                            try {
+                                if (!isLit()) {
+                                    releaseSampleBitmaps();
+                                    return;
+                                }
+                                if (result != PixelCopy.SUCCESS || page != sampledPage || !isCurrent()) return;
+                                analyze(bitmap, expected, sampledIgnoredForeground, sampleRegions);
+                            } catch (Exception ex) {
+                                Logger.printException(() -> "analyze failure", ex);
+                            }
+                        }, handler);
                     } catch (Exception ex) {
-                        Logger.printException(() -> "analyze failure", ex);
-                    } finally {
-                        bitmap.recycle();
-                        expected.recycle();
+                        // Such as when the window went away.
+                        handler.post(() -> sampling = false);
+                        Logger.printException(() -> "sample copy failure", ex);
                     }
-                }, handler);
+                });
             } catch (Exception ex) {
+                sampling = false;
                 Logger.printException(() -> "sample failure", ex);
             }
         }
 
-        private void analyze(Bitmap bitmap, Bitmap expected) {
+        private void analyze(Bitmap bitmap, Bitmap expected, int ignoredForeground, @Nullable int[] sampleRegions) {
             final int width = bitmap.getWidth();
             final int height = bitmap.getHeight();
-            int[] pixels = new int[width * height];
-            int[] glowPixels = new int[width * height];
-            bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
-            expected.getPixels(glowPixels, 0, width, 0, 0, width, height);
-
-            float[] weights = new float[HUE_BINS];
-            float[] reds = new float[HUE_BINS];
-            float[] greens = new float[HUE_BINS];
-            float[] blues = new float[HUE_BINS];
-            float[] hsv = new float[3];
-            float total = 0;
-            for (int y = 0; y < height; y++) {
-                // The images higher up count more, as the glow is there.
-                float rowWeight = 1.5f - y / (float) height;
-                for (int x = 0; x < width; x++) {
-                    int i = y * width + x;
-                    int pixel = pixels[i];
-                    if (distance(pixel, glowPixels[i]) < GLOW_DISTANCE) continue;
-                    Color.colorToHSV(pixel, hsv);
-                    // Dark pixels are mostly the glow itself, which would keep its old color.
-                    if (hsv[1] < 0.18f || hsv[2] < 0.28f) continue;
-                    // Vivid colors stand out more than large dull areas.
-                    float weight = hsv[1] * hsv[1] * hsv[2] * rowWeight;
-                    int bin = Math.min(HUE_BINS - 1, (int) (hsv[0] / 360f * HUE_BINS));
-                    weights[bin] += weight;
-                    reds[bin] += Color.red(pixel) * weight;
-                    greens[bin] += Color.green(pixel) * weight;
-                    blues[bin] += Color.blue(pixel) * weight;
-                    total += weight;
-                }
+            final int count = width * height;
+            if (samplePixels.length != count) {
+                samplePixels = new int[count];
+                glowPixels = new int[count];
             }
-
-            // Too little color, as with gray images or images still loading.
-            // A channel without a banner has only its small avatar among the dark page.
-            if (total < pixels.length * (page == Page.CHANNEL ? 0.003f : 0.01f)) {
+            bitmap.getPixels(samplePixels, 0, width, 0, 0, width, height);
+            expected.getPixels(glowPixels, 0, width, 0, 0, width, height);
+            if (!AmbientColorMath.pageColors(samplePixels, glowPixels, width, height,
+                    page == Page.CHANNEL, Utils.isDarkModeEnabled(), ignoredForeground, sampleRegions,
+                    sampledPageColors)) {
                 return;
             }
-
-            float[] scores = new float[HUE_BINS];
-            int top = 0;
-            for (int bin = 0; bin < HUE_BINS; bin++) {
-                scores[bin] = weights[bin]
-                        + 0.6f * (weights[(bin + 1) % HUE_BINS] + weights[(bin + HUE_BINS - 1) % HUE_BINS]);
-                if (scores[bin] > scores[top]) top = bin;
-            }
-            int accent = -1;
-            for (int bin = 0; bin < HUE_BINS; bin++) {
-                int apart = Math.abs(bin - top);
-                apart = Math.min(apart, HUE_BINS - apart);
-                if (apart >= HUE_BINS / 6 && scores[bin] >= scores[top] * 0.5f
-                        && (accent < 0 || scores[bin] > scores[accent])) {
-                    accent = bin;
-                }
-            }
-
-            boolean dark = Utils.isDarkModeEnabled();
-            int primary = glowColor(averageColor(top, weights, reds, greens, blues), dark);
-            int accentColor = accent >= 0
-                    ? glowColor(averageColor(accent, weights, reds, greens, blues), dark)
-                    : primary;
             sampledColors = true;
-            setColors(primary, accentColor);
+            setColors(sampledPageColors[0], sampledPageColors[1]);
         }
 
         /** The page had no colors of its own, and does not keep those of the page before. */
@@ -1524,22 +2574,9 @@ public final class PageAmbientColors {
             toPrimary &= 0x00FFFFFF;
             toAccent &= 0x00FFFFFF;
             fadeStart = SystemClock.uptimeMillis();
+            fading = true;
             invalidateSelf();
             invalidateToolbar();
-        }
-
-        private static int averageColor(int bin, float[] weights, float[] reds, float[] greens, float[] blues) {
-            float weight = 0, red = 0, green = 0, blue = 0;
-            for (int offset = -1; offset <= 1; offset++) {
-                int index = (bin + offset + HUE_BINS) % HUE_BINS;
-                float factor = offset == 0 ? 1f : 0.5f;
-                weight += weights[index] * factor;
-                red += reds[index] * factor;
-                green += greens[index] * factor;
-                blue += blues[index] * factor;
-            }
-            if (weight <= 0) return Color.GRAY;
-            return Color.rgb(Math.round(red / weight), Math.round(green / weight), Math.round(blue / weight));
         }
 
         private void setColors(int primary, int accent) {
@@ -1560,15 +2597,30 @@ public final class PageAmbientColors {
             toAccent = accent;
             hasColors = true;
             fadeStart = SystemClock.uptimeMillis();
+            fading = true;
             if (isCurrent()) {
-                hasSeedColors = true;
-                seedPrimary = primary;
-                seedAccent = accent;
+                rememberColors();
                 View root = rootRef.get();
-                if (root != null) updateLithoDrawables(root);
+                if (root != null) {
+                    updateLithoDrawables(root);
+                    updateRenderNextViews(root);
+                }
             }
             invalidateSelf();
             invalidateToolbar();
+        }
+
+        /** The colors of the page shown, which a new page starts with. */
+        private void rememberColors() {
+            hasSeedColors = true;
+            seedPrimary = toPrimary;
+            seedAccent = toAccent;
+            seedChannelId = page == Page.CHANNEL && (sampledColors || keepsChannelColors) ? channelId : null;
+            if (page == Page.FEED) {
+                hasFeedColors = true;
+                feedPrimary = toPrimary;
+                feedAccent = toAccent;
+            }
         }
 
         @Override
@@ -1634,12 +2686,91 @@ public final class PageAmbientColors {
     private static void fadeThumbnailBlur(ImageView view, View root) {
         if (thumbnailBlurs.containsKey(view) || view.getForeground() != null) return;
         final int kind = thumbnailBlurKind(view, root);
-        if (kind == BLUR_NONE) return;
+        if (kind == BLUR_NONE || kind == BLUR_UNKNOWN) return;
         ThumbnailBlurFade fade = new ThumbnailBlurFade(view, kind);
         thumbnailBlurs.put(view, fade);
         view.setForeground(fade);
         // The fade takes away from what the view draws, and not from the page under it.
         view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+    }
+
+    /**
+     * @return The page that the view is in while it glows, or null if it does not glow:
+     *         the watch page while it is see-through, or a lit page. Also the page left, as the home feed
+     *         while a channel opened from it slides in, which keeps its glow until it is no longer shown.
+     */
+    @Nullable
+    private static View glowingRootOf(View view) {
+        View root = seeThroughPageRef.get();
+        if (root != null && isInside(view, root)) return root;
+        for (PageLight light : lights.values()) {
+            root = light.rootRef.get();
+            if (root != null && light.isLit() && light.hasColors
+                    && (light.isCurrent() || light.isHandingOver())
+                    && isDrawn(root) && isInside(view, root)) {
+                return root;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @return If what is drawn at these bounds of the view is the background of the header of a playlist
+     *         in the glowing page, see {@link #BLUR_HEADER_BACKGROUND}.
+     */
+    private static boolean isHeaderBackground(View view, int left, int top, int right, int bottom, View root) {
+        PageLight light = lights.get(root);
+        return light != null && light.page == Page.FEED_COLORED && coversHeader(view, left, top, right, bottom, root);
+    }
+
+    /**
+     * @return If what is drawn at these bounds of the view is a background of the header of a playlist
+     *         it is in: as wide as the header from its top, below its top bar, unlike its thumbnail and its texts.
+     *         The blurred image of the thumbnail can end above the bottom of the header, which only its shade reaches.
+     */
+    private static boolean coversHeader(View view, int left, int top, int right, int bottom, @Nullable View root) {
+        for (View current = view; current != null && current != root; current = parentOf(current)) {
+            if (hasId(current, COLLAPSING_HEADER_CONTAINER_ID)) {
+                return current.getWidth() > 0 && current.getHeight() > 0 && left <= 0 && top <= 0
+                        && right >= current.getWidth() && bottom > top;
+            }
+            left += current.getLeft();
+            top += current.getTop();
+            right += current.getLeft();
+            bottom += current.getTop();
+        }
+        return false;
+    }
+
+    /**
+     * RenderNext draws the images of the header as paint units, and not with image views.
+     * They are checked again when they are drawn, see {@link #isRenderNextImageHidden(Object, Canvas)}.
+     */
+    private static void findRenderNextHeaderImages(View view, View root, int depth) {
+        if (depth > MAX_PAGE_DEPTH || view.getVisibility() != View.VISIBLE) return;
+        for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(view)) {
+            Rect bounds = image.bounds();
+            if (ElementHostsPatch.hasBounds(image.unit())
+                    && isHeaderBackground(view, bounds.left, bounds.top, bounds.right, bounds.bottom, root)) {
+                renderNextHeaderImages.put(image.unit(), new WeakReference<>(view));
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                findRenderNextHeaderImages(group.getChildAt(i), root, depth + 1);
+            }
+        }
+    }
+
+    private static void fadeThumbnailBlurs(View view, View root, int depth) {
+        if (depth > MAX_PAGE_DEPTH || view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof ImageView image) {
+            fadeThumbnailBlur(image, root);
+        } else if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                fadeThumbnailBlurs(group.getChildAt(i), root, depth + 1);
+            }
+        }
     }
 
     /** Litho uses its image views again for other images. */
@@ -1648,6 +2779,8 @@ public final class PageAmbientColors {
             if (view == null || !isInside(view, root)) continue;
             ThumbnailBlurFade fade = thumbnailBlurs.get(view);
             final int kind = thumbnailBlurKind(view, root);
+            // The image keeps its fade while its thumbnail is above the top of the list.
+            if (kind == BLUR_UNKNOWN) continue;
             if (kind != BLUR_NONE) {
                 if (fade != null && fade.kind != kind) {
                     fade.kind = kind;
@@ -1661,6 +2794,31 @@ public final class PageAmbientColors {
         }
     }
 
+    /**
+     * The cards of the watch page are see-through with the Enhanced Ambient mode, as in a lit page,
+     * and their blurred images of the thumbnail fade out the same way.
+     * Run again when the page has changed or scrolled.
+     *
+     * @param page The watch page while it is see-through, or null once it is not.
+     */
+    static void fadeSeeThroughPageThumbnailBlurs(@Nullable View page) {
+        View oldPage = seeThroughPageRef.get();
+        if (oldPage != page) {
+            seeThroughPageRef = new WeakReference<>(page);
+            if (oldPage != null) {
+                for (ImageView view : new ArrayList<>(thumbnailBlurs.keySet())) {
+                    if (view == null || !isInside(view, oldPage)) continue;
+                    ThumbnailBlurFade fade = thumbnailBlurs.remove(view);
+                    if (view.getForeground() == fade) view.setForeground(null);
+                    view.setLayerType(View.LAYER_TYPE_NONE, null);
+                }
+            }
+        }
+        if (page == null) return;
+        checkThumbnailBlurs(page);
+        fadeThumbnailBlurs(page, page, 0);
+    }
+
     private static void invalidateThumbnailBlurs() {
         for (ImageView view : thumbnailBlurs.keySet()) {
             if (view != null) view.invalidate();
@@ -1668,28 +2826,39 @@ public final class PageAmbientColors {
     }
 
     /**
-     * An image as wide as the page and much less high, below a thumbnail of the same row.
+     * An image as wide as the page and much less high, below a thumbnail of the same row,
+     * or the background of the header of a playlist.
+     * Litho mounts only what the list shows, so the thumbnail of a row that starts above the top
+     * of the list is not there.
      */
     private static int thumbnailBlurKind(ImageView view, View root) {
         final int width = view.getWidth();
         final int height = view.getHeight();
+        if (isHeaderBackground(view, 0, 0, width, height, root)) return BLUR_HEADER_BACKGROUND;
         // Also before its image is loaded, which does not lay out the page again.
-        if (width < root.getWidth() * THUMBNAIL_WIDTH_FRACTION
-                || height <= 0 || height > width * MAX_BLUR_HEIGHT_FRACTION) {
+        if (width <= 0 || height <= 0 || height > width * MAX_BLUR_HEIGHT_FRACTION) {
             return BLUR_NONE;
         }
         View row = view;
+        View list;
         while (true) {
-            View parent = parentOf(row);
-            if (parent == null || parent == root) return BLUR_NONE;
-            if (parent instanceof RecyclerView) break;
-            row = parent;
+            list = parentOf(row);
+            if (list == null || list == root) return BLUR_NONE;
+            if (list instanceof RecyclerView) break;
+            row = list;
+        }
+        if (list.getWidth() < root.getWidth() / 2 || width < list.getWidth() * THUMBNAIL_WIDTH_FRACTION) {
+            return BLUR_NONE;
         }
         int[] location = new int[2];
         view.getLocationInWindow(location);
         final int top = location[1];
         View thumbnail = findThumbnailAbove(row, view, top, width);
-        if (thumbnail == null) return BLUR_NONE;
+        if (thumbnail == null) {
+            ViewGroup group = (ViewGroup) list;
+            if (row.getTop() >= (group.getClipToPadding() ? group.getPaddingTop() : 0)) return BLUR_NONE;
+            return BLUR_UNKNOWN;
+        }
         thumbnail.getLocationInWindow(location);
         return top - (location[1] + thumbnail.getHeight()) <= THUMBNAIL_BLUR_GAP
                 ? BLUR_BELOW_THUMBNAIL
@@ -1717,9 +2886,9 @@ public final class PageAmbientColors {
     /**
      * Drawn over the image in its own layer, while the page of the image glows: keeps the top
      * of an image below the thumbnail and takes it away towards the bottom, and takes away all
-     * of an image behind the metadata.
+     * of an image behind the metadata and of the background of the header of a playlist.
      */
-    private static final class ThumbnailBlurFade extends Drawable {
+    private static final class ThumbnailBlurFade extends TranslucentDrawable {
         private final WeakReference<View> viewRef;
         private final Paint paint = new Paint();
         private int kind;
@@ -1735,13 +2904,16 @@ public final class PageAmbientColors {
         public void draw(@NonNull Canvas canvas) {
             View view = viewRef.get();
             if (view == null || view.getLayerType() == View.LAYER_TYPE_NONE) return;
+            View root = glowingRootOf(view);
+            if (root == null) return;
             // Until the view is checked again, after Litho used it for another image.
-            if (view.getHeight() > view.getWidth() * MAX_BLUR_HEIGHT_FRACTION) return;
-            PageLight light = shownLight();
-            View root = light == null ? null : light.rootRef.get();
-            if (root == null || !isInside(view, root)) return;
+            if (kind == BLUR_HEADER_BACKGROUND
+                    ? !isHeaderBackground(view, 0, 0, view.getWidth(), view.getHeight(), root)
+                    : view.getHeight() > view.getWidth() * MAX_BLUR_HEIGHT_FRACTION) {
+                return;
+            }
             Rect bounds = getBounds();
-            if (kind == BLUR_BEHIND_METADATA) {
+            if (kind == BLUR_BEHIND_METADATA || kind == BLUR_HEADER_BACKGROUND) {
                 canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
                 return;
             }
@@ -1752,20 +2924,6 @@ public final class PageAmbientColors {
                         new float[]{0f, BLUR_FADE_START, 1f}, Shader.TileMode.CLAMP));
             }
             canvas.drawRect(bounds, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-        }
-
-        @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-        }
-
-        @Deprecated
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
         }
     }
 
@@ -1834,9 +2992,13 @@ public final class PageAmbientColors {
             root.getLocationInWindow(pageLocation);
             final int left = pageLocation[0] - overlayLocation[0];
             final int top = pageLocation[1] - overlayLocation[1];
+            // While one lit page slides over the other, as a channel left with back, the page is
+            // not where its layout puts it, and each page fills its part with the page color.
+            // The glow is drawn under them, and not cut out where the page will be.
+            final boolean clipPage = root.getAnimation() == null || handoverFragmentRef.get() == null;
             if (opaque) {
                 canvas.save();
-                canvas.clipOutRect(left, top, left + root.getWidth(), top + root.getHeight());
+                if (clipPage) canvas.clipOutRect(left, top, left + root.getWidth(), top + root.getHeight());
                 drawOverlay(canvas, view, original, bounds, true, false);
                 canvas.restore();
                 return;
@@ -1850,7 +3012,7 @@ public final class PageAmbientColors {
                     : canvas.saveLayer(bounds.left, bounds.top, bounds.right, bounds.bottom, null);
             original.draw(canvas);
             canvas.save();
-            canvas.clipOutRect(left, top, left + root.getWidth(), top + root.getHeight());
+            if (clipPage) canvas.clipOutRect(left, top, left + root.getWidth(), top + root.getHeight());
             light.drawGlow(canvas, bounds, overlayLocation[0], overlayLocation[1], false, alpha != 255);
             canvas.restore();
             if (layer >= 0) canvas.restoreToCount(layer);
@@ -1885,56 +3047,23 @@ public final class PageAmbientColors {
     }
 
     /**
-     * A color background with the glow over it. It is still a ColorDrawable, and its color and
-     * alpha are those of the background it draws.
+     * A ColorDrawable drawn in place of a color background of a view, with the light over it.
+     * Its color, alpha, tint and color filter are those of the background it wraps, so YouTube
+     * still changes the background through it.
      */
-    private static final class ColorLight extends ColorDrawable implements Overlay, Drawable.Callback {
-        private final WeakReference<View> viewRef;
+    abstract static class WrappedColorLight extends ColorDrawable implements Drawable.Callback {
+        final WeakReference<View> viewRef;
+        /**
+         * Null only while the constructor of ColorDrawable runs.
+         */
         @Nullable
-        private final ColorDrawable original;
-        final boolean opaque;
-        boolean outsidePage;
-        /** Draws nothing while a page glows. */
-        boolean hiddenWhenLit;
+        final ColorDrawable original;
 
-        ColorLight(View view, ColorDrawable background, boolean opaque) {
+        WrappedColorLight(View view, ColorDrawable background) {
             super(background.getColor());
             viewRef = new WeakReference<>(view);
             original = background;
-            this.opaque = opaque;
             background.setCallback(this);
-        }
-
-        @Nullable
-        @Override
-        public Drawable original() {
-            return original;
-        }
-
-        @Override
-        public boolean isOpaque() {
-            return opaque;
-        }
-
-        private boolean drewUnlit;
-
-        @Override
-        public boolean drewUnlit() {
-            return drewUnlit;
-        }
-
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            keepCallback(original, this);
-            drewUnlit = shownLight() == null;
-            if (hiddenWhenLit) {
-                if (shownLight() == null && original != null) {
-                    original.setBounds(getBounds());
-                    original.draw(canvas);
-                }
-                return;
-            }
-            drawOverlay(canvas, viewRef.get(), original, getBounds(), opaque, outsidePage);
         }
 
         @Override
@@ -2013,6 +3142,76 @@ public final class PageAmbientColors {
         @Override
         public void unscheduleDrawable(@NonNull Drawable who, @NonNull Runnable what) {
             unscheduleSelf(what);
+        }
+    }
+
+    /**
+     * A color background with the glow over it. It is still a ColorDrawable, and its color and
+     * alpha are those of the background it draws.
+     */
+    private static final class ColorLight extends WrappedColorLight implements Overlay {
+        final boolean opaque;
+        boolean outsidePage;
+        /**
+         * Draws nothing while a page with a transparent top bar glows. On a page that keeps the
+         * top bar of the theme, it is filled as the top bar when the page scrolls, and is drawn
+         * with the glow as the top bar. The app also fills it while a channel slides in, so the
+         * page under it does not show in the status bar, and the fill is drawn as the page.
+         * It is drawn as the page while any lit page slides in.
+         */
+        boolean hiddenWhenLit;
+
+        ColorLight(View view, ColorDrawable background, boolean opaque) {
+            super(view, background);
+            this.opaque = opaque;
+        }
+
+        @Nullable
+        @Override
+        public Drawable original() {
+            return original;
+        }
+
+        @Override
+        public boolean isOpaque() {
+            return opaque;
+        }
+
+        private boolean drewUnlit;
+
+        @Override
+        public boolean drewUnlit() {
+            return drewUnlit;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            keepCallback(original, this);
+            drewUnlit = shownLight() == null;
+            if (hiddenWhenLit) {
+                PageLight light = shownLight();
+                if (light == null) {
+                    if (original != null) {
+                        original.setBounds(getBounds());
+                        original.draw(canvas);
+                    }
+                    return;
+                }
+                // The app clears the fill while a page slides in, as a playlist opened from the You tab,
+                // so the page it leaves would show in the status bar.
+                View root = light.rootRef.get();
+                if (root != null && root.getAnimation() != null && handoverFragmentRef.get() != null) {
+                    drawOverlay(canvas, viewRef.get(), original, getBounds(), true, outsidePage);
+                    return;
+                }
+                if (light.page != Page.FEED_COLORED) {
+                    if (original != null && Color.alpha(original.getColor()) * original.getAlpha() / 255 == 255) {
+                        drawOverlay(canvas, viewRef.get(), original, getBounds(), true, outsidePage);
+                    }
+                    return;
+                }
+            }
+            drawOverlay(canvas, viewRef.get(), original, getBounds(), opaque, outsidePage);
         }
     }
 

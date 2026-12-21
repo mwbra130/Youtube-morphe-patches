@@ -10,7 +10,6 @@ package app.morphe.patches.reddit.nsfw
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
-import app.morphe.patcher.InstructionLocation.MatchBeforeWithin
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
@@ -134,13 +133,7 @@ internal object PostDetailPostStateToStringFingerprint : Fingerprint(
 internal object PostDetailStateProducerFingerprint : Fingerprint(
     filters = listOf(
         string("PostDetailStateProducer::updatePostViewState"),
-        methodCall(returnType = "Lcom/reddit/presentation/listing/model/LinkPresentationModel;"),
-        // Field of the link presentation model mapper.
-        fieldAccess(
-            opcode = Opcode.IGET_OBJECT,
-            definingClass = "this",
-            location = MatchBeforeWithin(6)
-        )
+        methodCall(returnType = "Lcom/reddit/presentation/listing/model/LinkPresentationModel;")
     )
 )
 
@@ -464,17 +457,34 @@ internal fun boxedStringResourceFingerprint(name: String) = Fingerprint(
     )
 )
 
+private val nsfwDialogFilters = listOf(
+    resourceLiteral(ResourceType.STRING, "nsfw_dialog_title"),
+    methodCall(
+        name = "setPositiveButton",
+        parameters = listOf("I", "Landroid/content/DialogInterface\$OnClickListener;")
+    )
+)
+
 /**
  * NSFW dialog, where the positive button turns on NSFW content.
+ * Reddit 2026.46.0 and newer. The dialog of [NsfwWarningTargetDialogFingerprint]
+ * also uses the title since 2026.50.0, so this matches the parameters.
  */
 internal object NsfwDialogFingerprint : Fingerprint(
-    filters = listOf(
-        resourceLiteral(ResourceType.STRING, "nsfw_dialog_title"),
-        methodCall(
-            name = "setPositiveButton",
-            parameters = listOf("I", "Landroid/content/DialogInterface\$OnClickListener;")
-        )
-    )
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Landroid/content/DialogInterface\$OnClickListener;",
+        "Landroid/content/DialogInterface\$OnClickListener;"
+    ),
+    filters = nsfwDialogFilters
+)
+
+/**
+ * NSFW dialogs, where the positive button turns on NSFW content. Matches 2 methods.
+ * Before 2026.46.0.
+ */
+internal object NsfwDialogLegacyFingerprint : Fingerprint(
+    filters = nsfwDialogFilters
 )
 
 /**
@@ -498,6 +508,7 @@ internal object NsfwWarningTargetDialogFingerprint : Fingerprint(
 
 /**
  * Shows the NSFW bottom sheet or the NSFW dialog, based on a feature flag.
+ * Before 2026.50.0, which removed this bottom sheet.
  */
 internal object ShowNsfwAlertFingerprint : Fingerprint(
     returnType = "V",

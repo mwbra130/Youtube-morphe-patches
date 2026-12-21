@@ -7,7 +7,6 @@
 
 package app.morphe.extension.music.patches.lyrics.requests;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.json.JSONArray;
@@ -27,6 +26,7 @@ import app.morphe.extension.music.patches.lyrics.model.LyricsLine;
 import app.morphe.extension.music.patches.lyrics.model.TrackInfo;
 import app.morphe.extension.music.patches.lyrics.model.TrackVersion;
 import app.morphe.extension.music.patches.lyrics.parsers.LRCParser;
+import app.morphe.extension.music.patches.lyrics.utils.HtmlEntities;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -349,7 +349,6 @@ public final class DeezerProvider extends ScoredSongProvider {
     }
 
     @Override
-    @NonNull
     protected List<ScoredSong> fetchScoredSongs(TrackInfo track) throws Exception {
         String arl = getArl();
         if (arl == null) {
@@ -468,7 +467,7 @@ public final class DeezerProvider extends ScoredSongProvider {
             if (item == null) continue;
 
             final long startMs = item.optLong("milliseconds", 0);
-            String text = item.optString("line", "");
+            String text = HtmlEntities.decode(item.optString("line", ""));
             if (text.isEmpty()) continue;
 
             lines.add(new LyricsLine(startMs, text));

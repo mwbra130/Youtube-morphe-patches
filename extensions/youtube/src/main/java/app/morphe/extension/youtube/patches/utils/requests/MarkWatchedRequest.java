@@ -96,8 +96,7 @@ public final class MarkWatchedRequest {
             byte[] requestBody = PlaylistRoutes.videoBody(videoId);
             HttpURLConnection connection = PlaylistRoutes.getConnection(
                     PlaylistRoutes.GET_PLAYBACK_TRACKING, authHeaders);
-            connection.setFixedLengthStreamingMode(requestBody.length);
-            connection.getOutputStream().write(requestBody);
+            Requester.writeBody(connection, requestBody);
 
             final int responseCode = connection.getResponseCode();
             if (responseCode != Requester.HTTP_STATUS_CODE_SUCCESS) {
@@ -185,7 +184,8 @@ public final class MarkWatchedRequest {
                     length = parsed;
                 }
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException ex) {
+            Logger.printDebug(() -> "sendReport failure", ex);
         }
         String position = String.valueOf(resolveReportPositionSeconds(length, positionMillis));
 

@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">כתום כהה</string>
   <string name="morphe_theme_color_dark_entry_15">אדום כהה</string>
   <string name="morphe_theme_color_dark_custom_title">רקע כהה מותאם אישית</string>
-  <string name="morphe_theme_color_dark_custom_summary">הגדר את צבע הרקע של הנושא הכהה</string>
   <string name="morphe_theme_color_entry_1">ברירת מחדל של האפליקציה</string>
   <string name="morphe_theme_color_entry_4">Material You (ניטרלי)</string>
   <string name="morphe_theme_color_entry_5">Material You (ראשוני)</string>
@@ -61,6 +60,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">ברירת מחדל</string>
   <string name="morphe_download_mode_entry_in_app">הורדה בתוך האפליקציה</string>
   <string name="morphe_download_mode_entry_external">מוריד חיצוני</string>
+  <string name="morphe_download_mode_entry_export">ייצוא למסמכים</string>
+  <string name="morphe_export_video_download_quality">איכות</string>
+  <string name="morphe_export_video_download_format">פורמט</string>
+  <string name="morphe_export_video_download_audio_language">שפת אודיו</string>
+  <string name="morphe_export_video_download_audio_only">אודיו בלבד</string>
+  <string name="morphe_export_video_download_button">הורדה</string>
   <string name="morphe_external_downloader_name_title">שם חבילת מנהל ההורדות</string>
   <string name="morphe_external_downloader_name_summary">שם החבילה של אפליקציית המוריד החיצונית שלך</string>
   <string name="morphe_external_downloader_other_item_hint">הזן שם חבילה</string>
@@ -180,7 +185,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\"Android VR\" דורש כניסה נפרדת. הקש כאן כדי להמשיך</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">כרגע מחובר ל-\"Android VR\"</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">כדי להשתמש בתכונה זו, שנה את \"לקוח ברירת מחדל\" ל-\"Android VR\"</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">כדי להשתמש בתכונה זו, שנה את \'לקוח ברירת מחדל\' ל-Android VR</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"נשלט על ידי MicroG-RE
+
+כדי להשתמש בתהליך ההתחברות הישן, בטל את 'התחבר לאפליקציות Google'"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">התחברות ל- \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"התחברות ל- 'Android VR' יכולה לתקן בעיות השמעה עבור חלק מהמשתמשים
 
@@ -273,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effect_entry_none">כבוי</string>
   <string name="morphe_video_effects_custom_title">עריכת אפקטי וידאו</string>
   <string name="morphe_video_effects_custom_summary">שינוי, שינוי שם, מחיקה או הוספה של אפקטי וידאו. אפקטים הם קוד shader, לכן צ\'אטבוט AI יכול לכתוב כאלו חדשים</string>
-  <string name="morphe_video_effects_custom_empty">אין אפקטי וידאו. הקש על הוסף אפקט כדי ליצור אחד.</string>
+  <string name="morphe_video_effects_custom_empty">אין אפקטים של וידאו. הקש על הוסף אפקט כדי ליצור אחד</string>
   <string name="morphe_video_effects_custom_add">הוסף אפקט</string>
   <string name="morphe_video_effects_custom_restore">שחזור ברירת מחדל</string>
   <string name="morphe_video_effects_custom_add_title">אפקט חדש</string>
@@ -284,13 +293,13 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effects_custom_error_message">"סרטונים מוצגים ללא האפקט עד שהקוד יתוקן. העבר את השגיאה הזו ל-AI שכתב את הקוד:
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"הקוד מסתיים בתוך פונקציה או הערה, לכן הוא כנראה נקטע בזמן ההעתקה או ההדבקה. טקסט שהודבק עלול להיקטע ב-%d תווים.
+  <string name="morphe_video_effects_custom_cut_off_message">"הקוד מסתיים בתוך פונקציה או הערה, לכן הוא כנראה נקטע בזמן ההעתקה או ההדבקה. טקסט שהודבק עלול להיקטע ב-%s תווים.
 
-בקש מה-AI קוד קצר יותר, או הדבק את הקוד בחלקים."</string>
+בקשו מה-AI קוד קצר יותר, או הדביקו את הקוד בחלקים."</string>
   <string name="morphe_video_effects_custom_copy_error">שגיאת העתקה</string>
   <string name="morphe_video_effects_custom_save_anyway">שמור בכל מקרה</string>
   <string name="morphe_video_effects_custom_delete_title">למחוק אפקט?</string>
-  <string name="morphe_video_effects_custom_delete_message">%s יימחק.</string>
+  <string name="morphe_video_effects_custom_delete_message">%s יימחק</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">פרוקסי רשת</string>
   <string name="morphe_proxy_screen_summary">מנתב בקשות רשת נתמכות דרך פרוקסי</string>
@@ -464,8 +473,6 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_navigation_screen_title">ניווט</string>
   <string name="morphe_privacy_screen_title">פרטיות &amp; קישורים</string>
   <string name="morphe_morphe_settings_screen_title">הגדרות &amp; גיבוי</string>
-  <string name="morphe_settings_search_bar_title">הצג סרגל חיפוש בהגדרות</string>
-  <string name="morphe_settings_search_bar_summary">מסך ההגדרות מציג סרגל חיפוש עם כפתורי שפה ואודות, במקום את שם ההגדרות וכפתור חיפוש</string>
   <string name="morphe_video_quality_category_title">איכות</string>
   <string name="morphe_video_audio_category_title">שמע</string>
   <string name="morphe_video_picture_category_title">תמונה</string>
@@ -493,6 +500,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_flyout_menu_screen_title">תפריט נשלף</string>
   <string name="morphe_miniplayer_screen_title">מיני-נגן</string>
   <string name="morphe_appearance_title">מראה</string>
+  <string name="morphe_buttons_category_title">כפתורים</string>
+  <string name="morphe_glass_category_title">זכוכית</string>
   <string name="morphe_cancel">בטל</string>
   <string name="morphe_comments_screen_summary">בחר אילו רכיבים יופיעו בסעיף התגובות</string>
   <string name="morphe_copy_code">העתק קוד</string>
@@ -528,6 +537,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_navigation_bar_glass_size_height">גובה</string>
   <string name="morphe_navigation_bar_glass_size_width">רוחב מקסימלי</string>
   <string name="morphe_navigation_bar_glass_title">הפעל סרגל ניווט מזכוכית</string>
+  <string name="morphe_navigation_buttons_order_title">סדר לחצני הניווט</string>
+  <string name="morphe_navigation_buttons_order_summary">גרור את הכפתורים כדי לשנות את הסדר שלהם בסרגל הניווט</string>
   <string name="morphe_positive_number_invalid">ערך חייב להיות מספר חיובי</string>
   <string name="morphe_private_user_id_invalid">מזהה משתמש פרטי חייב להיות באורך של לפחות 30 תווים</string>
   <string name="morphe_private_user_id_title">מזהה המשתמש הפרטי שלך</string>
@@ -548,4 +559,27 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_videos">סרטונים</string>
   <string name="morphe_vote_downvote">הצבע נגד</string>
   <string name="morphe_vote_upvote">הצבע בעד</string>
+  <!-- interaction.discordrpc.discordRpcPatch -->
+  <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+  <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_enabled_title">הפעל את Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_account_title">חשבון Discord</string>
+  <string name="morphe_discord_rpc_account_login_failed">לא ניתן היה להתחבר ל-Discord: %s</string>
+  <string name="morphe_discord_rpc_account_no_browser">לא ניתן היה להתחבר ל-Discord, לא מותקן דפדפן אינטרנט</string>
+  <string name="morphe_discord_rpc_account_summary_discord_app">אין בכך צורך, אפליקציית Discord במכשיר זה מציגה את הפעילות שלך. הקש כדי להתחבר בכל זאת</string>
+  <string name="morphe_discord_rpc_account_summary_logged_in">מחובר כ-%s</string>
+  <string name="morphe_discord_rpc_account_summary_logged_out">לא מחובר. הקש כדי להתחבר</string>
+  <string name="morphe_discord_rpc_account_log_out">התנתק</string>
+  <string name="morphe_discord_rpc_account_logged_out_toast">התנתקת מהחשבון</string>
+  <string name="morphe_discord_rpc_activity_name_title">שם הפעילות</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">מותאם אישית</string>
+  <string name="morphe_discord_rpc_button_label_title">תווית לחצן</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">שם פעילות מותאם אישית</string>
+  <string name="morphe_discord_rpc_details_template_title">שורה ראשונה</string>
+  <string name="morphe_discord_rpc_display_category_title">תצוגה</string>
+  <string name="morphe_discord_rpc_hide_when_paused_title">הסתר בזמן השהיה</string>
+  <string name="morphe_discord_rpc_show_buttons_title">הצג לחצן</string>
+  <string name="morphe_discord_rpc_show_timestamps_title">הצג חותמות זמן</string>
+  <string name="morphe_discord_rpc_state_template_title">שורה שנייה</string>
+  <string name="morphe_discord_rpc_templates_category_title">טקסט</string>
 </resources>

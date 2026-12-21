@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">গাঢ় কমলা</string>
   <string name="morphe_theme_color_dark_entry_15">গাঢ় লাল</string>
   <string name="morphe_theme_color_dark_custom_title">কাস্টম গাঢ় পটভূমি</string>
-  <string name="morphe_theme_color_dark_custom_summary">ডার্ক থিমের ব্যাকগ্রাউন্ড রঙ সেট করুন</string>
   <string name="morphe_theme_color_entry_1">অ্যাপ ডিফল্ট</string>
   <string name="morphe_theme_color_entry_4">Material You (নিউট্রাল)</string>
   <string name="morphe_theme_color_entry_5">Material You (প্রাইমারি)</string>
@@ -61,6 +60,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">ডিফল্ট</string>
   <string name="morphe_download_mode_entry_in_app">অ্যাপ-ভিত্তিক ডাউনলোড</string>
   <string name="morphe_download_mode_entry_external">বাহ্যিক ডাউনলোডার</string>
+  <string name="morphe_download_mode_entry_export">ডকুমেন্টে এক্সপোর্ট করুন</string>
+  <string name="morphe_export_video_download_quality">কোয়ালিটি</string>
+  <string name="morphe_export_video_download_format">ফরম্যাট</string>
+  <string name="morphe_export_video_download_audio_language">অডিও ভাষা</string>
+  <string name="morphe_export_video_download_audio_only">শুধুমাত্র অডিও</string>
+  <string name="morphe_export_video_download_button">ডাউনলোড</string>
   <string name="morphe_external_downloader_name_title">ডাউনলোডারের প্যাকেজ নাম</string>
   <string name="morphe_external_downloader_name_summary">আপনার ইনস্টল করা বাহ্যিক ডাউনলোডার অ্যাপের প্যাকেজ নাম</string>
   <string name="morphe_external_downloader_other_item_hint">প্যাকেজের নাম লিখুন</string>
@@ -180,7 +185,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\'-এর জন্য আলাদা সাইন-ইন প্রয়োজন। এগিয়ে যেতে এখানে ট্যাপ করুন</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">বর্তমানে \'Android VR\'-এ সাইন ইন করা আছে</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">এই ফিচারটি ব্যবহার করতে, \'ডিফল্ট ক্লায়েন্ট\' পরিবর্তন করে \'Android VR\' করুন</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">এই ফিচারটি ব্যবহার করতে, \'Default client\' পরিবর্তন করে \'Android VR\' করুন</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"MicroG-RE দ্বারা নিয়ন্ত্রিত
+
+লেগাসি সাইন-ইন ফ্লো ব্যবহার করতে, 'Sign in to Google apps' নিষ্ক্রিয় করুন"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">\'Android VR\'-এ সাইন ইন করুন</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"'Android VR'-এ সাইন ইন করলে কিছু ব্যবহারকারীদের জন্য প্লেব্যাকের সমস্যা সমাধান হতে পারে
 
@@ -273,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effect_entry_none">বন্ধ</string>
   <string name="morphe_video_effects_custom_title">ভিডিও ইফেক্ট সম্পাদনা করুন</string>
   <string name="morphe_video_effects_custom_summary">ভিডিও ইফেক্ট পরিবর্তন, রিনেম, ডিলিট বা যোগ করুন। ইফেক্টগুলি হলো শেডার কোড, তাই একটি AI চ্যাটবট নতুন ones লিখতে পারে</string>
-  <string name="morphe_video_effects_custom_empty">কোন ভিডিও ইফেক্ট নেই। একটি তৈরি করতে ইফেক্ট যোগ করুন-এ ট্যাপ করুন।</string>
+  <string name="morphe_video_effects_custom_empty">কোনো ভিডিও ইফেক্ট নেই। একটি তৈরি করতে Add effect-এ ট্যাপ করুন</string>
   <string name="morphe_video_effects_custom_add">ইফেক্ট যোগ করুন</string>
   <string name="morphe_video_effects_custom_restore">ডিফল্ট পুনরুদ্ধার করুন</string>
   <string name="morphe_video_effects_custom_add_title">নতুন ইফেক্ট</string>
@@ -284,13 +293,13 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effects_custom_error_message">"কোডটি ঠিক না হওয়া পর্যন্ত ভিডিওগুলো ইফেক্ট ছাড়াই দেখানো হবে। এই ত্রুটিটি সেই AI-কে দিন যে কোডটি লিখেছে:
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"কোডটি একটি ফাংশন বা কমেন্টের ভেতরে শেষ হয়েছে, তাই এটি কপি বা পেস্ট করার সময় সম্ভবত কেটে গেছে। পেস্ট করা টেক্সট %d অক্ষরের পর কেটে যেতে পারে।
+  <string name="morphe_video_effects_custom_cut_off_message">"কোডটি একটি ফাংশন বা কমেন্টের ভেতরে শেষ হয়েছে, তাই এটি কপি বা পেস্ট করার সময় সম্ভবত কেটে গেছে। পেস্ট করা টেক্সট %s ক্যারেক্টারে কেটে যেতে পারে।
 
-AI-এর কাছে আরও ছোট কোড চান, অথবা কোডটি বিভিন্ন অংশে পেস্ট করুন।"</string>
+AI-এর কাছে ছোট কোড চান, অথবা কোডটি খণ্ড খণ্ড করে পেস্ট করুন।"</string>
   <string name="morphe_video_effects_custom_copy_error">কপি করার ত্রুটি হয়েছে</string>
   <string name="morphe_video_effects_custom_save_anyway">তবুও সেভ করুন</string>
   <string name="morphe_video_effects_custom_delete_title">ইফেক্টটি মুছে ফেলবেন?</string>
-  <string name="morphe_video_effects_custom_delete_message">%s মুছে ফেলা হবে।</string>
+  <string name="morphe_video_effects_custom_delete_message">%s মুছে ফেলা হবে</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">নেটওয়ার্ক প্রক্সি</string>
   <string name="morphe_proxy_screen_summary">প্রক্সির মাধ্যমে সমর্থিত নেটওয়ার্ক রিকোয়েস্ট পাঠান</string>
@@ -464,8 +473,6 @@ PotHelper ডাউনলোড করতে এখানে ট্যাপ ক
   <string name="morphe_navigation_screen_title">নেভিগেশন</string>
   <string name="morphe_privacy_screen_title">গোপনীয়তা &amp; লিঙ্ক</string>
   <string name="morphe_morphe_settings_screen_title">সেটিংস &amp; ব্যাকআপ</string>
-  <string name="morphe_settings_search_bar_title">সেটিংস-এ সার্চ বার দেখান</string>
-  <string name="morphe_settings_search_bar_summary">সেটিংস স্ক্রিনে সেটিংসের নাম এবং সার্চ বাটনের পরিবর্তে ভাষা এবং সম্পর্কে বাটনসহ একটি সার্চ বার প্রদর্শিত হচ্ছে</string>
   <string name="morphe_video_quality_category_title">গুণমান</string>
   <string name="morphe_video_audio_category_title">অডিও</string>
   <string name="morphe_video_picture_category_title">ছবি</string>
@@ -493,6 +500,8 @@ PotHelper ডাউনলোড করতে এখানে ট্যাপ ক
   <string name="morphe_flyout_menu_screen_title">ফ্লাইআউট মেনু</string>
   <string name="morphe_miniplayer_screen_title">মিনিপ্লেয়ার</string>
   <string name="morphe_appearance_title">রূপ</string>
+  <string name="morphe_buttons_category_title">বাটনসমূহ</string>
+  <string name="morphe_glass_category_title">গ্লাস</string>
   <string name="morphe_cancel">বাতিল করুন</string>
   <string name="morphe_comments_screen_summary">কমেন্ট সেকশনে কোন উপাদানগুলো প্রদর্শিত হবে তা নির্বাচন করুন</string>
   <string name="morphe_copy_code">কোড কপি করুন</string>
@@ -528,6 +537,8 @@ PotHelper ডাউনলোড করতে এখানে ট্যাপ ক
   <string name="morphe_navigation_bar_glass_size_height">উচ্চতা</string>
   <string name="morphe_navigation_bar_glass_size_width">সর্বোচ্চ প্রস্থ</string>
   <string name="morphe_navigation_bar_glass_title">গ্লাস নেভিগেশন বার সক্রিয় করুন</string>
+  <string name="morphe_navigation_buttons_order_title">নেভিগেশন বোতামের ক্রম</string>
+  <string name="morphe_navigation_buttons_order_summary">নেভিগেশন বারে বোতামগুলোর ক্রম পরিবর্তন করতে সেগুলোকে ড্র্যাগ করুন</string>
   <string name="morphe_positive_number_invalid">মানটি অবশ্যই একটি ধনাত্মক সংখ্যা হতে হবে</string>
   <string name="morphe_private_user_id_invalid">ব্যক্তিগত ব্যবহারকারী আইডি অবশ্যই ৩০ অক্ষর লম্বা হতে হবে</string>
   <string name="morphe_private_user_id_title">আপনার ব্যক্তিগত ব্যবহারকারী আইডি</string>
@@ -548,4 +559,27 @@ PotHelper ডাউনলোড করতে এখানে ট্যাপ ক
   <string name="morphe_videos">ভিডিওসমূহ</string>
   <string name="morphe_vote_downvote">ডাউনভোট</string>
   <string name="morphe_vote_upvote">আপভোট</string>
+  <!-- interaction.discordrpc.discordRpcPatch -->
+  <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+  <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_enabled_title">Discord Rich Presence সক্ষম করুন</string>
+  <string name="morphe_discord_rpc_account_title">Discord অ্যাকাউন্ট</string>
+  <string name="morphe_discord_rpc_account_login_failed">Discord-এ লগ ইন করা সম্ভব হয়নি: %s</string>
+  <string name="morphe_discord_rpc_account_no_browser">Discord-এ লগ ইন করা সম্ভব হয়নি, কোনো ওয়েব ব্রাউজার ইনস্টল করা নেই</string>
+  <string name="morphe_discord_rpc_account_summary_discord_app">প্রয়োজন নেই, এই ডিভাইসের Discord অ্যাপটি আপনার অ্যাক্টিভিটি দেখায়। তবুও লগ ইন করতে ট্যাপ করুন</string>
+  <string name="morphe_discord_rpc_account_summary_logged_in">%s হিসেবে লগ ইন করা হয়েছে</string>
+  <string name="morphe_discord_rpc_account_summary_logged_out">লগ ইন করা নেই। লগ ইন করতে ট্যাপ করুন</string>
+  <string name="morphe_discord_rpc_account_log_out">লগ আউট</string>
+  <string name="morphe_discord_rpc_account_logged_out_toast">লগ আউট করা হয়েছে</string>
+  <string name="morphe_discord_rpc_activity_name_title">অ্যাক্টিভিটির নাম</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">কাস্টম</string>
+  <string name="morphe_discord_rpc_button_label_title">বোতামের লেবেল</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">কাস্টম অ্যাক্টিভিটি নাম</string>
+  <string name="morphe_discord_rpc_details_template_title">প্রথম লাইন</string>
+  <string name="morphe_discord_rpc_display_category_title">প্রদর্শন</string>
+  <string name="morphe_discord_rpc_hide_when_paused_title">পজ করা থাকলে লুকিয়ে রাখুন</string>
+  <string name="morphe_discord_rpc_show_buttons_title">বোতাম দেখান</string>
+  <string name="morphe_discord_rpc_show_timestamps_title">টাইমস্ট্যাম্প দেখান</string>
+  <string name="morphe_discord_rpc_state_template_title">দ্বিতীয় লাইন</string>
+  <string name="morphe_discord_rpc_templates_category_title">টেক্সট</string>
 </resources>

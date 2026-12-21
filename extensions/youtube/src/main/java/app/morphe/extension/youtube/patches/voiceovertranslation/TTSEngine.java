@@ -257,6 +257,11 @@ final class TTSEngine {
         });
     }
 
+    boolean hasPlayer() {
+        Utils.verifyOnMainThread();
+        return currentPlayer != null;
+    }
+
     /**
      * Pauses the active MediaPlayer without releasing it so playback can resume from the
      * same MP3 position. Audio focus and engine state are intentionally left untouched
@@ -564,7 +569,11 @@ final class TTSEngine {
             persistentIn     = in;
             configSent       = false;
         } catch (Exception e) {
-            try { socket.close(); } catch (IOException ignored) {}
+            try {
+                socket.close();
+            } catch (IOException ex) {
+                Logger.printDebug(() -> "Socket close after failed connect failed", ex);
+            }
             throw e;
         }
     }
@@ -576,7 +585,11 @@ final class TTSEngine {
     private void closeSocket() {
         Utils.verifyOffMainThread();
         if (persistentSocket != null) {
-            try { persistentSocket.close(); } catch (Exception ignored) {}
+            try {
+                persistentSocket.close();
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "closeSocket failure", ex);
+            }
             persistentSocket = null;
             persistentIn     = null;
             persistentOut    = null;

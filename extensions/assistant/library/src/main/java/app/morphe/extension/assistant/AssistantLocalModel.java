@@ -8,6 +8,7 @@
 package app.morphe.extension.assistant;
 
 import static app.morphe.extension.shared.StringRef.str;
+import static app.morphe.extension.shared.settings.Setting.ImportExport;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -25,6 +26,7 @@ import com.google.ai.edge.litertlm.Backend;
 import com.google.ai.edge.litertlm.EmbeddingEngine;
 import com.google.ai.edge.litertlm.EmbeddingEngineConfig;
 import com.google.ai.edge.litertlm.EmbeddingOptions;
+import com.google.ai.edge.litertlm.EmbeddingResponse;
 import com.google.ai.edge.litertlm.Engine;
 import com.google.ai.edge.litertlm.InputData;
 import com.google.ai.edge.litertlm.LogSeverity;
@@ -172,7 +174,7 @@ final class AssistantLocalModel {
     }
 
     private static final StringSetting INSTALLED_MODEL =
-            new StringSetting("morphe_settings_assistant_local_model", "", false, false);
+            new StringSetting("morphe_settings_assistant_local_model", "", false, ImportExport.EXCLUDE);
 
     private static final String MODELS_DIRECTORY = "assistant_models";
     private static final String INDEX_FILE = "assistant_search_index.bin";
@@ -191,6 +193,10 @@ final class AssistantLocalModel {
      * New vectors are saved after this many, so indexing that is cut short does not start over.
      */
     private static final int INDEX_SAVE_INTERVAL = 100;
+    /**
+     * CPU threads of the engine that indexes settings in the background.
+     */
+    private static final int BACKGROUND_THREAD_COUNT = 1;
     private static final String PARTIAL_SUFFIX = ".part";
     /**
      * Room for the unpacked native library and for the phone to keep working.
@@ -212,7 +218,7 @@ final class AssistantLocalModel {
     /**
      * Loading the libraries, engine creation, indexing and searches run here, one at a time.
      */
-    private static final ExecutorService ENGINE_EXECUTOR =
+    static final ExecutorService ENGINE_EXECUTOR =
             Executors.newSingleThreadExecutor(runnable -> newDaemonThread(runnable, "assistant-model"));
 
     // Download state. Written on the download thread, read on the main thread.
@@ -308,7 +314,7 @@ final class AssistantLocalModel {
         return Formatter.formatShortFileSize(context, bytes);
     }
 
-    private static File getModelsDirectory(Context context) {
+    static File getModelsDirectory(Context context) {
         return new File(context.getNoBackupFilesDir(), MODELS_DIRECTORY);
     }
 
@@ -316,8 +322,18 @@ final class AssistantLocalModel {
      * @return The model file, or the native library taken out of an AAR. A library is named after
      * its AAR, so one of another version is never taken as downloaded.
      */
-    private static File getOutputFile(Context context, DownloadFile file) {
+    static File getOutputFile(Context context, DownloadFile file) {
         return new File(getModelsDirectory(context), getOutputName(file));
+    }
+
+    /** @return The downloaded LiteRT-LM model file, or null when the model is not installed. */
+    static File getModelFile(Context context) {
+        return isModelInstalled(context) ? getOutputFile(context, MODEL) : null;
+    }
+
+    /** @return The file name of the downloaded model, used to version independent indexes. */
+    static String getModelFileName() {
+        return MODEL.fileName;
     }
 
     private static String getOutputName(DownloadFile file) {
@@ -847,7 +863,7 @@ final class AssistantLocalModel {
      * The downloaded AAR is verified by SHA-256 and extracted read-only into app-private storage.
      */
     @SuppressLint("UnsafeDynamicallyLoadedCode")
-    private static void loadRuntime(File directory) {
+    static void loadRuntime(File directory) {
         if (runtimeLoaded) {
             return;
         }
@@ -888,9 +904,15 @@ final class AssistantLocalModel {
                 }
                 if (!getMissing(getKnownVectors(indexFile), current).isEmpty()) {
                     loadRuntime(directory);
-                    boolean startedEngine = engine == null;
+                    EmbeddingEngine indexEngine = engine;
+                    // An engine of its own on one thread, so indexing all settings after an
+                    // update does not take every core while the app is in use.
+                    boolean startedEngine = indexEngine == null;
+                    if (startedEngine) {
+                        indexEngine = createEngine(modelPath, cacheDir, BACKGROUND_THREAD_COUNT);
+                    }
                     try {
-                        addMissingVectors(getEngine(modelPath, cacheDir), indexFile, current,
+                        addMissingVectors(indexEngine, indexFile, current,
                                 percent -> Utils.runOnMainThread(() -> {
                                     if (backgroundIndexing) {
                                         searchPreparePercent = percent;
@@ -899,7 +921,11 @@ final class AssistantLocalModel {
                                 }));
                     } finally {
                         if (startedEngine) {
-                            closeEngineOnEngineThread();
+                            try {
+                                indexEngine.close();
+                            } catch (Exception ex) {
+                                Logger.printException(() -> "closeEngine failure", ex);
+                            }
                         }
                     }
                 }
@@ -1082,22 +1108,54 @@ final class AssistantLocalModel {
         return DOCUMENT_PREFIX + title + DOCUMENT_TEXT_SEPARATOR + text;
     }
 
-    private static float[] embed(EmbeddingEngine current, String text) {
+    static float[] embed(EmbeddingEngine current, String text) {
         return current.computeEmbedding(
                 Collections.singletonList(new InputData.Text(text)),
                 new EmbeddingOptions(true)).getEmbedding();
     }
 
-    private static EmbeddingEngine getEngine(String modelPath, String cacheDir) {
+    /**
+     * Embeds several independent texts in one native call. The embedding engine is the same one
+     * used for settings search, so this must only run on {@link #ENGINE_EXECUTOR}.
+     */
+    static float[][] embedBatch(EmbeddingEngine current, List<String> texts) {
+        if (texts.isEmpty()) {
+            return new float[0][];
+        }
+        List<List<InputData>> batch = new ArrayList<>(texts.size());
+        for (String text : texts) {
+            batch.add(Collections.singletonList(new InputData.Text(text)));
+        }
+        List<EmbeddingResponse> responses = current.computeEmbeddingBatch(
+                batch, new EmbeddingOptions(true));
+        float[][] out = new float[responses.size()][];
+        for (int i = 0; i < responses.size(); i++) {
+            out[i] = responses.get(i).getEmbedding();
+        }
+        return out;
+    }
+
+    static EmbeddingEngine getEngine(String modelPath, String cacheDir) {
         EmbeddingEngine current = engine;
         if (current != null) {
             return current;
         }
+        EmbeddingEngine created = createEngine(modelPath, cacheDir, null);
+        engine = created;
+        return created;
+    }
+
+    /**
+     * @param threadCount CPU threads the engine computes with, or null for the default of the
+     *                    runtime, which uses most of the cores.
+     */
+    private static EmbeddingEngine createEngine(String modelPath, String cacheDir,
+                                                @Nullable Integer threadCount) {
         final long start = System.currentTimeMillis();
         // The CPU is fast enough for embeddings, and the GPU delegate of some phones gives
         // broken output for models that work on the CPU.
         EmbeddingEngine created = new EmbeddingEngine(new EmbeddingEngineConfig(
-                modelPath, new Backend.CPU(), null, null, cacheDir));
+                modelPath, new Backend.CPU(threadCount, null), null, null, cacheDir));
         try {
             created.initialize();
         } catch (Throwable ex) {
@@ -1109,7 +1167,6 @@ final class AssistantLocalModel {
         }
         Logger.printDebug(() -> "Created embedding engine in "
                 + (System.currentTimeMillis() - start) + "ms");
-        engine = created;
         return created;
     }
 

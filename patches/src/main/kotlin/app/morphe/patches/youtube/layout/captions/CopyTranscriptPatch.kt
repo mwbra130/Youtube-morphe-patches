@@ -9,7 +9,6 @@ package app.morphe.patches.youtube.layout.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.youtube.layout.flyout.flyoutPatch
 import app.morphe.patches.youtube.misc.chapters.chaptersHookPatch
@@ -35,15 +34,6 @@ internal val copyTranscriptPatch = patch(
     )
 
     execute {
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            manifest.elements("application").first().appendChild("activity") {
-                setAttribute("android:name", "app.morphe.extension.youtube.patches.captions.TranscriptExportActivity")
-                setAttribute("android:exported", "false")
-                setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
-                setAttribute("android:configChanges", "orientation|screenSize|screenLayout|keyboardHidden|uiMode")
-            }
-        }
-
         settingsMenuCaptionGroup.addAll(
             listOf(
                 SwitchPreference("morphe_copy_transcript", summary = true),
@@ -57,7 +47,7 @@ internal val copyTranscriptPatch = patch(
 
         EngagementPanelHeaderFingerprint.method.addInstruction(
             0,
-            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onPanelHeaderSetUp(Landroid/view/View;)V"
+            "invoke-static { p0 }, $EXTENSION_CLASS->onPanelHeaderSetUp(Landroid/view/View;)V"
         )
     }
 }

@@ -133,7 +133,7 @@ internal object NativeQueueDescriptorFingerprint : Fingerprint(
 internal fun nativeQueueChangeEndFingerprint(end: MethodReference) = Fingerprint(
     definingClass = end.definingClass,
     name = end.name,
-    parameters = end.parameterTypes.map { it.toString() },
+    parameters = end.parameterTypes,
     returnType = "V",
     filters = listOf(
         fieldAccess(definingClass = "this", opcode = Opcode.IGET_OBJECT),
@@ -151,7 +151,7 @@ internal fun nativeQueueChangeEndFingerprint(end: MethodReference) = Fingerprint
 internal fun nativeQueueRefreshFingerprint(refresh: MethodReference) = Fingerprint(
     definingClass = refresh.definingClass,
     name = refresh.name,
-    parameters = refresh.parameterTypes.map { it.toString() },
+    parameters = refresh.parameterTypes,
     returnType = refresh.returnType
 )
 
@@ -479,7 +479,7 @@ internal fun acceptedPlaylistModelFingerprint(
 internal fun playlistControllerIdentityFingerprint(accept: MethodReference) = Fingerprint(
     definingClass = accept.definingClass,
     name = accept.name,
-    parameters = accept.parameterTypes.map { it.toString() },
+    parameters = accept.parameterTypes,
     returnType = "V",
     filters = listOf(
         fieldAccess(definingClass = "this", type = "Ljava/lang/String;", opcode = Opcode.IGET_OBJECT),
@@ -537,7 +537,10 @@ internal fun playlistPanelRenderFingerprint(modelField: FieldReference) = Finger
     )
 )
 
-/** Native playlist item factory; the education label belongs to its reorder/delete controller. */
+/**
+ * Native playlist item factory, which is also the playlist list; the education label belongs to
+ * its reorder/delete controller.
+ */
 internal object PlaylistItemsConstructorFingerprint : Fingerprint(
     name = "<init>",
     filters = listOf(resourceLiteral(ResourceType.STRING, "playlist_reorder_delete_edu"))
@@ -952,7 +955,7 @@ internal object PlaylistHeaderRepeatViewFingerprint : Fingerprint(
 internal fun playlistHeaderPanelFingerprint(binder: Method) = Fingerprint(
     definingClass = binder.definingClass,
     name = binder.name,
-    parameters = binder.parameterTypes.map { it.toString() },
+    parameters = binder.parameterTypes,
     returnType = binder.returnType,
     filters = listOf(
         fieldAccess(
@@ -1014,7 +1017,7 @@ internal object PlaylistRepeatCapabilitiesFingerprint : Fingerprint(
 internal fun playlistShuffleListenerFingerprint(binder: Method, shuffleView: FieldReference) = Fingerprint(
     definingClass = binder.definingClass,
     name = binder.name,
-    parameters = binder.parameterTypes.map { it.toString() },
+    parameters = binder.parameterTypes,
     returnType = binder.returnType,
     filters = listOf(
         fieldAccess(reference = shuffleView, opcode = Opcode.IGET_OBJECT),
@@ -1215,10 +1218,11 @@ internal fun queueNavigationIntentFieldFingerprint(requestType: String, enumType
 
 /**
  * A newer watch navigator forwards queue requests to the same playback service.
+ * 21.42 - 21.50.
  * Other navigation patches can prepend guards, so match the forwarding tail.
  */
 internal fun playlistServiceDelegateFingerprint(navigate: MethodReference) = Fingerprint(
-    parameters = navigate.parameterTypes.map { it.toString() },
+    parameters = navigate.parameterTypes,
     returnType = "V",
     filters = listOf(
         fieldAccess(definingClass = "this", type = navigate.definingClass, opcode = Opcode.IGET_OBJECT),
@@ -1313,7 +1317,7 @@ internal fun notificationPlaybackStateFingerprint(adapterType: String, callback:
     definingClass = adapterType,
     name = callback.name,
     returnType = callback.returnType,
-    parameters = callback.parameterTypes.map { it.toString() }
+    parameters = callback.parameterTypes
 )
 
 /** The generated builder's missing-property diagnostic identifies duration finalization. */
@@ -1497,7 +1501,7 @@ internal fun queueFlyoutClickFingerprint(sheetType: String, buttonType: String, 
 internal fun queueFlyoutButtonConstructorFingerprint(factory: MethodReference, itemType: String) = Fingerprint(
     definingClass = factory.definingClass,
     name = factory.name,
-    parameters = factory.parameterTypes.map { it.toString() },
+    parameters = factory.parameterTypes,
     returnType = factory.returnType,
     filters = listOf(methodCall(
         opcode = Opcode.INVOKE_DIRECT,
@@ -1704,18 +1708,12 @@ internal fun playlistClickFieldFingerprint(ownerType: String?, opcode: Opcode) =
 internal fun playlistTapFutureFingerprint(owner: Method, futureType: String, decode: MethodReference) = Fingerprint(
     definingClass = owner.definingClass,
     name = owner.name,
-    parameters = owner.parameterTypes.map { it.toString() },
+    parameters = owner.parameterTypes,
     returnType = owner.returnType,
     filters = listOf(
         fieldAccess(definingClass = owner.definingClass, type = futureType, opcode = Opcode.IGET_OBJECT),
         methodCall(decode, location = MatchAfterWithin(3))
     )
-)
-
-/** Scope the playlist list through its own native reorder education resource. */
-internal object PlaylistListConstructorFingerprint : Fingerprint(
-    name = "<init>",
-    filters = listOf(resourceLiteral(ResourceType.STRING, "playlist_reorder_delete_edu"))
 )
 
 /** Observe the actual native near-end branch, before the pager's loaded-size deduplication. */
@@ -1725,7 +1723,7 @@ internal object PlaylistNativeScrollFingerprint : Fingerprint(
     filters = listOf(
         instanceOf("Landroid/support/v7/widget/LinearLayoutManager;"),
         methodCall(parameters = listOf("Landroid/support/v7/widget/RecyclerView;"), returnType = "Z"),
-        fieldAccess(type = { PlaylistListConstructorFingerprint.originalClassDef.type }, opcode = Opcode.IGET_OBJECT, location = MatchAfterWithin(5))
+        fieldAccess(type = { PlaylistItemsConstructorFingerprint.originalClassDef.type }, opcode = Opcode.IGET_OBJECT, location = MatchAfterWithin(5))
     )
 )
 
@@ -1750,7 +1748,7 @@ internal object PlaylistLoadingStateFingerprint : Fingerprint(
 internal fun playlistPageDispatchFingerprint(owner: Method) = Fingerprint(
     definingClass = owner.definingClass,
     name = owner.name,
-    parameters = owner.parameterTypes.map { it.toString() },
+    parameters = owner.parameterTypes,
     returnType = owner.returnType,
     filters = listOf(methodCall(parameters = listOf("L", "L", "L"), returnType = "V"))
 )
@@ -1758,7 +1756,7 @@ internal fun playlistPageDispatchFingerprint(owner: Method) = Fingerprint(
 internal fun playlistPageContextFingerprint(owner: Method) = Fingerprint(
     definingClass = owner.definingClass,
     name = owner.name,
-    parameters = owner.parameterTypes.map { it.toString() },
+    parameters = owner.parameterTypes,
     returnType = owner.returnType,
     filters = listOf(methodCall(definingClass = owner.definingClass, parameters = emptyList(), returnType = "L"))
 )
@@ -1766,7 +1764,7 @@ internal fun playlistPageContextFingerprint(owner: Method) = Fingerprint(
 internal fun playlistPageDispatchOwnerFingerprint(owner: Method, dispatch: MethodReference) = Fingerprint(
     definingClass = owner.definingClass,
     name = owner.name,
-    parameters = owner.parameterTypes.map { it.toString() },
+    parameters = owner.parameterTypes,
     returnType = owner.returnType,
     filters = listOf(
         fieldAccess(definingClass = owner.definingClass, opcode = Opcode.IGET_OBJECT),

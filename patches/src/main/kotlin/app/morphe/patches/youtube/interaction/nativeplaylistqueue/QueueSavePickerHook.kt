@@ -8,6 +8,7 @@
 package app.morphe.patches.youtube.interaction.nativeplaylistqueue
 
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.validate
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.getReference
@@ -31,9 +32,10 @@ internal fun installQueueSavePicker(endpointType: String) {
     val serialize = factory.instructionMatches[1]
     val serializeCall = serialize.getInstruction<FiveRegisterInstruction>()
     val putArguments = factory.instructionMatches.last().getInstruction<FiveRegisterInstruction>()
-    check(serializeCall.registerC == factory.originalMethod.p0Register + 1 &&
-            serializeCall.registerC <= 15 && putArguments.registerC <= 15) {
-        "Native playlist queue: picker must serialize its original endpoint after constructing arguments"
+    if (validate) {
+        check(serializeCall.registerC == factory.originalMethod.p0Register + 1) {
+            "Native playlist queue: picker must serialize its original endpoint after constructing arguments"
+        }
     }
 
     // p1 is overwritten by the serialized bytes immediately afterward. Transfer the
@@ -67,7 +69,6 @@ internal fun installQueueSavePicker(endpointType: String) {
     val responseCast = response.instructionMatches.first()
     val responseType = responseCast.instruction.getReference<TypeReference>()!!.type
     val responseRegister = (responseCast.instruction as OneRegisterInstruction).registerA
-    check(responseRegister <= 15 && response.method.p0Register <= 15)
     response.method.addInstructionsAtControlFlowLabel(
         responseCast.index + 1,
         """

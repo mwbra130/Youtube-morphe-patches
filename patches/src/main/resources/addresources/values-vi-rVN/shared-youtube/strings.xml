@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">Cam đậm</string>
   <string name="morphe_theme_color_dark_entry_15">Đỏ đậm</string>
   <string name="morphe_theme_color_dark_custom_title">Nền tối tùy chỉnh</string>
-  <string name="morphe_theme_color_dark_custom_summary">Đặt màu nền của chủ đề tối</string>
   <string name="morphe_theme_color_entry_1">Mặc định ứng dụng</string>
   <string name="morphe_theme_color_entry_4">Material You (Trung tính)</string>
   <string name="morphe_theme_color_entry_5">Material You (Chính)</string>
@@ -61,6 +60,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">Mặc định</string>
   <string name="morphe_download_mode_entry_in_app">Tải xuống trong ứng dụng</string>
   <string name="morphe_download_mode_entry_external">Trình tải xuống bên ngoài</string>
+  <string name="morphe_download_mode_entry_export">Xuất ra tài liệu</string>
+  <string name="morphe_export_video_download_quality">Chất lượng</string>
+  <string name="morphe_export_video_download_format">Định dạng</string>
+  <string name="morphe_export_video_download_audio_language">Ngôn ngữ âm thanh</string>
+  <string name="morphe_export_video_download_audio_only">Chỉ âm thanh</string>
+  <string name="morphe_export_video_download_button">Tải về</string>
   <string name="morphe_external_downloader_name_title">Tên gói trình tải xuống</string>
   <string name="morphe_external_downloader_name_summary">Tên gói của ứng dụng trình tải xuống bên ngoài đã cài đặt của bạn</string>
   <string name="morphe_external_downloader_other_item_hint">Nhập tên gói</string>
@@ -180,7 +185,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' yêu cầu đăng nhập riêng. Nhấn vào đây để tiếp tục</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Hiện đang đăng nhập vào \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Để sử dụng tính năng này, hãy thay đổi \'Client mặc định\' thành \'Android VR\'</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Để sử dụng tính năng này, hãy thay đổi \"Client mặc định\" thành \"Android VR\"</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Được điều khiển bởi MicroG-RE
+
+Để sử dụng luồng đăng nhập cũ, hãy tắt \"Đăng nhập vào các ứng dụng Google\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Đăng nhập vào \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Đăng nhập vào 'Android VR' có thể khắc phục sự cố phát cho một số người dùng
 
@@ -273,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effect_entry_none">Tắt</string>
   <string name="morphe_video_effects_custom_title">Chỉnh sửa hiệu ứng video</string>
   <string name="morphe_video_effects_custom_summary">Thay đổi, đổi tên, xóa hoặc thêm hiệu ứng video. Các hiệu ứng là mã shader, vì vậy chatbot AI có thể viết các hiệu ứng mới</string>
-  <string name="morphe_video_effects_custom_empty">Không có hiệu ứng video. Nhấn Thêm hiệu ứng để tạo một cái.</string>
+  <string name="morphe_video_effects_custom_empty">Không có hiệu ứng video. Nhấn Thêm hiệu ứng để tạo mới</string>
   <string name="morphe_video_effects_custom_add">Thêm hiệu ứng</string>
   <string name="morphe_video_effects_custom_restore">Khôi phục mặc định</string>
   <string name="morphe_video_effects_custom_add_title">Hiệu ứng mới</string>
@@ -284,13 +293,13 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effects_custom_error_message">"Video sẽ được hiển thị mà không có hiệu ứng cho đến khi mã được sửa. Hãy gửi lỗi này cho AI đã viết mã:
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"Mã kết thúc bên trong một hàm hoặc chú thích, vì vậy có thể nó đã bị cắt bớt khi sao chép hoặc dán. Văn bản được dán có thể bị cắt bớt ở mức %d ký tự.
+  <string name="morphe_video_effects_custom_cut_off_message">"Mã kết thúc bên trong một hàm hoặc chú thích, vì vậy có thể nó đã bị cắt bớt khi sao chép hoặc dán. Văn bản được dán có thể bị cắt bớt ở mức %s ký tự.
 
-Hãy yêu cầu AI cung cấp mã ngắn hơn hoặc dán mã theo từng phần."</string>
+Hãy yêu cầu AI cung cấp mã ngắn hơn, hoặc dán mã theo từng phần."</string>
   <string name="morphe_video_effects_custom_copy_error">Chép lỗi</string>
   <string name="morphe_video_effects_custom_save_anyway">Vẫn lưu</string>
   <string name="morphe_video_effects_custom_delete_title">Xóa hiệu ứng?</string>
-  <string name="morphe_video_effects_custom_delete_message">%s sẽ bị xóa.</string>
+  <string name="morphe_video_effects_custom_delete_message">%s sẽ bị xóa</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">Proxy mạng</string>
   <string name="morphe_proxy_screen_summary">Định tuyến các kết nối mạng được hỗ trợ qua proxy</string>
@@ -464,8 +473,6 @@ ID của video bạn xem được gửi đến API Return YouTube Dislike, và l
   <string name="morphe_navigation_screen_title">Điều hướng</string>
   <string name="morphe_privacy_screen_title">Quyền riêng tư &amp; liên kết</string>
   <string name="morphe_morphe_settings_screen_title">Cài đặt &amp; sao lưu</string>
-  <string name="morphe_settings_search_bar_title">Hiển thị thanh tìm kiếm trong cài đặt</string>
-  <string name="morphe_settings_search_bar_summary">Màn hình Cài đặt hiển thị thanh tìm kiếm cùng với các nút Ngôn ngữ và Giới thiệu, thay vì tên cài đặt và nút tìm kiếm</string>
   <string name="morphe_video_quality_category_title">Chất lượng</string>
   <string name="morphe_video_audio_category_title">Âm thanh</string>
   <string name="morphe_video_picture_category_title">Hình ảnh</string>
@@ -493,6 +500,8 @@ ID của video bạn xem được gửi đến API Return YouTube Dislike, và l
   <string name="morphe_flyout_menu_screen_title">Menu tuỳ chọn</string>
   <string name="morphe_miniplayer_screen_title">Trình phát thu nhỏ</string>
   <string name="morphe_appearance_title">Giao diện</string>
+  <string name="morphe_buttons_category_title">Nút bấm</string>
+  <string name="morphe_glass_category_title">Kính</string>
   <string name="morphe_cancel">Hủy</string>
   <string name="morphe_comments_screen_summary">Chọn những thành phần sẽ hiển thị trong phần bình luận</string>
   <string name="morphe_copy_code">Sao chép mã</string>
@@ -528,6 +537,8 @@ ID của video bạn xem được gửi đến API Return YouTube Dislike, và l
   <string name="morphe_navigation_bar_glass_size_height">Chiều cao</string>
   <string name="morphe_navigation_bar_glass_size_width">Chiều rộng tối đa</string>
   <string name="morphe_navigation_bar_glass_title">Bật thanh điều hướng dạng kính</string>
+  <string name="morphe_navigation_buttons_order_title">Thứ tự các nút điều hướng</string>
+  <string name="morphe_navigation_buttons_order_summary">Kéo các nút để thay đổi thứ tự của chúng trong thanh điều hướng</string>
   <string name="morphe_positive_number_invalid">Giá trị phải là một số dương</string>
   <string name="morphe_private_user_id_invalid">Mã riêng tư phải dài ít nhất 30 ký tự</string>
   <string name="morphe_private_user_id_title">Mã người dùng riêng tư</string>
@@ -548,4 +559,27 @@ ID của video bạn xem được gửi đến API Return YouTube Dislike, và l
   <string name="morphe_videos">Video</string>
   <string name="morphe_vote_downvote">Phản đối</string>
   <string name="morphe_vote_upvote">Ủng hộ</string>
+  <!-- interaction.discordrpc.discordRpcPatch -->
+  <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+  <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_enabled_title">Bật Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_account_title">Tài khoản Discord</string>
+  <string name="morphe_discord_rpc_account_login_failed">Không thể đăng nhập vào Discord: %s</string>
+  <string name="morphe_discord_rpc_account_no_browser">Không thể đăng nhập vào Discord vì không có trình duyệt web nào được cài đặt</string>
+  <string name="morphe_discord_rpc_account_summary_discord_app">Không cần thiết, ứng dụng Discord trên thiết bị này hiển thị hoạt động của bạn. Nhấn để cứ đăng nhập</string>
+  <string name="morphe_discord_rpc_account_summary_logged_in">Đã đăng nhập với tên %s</string>
+  <string name="morphe_discord_rpc_account_summary_logged_out">Chưa đăng nhập. Chạm để đăng nhập</string>
+  <string name="morphe_discord_rpc_account_log_out">Đăng xuất</string>
+  <string name="morphe_discord_rpc_account_logged_out_toast">Đã đăng xuất</string>
+  <string name="morphe_discord_rpc_activity_name_title">Tên hoạt động</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">Tùy chỉnh</string>
+  <string name="morphe_discord_rpc_button_label_title">Nhãn nút</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">Tên hoạt động tùy chỉnh</string>
+  <string name="morphe_discord_rpc_details_template_title">Dòng đầu tiên</string>
+  <string name="morphe_discord_rpc_display_category_title">Hiển thị</string>
+  <string name="morphe_discord_rpc_hide_when_paused_title">Ẩn khi tạm dừng</string>
+  <string name="morphe_discord_rpc_show_buttons_title">Hiện nút</string>
+  <string name="morphe_discord_rpc_show_timestamps_title">Hiện mốc thời gian</string>
+  <string name="morphe_discord_rpc_state_template_title">Dòng thứ hai</string>
+  <string name="morphe_discord_rpc_templates_category_title">Văn bản</string>
 </resources>

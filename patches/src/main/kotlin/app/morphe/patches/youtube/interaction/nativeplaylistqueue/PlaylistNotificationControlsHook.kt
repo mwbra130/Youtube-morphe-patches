@@ -9,6 +9,7 @@ package app.morphe.patches.youtube.interaction.nativeplaylistqueue
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.validate
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.cloneParameters
@@ -23,8 +24,10 @@ internal fun installPlaylistNotificationControls(ownerType: String) {
 
     // The original adapter returns V. The newer adapter returns its change flags.
     val adapters = notificationCapabilitiesFingerprint(setter).matchAll()
-    check(adapters.map { it.originalMethod.returnType }.sorted() == listOf("I", "V")) {
-        "Native playlist queue: expected both native notification capability adapters"
+    if (validate) {
+        check(adapters.map { it.originalMethod.returnType }.sorted() == listOf("I", "V")) {
+            "Native playlist queue: expected both native notification capability adapters"
+        }
     }
 
     val playbackState = notificationPlaybackStateFingerprint(
@@ -64,7 +67,7 @@ internal fun installPlaylistNotificationControls(ownerType: String) {
         constructor.method.findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
             constructor.method.addInstructionsAtControlFlowLabel(
                 index,
-                "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS->onNotificationControlsCreated($NOTIFICATION_CONTROLS_INTERFACE)V"
+                "invoke-static { p0 }, $EXTENSION_CLASS->onNotificationControlsCreated($NOTIFICATION_CONTROLS_INTERFACE)V"
             )
         }
 
@@ -77,7 +80,7 @@ internal fun installPlaylistNotificationControls(ownerType: String) {
         stateMethod.findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
             stateMethod.addInstructionsAtControlFlowLabel(
                 index,
-                "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS->onNotificationPlaybackChanged($NOTIFICATION_CONTROLS_INTERFACE)V"
+                "invoke-static { p0 }, $EXTENSION_CLASS->onNotificationPlaybackChanged($NOTIFICATION_CONTROLS_INTERFACE)V"
             )
         }
 
@@ -93,7 +96,7 @@ internal fun installPlaylistNotificationControls(ownerType: String) {
         method.addInstructionsAtControlFlowLabel(
             index,
             """
-                invoke-static/range {p0 .. p0}, $EXTENSION_CLASS->notificationNavigationAvailability($NOTIFICATION_CONTROLS_INTERFACE)I
+                invoke-static { p0 }, $EXTENSION_CLASS->notificationNavigationAvailability($NOTIFICATION_CONTROLS_INTERFACE)I
                 move-result t0
                 if-ltz t0, :native_capabilities
                 and-int/lit8 v$previous, t0, 0x1

@@ -9,6 +9,7 @@ package app.morphe.patches.music.interaction.jam
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.validate
 import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.cloneParameters
@@ -63,7 +64,7 @@ private fun installQueueAccess(queue: JamQueueAbi) {
             if-eqz v0, :local
             return-void
             :local
-            ${invokeKind(queue.enqueue)} {p0, p1}, $enqueue
+            ${queue.enqueue.invokeOpcode} {p0, p1}, $enqueue
             return-void
         """
     )
@@ -71,7 +72,7 @@ private fun installQueueAccess(queue: JamQueueAbi) {
         ACCESS,
         "patch_jamEnqueue",
         queue.command.decode("p1", "v0") + """
-        ${invokeKind(queue.enqueue)} {p0, v0}, $enqueue
+        ${queue.enqueue.invokeOpcode} {p0, v0}, $enqueue
         return-void
     """
     )
@@ -91,7 +92,7 @@ private fun installQueueSnapshots(manager: MutableClass, queue: JamQueueAbi) {
         "patch_jamLaneItems",
         """
             iget-object v0, p0, ${queue.storage.field}
-            ${invokeKind(queue.storage.items)} {v0, p1}, ${queue.storage.items}
+            ${queue.storage.items.invokeOpcode} {v0, p1}, ${queue.storage.items}
             move-result-object v0
             invoke-interface {v0}, Ljava/util/List;->toArray()[Ljava/lang/Object;
             move-result-object v0
@@ -105,22 +106,7 @@ private fun installQueueSnapshots(manager: MutableClass, queue: JamQueueAbi) {
         queue.storage.currentIndex,
         receiverField = queue.storage.field,
     )
-    manager.addPatchInterface(
-        ACCESS,
-        "patch_jamLocal",
-        """
-            iget-object v0, p0, ${queue.storage.field}
-            ${invokeKind(queue.storage.mode)} {v0}, ${queue.storage.mode}
-            move-result-object v0
-            sget-object v1, ${queue.storage.localMode}
-            if-ne v0, v1, :remote
-            const/4 v0, 0x1
-            return v0
-            :remote
-            const/4 v0, 0x0
-            return v0
-        """
-    )
+    installIsLocalQueue(manager, ACCESS, "patch_jamLocal", queue.storage)
 }
 
 private fun installQueueItemMetadata(
@@ -182,12 +168,12 @@ private fun installDisplayAccess(
             iget-object v0, p0, ${display.managerField}
             iget-object v1, v0, ${display.list}
             if-eqz v1, :set
-            ${invokeKind(storage.detachListener)} {v1, v0}, ${storage.detachListener}
+            ${storage.detachListener.invokeOpcode} {v1, v0}, ${storage.detachListener}
             :set
             check-cast p1, ${storage.laneType}
             iput-object p1, v0, ${display.list}
-            ${invokeKind(storage.attachListener)} {p1, v0}, ${storage.attachListener}
-            ${invokeKind(display.refresh)} {v0}, ${display.refresh}
+            ${storage.attachListener.invokeOpcode} {p1, v0}, ${storage.attachListener}
+            ${display.refresh.invokeOpcode} {v0}, ${display.refresh}
             return-void
         """,
         parameters = listOf("Ljava/lang/Object;"),
@@ -197,7 +183,7 @@ private fun installDisplayAccess(
         "patch_jamRefresh$refresh",
         """
             iget-object v0, p0, ${display.managerField}
-            ${invokeKind(display.refresh)} {v0}, ${display.refresh}
+            ${display.refresh.invokeOpcode} {v0}, ${display.refresh}
             return-void
         """
     )
@@ -232,7 +218,7 @@ private fun installDisplayInterception(display: QueueDisplayAbi) {
             move-result v0
             const/4 v1, -0x2
             if-ne v0, v1, :done
-            ${invokeKind(display.currentIndex)} {p0}, $current
+            ${display.currentIndex.invokeOpcode} {p0}, $current
             move-result v0
             :done
             return v0
@@ -254,7 +240,7 @@ private fun installDisplayInterception(display: QueueDisplayAbi) {
             iput-object v0, p0, ${display.pendingMove}
             return-void
             :local
-            ${invokeKind(display.commitMove)} {p0, p1, p2}, $move
+            ${display.commitMove.invokeOpcode} {p0, p1, p2}, $move
             return-void
         """
     )
@@ -272,7 +258,7 @@ private fun installQueueOperations(manager: MutableClass, queue: JamQueueAbi) {
             invoke-static {p1}, $JAM_MIRROR->remove(Ljava/lang/Object;)Z
             move-result v0
             if-nez v0, :done
-            ${invokeKind(queue.remove)} {p0, p1}, $remove
+            ${queue.remove.invokeOpcode} {p0, p1}, $remove
             :done
             return-void
         """
@@ -287,9 +273,9 @@ private fun installQueueOperations(manager: MutableClass, queue: JamQueueAbi) {
         "patch_jamMoveLane",
         """
             iget-object v0, p0, ${queue.storage.field}
-            ${invokeKind(queue.storage.lane)} {v0, p1}, ${queue.storage.lane}
+            ${queue.storage.lane.invokeOpcode} {v0, p1}, ${queue.storage.lane}
             move-result-object v0
-            ${invokeKind(queue.storage.laneMove)} {v0, p2, p3}, ${queue.storage.laneMove}
+            ${queue.storage.laneMove.invokeOpcode} {v0, p2, p3}, ${queue.storage.laneMove}
             return-void
         """
     )
@@ -301,10 +287,10 @@ private fun installQueueOperations(manager: MutableClass, queue: JamQueueAbi) {
             check-cast p1, $comparable
             check-cast p2, $comparable
             iget-object v0, p0, ${queue.mutation.provider}
-            ${invokeKind(queue.mutation.providerMethod)} {v0}, ${queue.mutation.providerMethod}
+            ${queue.mutation.providerMethod.invokeOpcode} {v0}, ${queue.mutation.providerMethod}
             move-result-object v0
             check-cast v0, ${queue.mutation.notifierType}
-            ${invokeKind(queue.mutation.move)} {v0, p1, p2}, ${queue.mutation.move}
+            ${queue.mutation.move.invokeOpcode} {v0, p1, p2}, ${queue.mutation.move}
             return-void
         """
     )
@@ -318,7 +304,7 @@ private fun installQueueMenu(manager: MutableClass, queue: JamQueueAbi) {
         iget-object v1, p0, ${queue.menu.dispatcher}
         invoke-virtual {p0}, ${manager.type}->patch_jamExecutor()Ljava/util/concurrent/Executor;
         move-result-object v2
-        ${invokeKind(queue.menu.dispatch)} {v1, v0, v2}, ${queue.menu.dispatch}
+        ${queue.menu.dispatch.invokeOpcode} {v1, v0, v2}, ${queue.menu.dispatch}
         move-result-object v0
         return-object v0
     """
@@ -350,7 +336,7 @@ private fun installQueueSelection(queue: JamQueueAbi) {
             invoke-static {p1}, $JAM_MIRROR->selection(Ljava/lang/Object;)I
             move-result v0
             if-gez v0, :done
-            ${invokeKind(queue.selection)} {p0, p1, p2}, $local
+            ${queue.selection.invokeOpcode} {p0, p1, p2}, $local
             move-result v0
             :done
             return v0
@@ -395,7 +381,7 @@ private fun installCallbackBridge(
         accessFlags = AccessFlags.getAccessFlagsForMethod(native.accessFlags).toList(),
         parameters = reference.parameters(),
         smali = """
-            ${invokeKind(reference)} {p0, p1}, $native
+            ${reference.invokeOpcode} {p0, p1}, $native
             $completion
             return-void
         """
@@ -406,8 +392,11 @@ private fun installNativeQueueListAdapter(storage: QueueStorageAbi) {
     val nativeList = mutableClassDefBy(NATIVE_LIST)
     listOf(
         storage.laneMove to "invoke-virtual {p0, p1, p2}, $NATIVE_LIST->move(II)V",
-        storage.attachListener to "invoke-virtual {p0, p1}, $NATIVE_LIST->addListener(Ljava/lang/Object;)V",
-        storage.detachListener to "invoke-virtual {p0, p1}, $NATIVE_LIST->removeListener(Ljava/lang/Object;)V",
+        // JamMirror refreshes the outer displayed list after replacing these items or applying
+        // an optimistic edit. That list notifies its own listeners, so this backing list keeps
+        // no listeners and does not notify a second time for the same update.
+        storage.attachListener to "",
+        storage.detachListener to "",
     ).forEach { (native, call) ->
         nativeList.addPatchInterface(
             storage.laneType,
@@ -431,8 +420,10 @@ private fun installQueueItemAccess(item: QueueItemAbi) {
             (name, accessor) ->
             nativeItem.addPatchInterface(metadataAccess, name, accessor)
         }
-        check(implementsType(nativeItem.type, menuPayload.type)) {
-            "Jam queue item ${nativeItem.type} cannot provide the resolved menu payload"
+        if (validate) {
+            check(implementsType(nativeItem.type, menuPayload.type)) {
+                "Jam queue item ${nativeItem.type} cannot provide the resolved menu payload"
+            }
         }
         nativeItem.addPatchInterface(ITEM_ACCESS, "patch_jamArtwork", item.artwork)
         nativeItem.addPatchInterface(
@@ -475,7 +466,7 @@ internal fun installQueueConstructorCapture(
     constructor.findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
         constructor.addInstructions(
             index,
-            "invoke-static/range {p0 .. p0}, $captureMethod",
+            "invoke-static { p0 }, $captureMethod",
         )
     }
 }

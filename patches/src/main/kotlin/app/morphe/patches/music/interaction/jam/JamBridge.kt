@@ -7,7 +7,9 @@
 
 package app.morphe.patches.music.interaction.jam
 
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -31,15 +33,15 @@ internal fun ProtoAbi.decode(
     """
 }
 
-internal fun invokeKind(reference: MethodReference): String {
-    val owner = classDefByOrNull(reference.definingClass)
-    return when {
-        reference.name == "<init>" -> "invoke-direct"
-        reference is Method && AccessFlags.PRIVATE.isSet(reference.accessFlags) -> "invoke-direct"
-        owner != null && AccessFlags.INTERFACE.isSet(owner.accessFlags) -> "invoke-interface"
+/** The invoke instruction that calls this instance method. */
+internal val MethodReference.invokeOpcode: String
+    get() = when {
+        name == "<init>" -> "invoke-direct"
+        this is Method && AccessFlags.PRIVATE.isSet(accessFlags) -> "invoke-direct"
+        classDefByOrNull(definingClass)?.let { AccessFlags.INTERFACE.isSet(it.accessFlags) } == true ->
+            "invoke-interface"
         else -> "invoke-virtual"
     }
-}
 
 /**
  * Implements an interface method that calls a zero-argument native accessor
@@ -71,9 +73,59 @@ internal fun installNativeAccessor(
         buildString {
             if (opaqueReceiver) appendLine("check-cast p1, ${accessor.definingClass}")
             if (receiverField != null) appendLine("iget-object v0, p0, $receiverField")
-            appendLine("${invokeKind(accessor)} {$receiver}, $accessor")
+            appendLine("${accessor.invokeOpcode} {$receiver}, $accessor")
             appendLine("move-result$suffix v0")
             appendLine("return$suffix v0")
         }
     )
+}
+
+/**
+ * Implements an interface method of the queue manager that returns if its queue is the local one,
+ * not the queue of a remote device.
+ */
+internal fun installIsLocalQueue(manager: MutableClass, interfaceName: String, name: String, storage: QueueStorageAbi) {
+    manager.addPatchInterface(
+        interfaceName,
+        name,
+        """
+            iget-object v0, p0, ${storage.field}
+            ${storage.mode.invokeOpcode} {v0}, ${storage.mode}
+            move-result-object v0
+            sget-object v1, ${storage.localMode}
+            if-ne v0, v1, :remote
+            const/4 v0, 0x1
+            return v0
+            :remote
+            const/4 v0, 0x0
+            return v0
+        """
+    )
+}
+
+/**
+ * Makes [listenerClass] implement the app queue listener [listenerType]. Every callback calls
+ * [onQueueChanged], which tells the extension that the queue changed.
+ */
+internal fun installQueueListener(listenerType: String, listenerClass: String, onQueueChanged: String) {
+    val listener = mutableClassDefBy(listenerClass)
+    classDefBy(listenerType).methods
+        .filter { AccessFlags.ABSTRACT.isSet(it.accessFlags) }
+        .forEach { callback ->
+            val returnDefault = when (callback.returnType.first()) {
+                'V' -> "return-void"
+                'L', '[' -> "const/4 v0, 0x0\nreturn-object v0"
+                'J', 'D' -> "const-wide/16 v0, 0x0\nreturn-wide v0"
+                else -> "const/4 v0, 0x0\nreturn v0"
+            }
+            listener.addPatchInterface(
+                listenerType,
+                callback.name,
+                """
+                    invoke-static { }, $onQueueChanged
+                    $returnDefault
+                """,
+                callback.parameterTypes.map { it.toString() },
+            )
+        }
 }

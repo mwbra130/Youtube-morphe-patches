@@ -14,7 +14,6 @@ import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Environment;
 import android.preference.Preference;
@@ -31,7 +30,6 @@ import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -47,15 +45,16 @@ import java.util.function.Consumer;
 import app.morphe.extension.reddit.patches.DownloadLocationPatch;
 import app.morphe.extension.reddit.patches.DownloadLocationPatch.Option;
 import app.morphe.extension.reddit.settings.Settings;
-import app.morphe.extension.reddit.utils.DocumentTree;
 import app.morphe.extension.reddit.utils.DownloadPathPattern;
 import app.morphe.extension.reddit.utils.RedditAccounts;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.SharedSettings;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.ui.Dim;
+import app.morphe.extension.shared.utils.DocumentTree;
 
 /**
  * Lists the download location of all accounts and of each account.
@@ -223,10 +222,8 @@ public final class DownloadLocationPreference extends Preference {
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
 
-        Switch ownLocation = new Switch(context);
-        ownLocation.setText(str("morphe_download_location_own_title"));
-        ownLocation.setTextColor(ThemeUtils.getAppForegroundColor());
-        ownLocation.setChecked(account != null && DownloadLocationPatch.isAccountEnabled(account));
+        Switch ownLocation = CustomDialog.createSwitch(context, str("morphe_download_location_own_title"),
+                account != null && DownloadLocationPatch.isAccountEnabled(account));
         if (account != null) {
             content.addView(ownLocation);
         }
@@ -427,10 +424,7 @@ public final class DownloadLocationPreference extends Preference {
                 .build();
         locationDialog[0] = customDialog.getDialog();
 
-        ScrollView scrollView = new ScrollView(context);
-        scrollView.addView(content);
-        customDialog.addContent(scrollView,
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f));
+        customDialog.addScrollableContent(content);
 
         customDialog.getDialog().setOnDismissListener(dialog -> {
             if (pendingFolderPick.get() == onFolderPicked) {
@@ -448,6 +442,8 @@ public final class DownloadLocationPreference extends Preference {
             for (String account : DownloadLocationPatch.getAccountsWithOptions()) {
                 folders.add(DownloadLocationPatch.getAccountOptionValue(Option.FOLDER, account));
             }
+            // The folder the settings are exported to is not a download folder.
+            folders.add(SharedSettings.AUTO_EXPORT_FOLDER.get());
             DocumentTree.releaseUnusedPermissions(folders);
         } catch (Exception ex) {
             Logger.printException(() -> "releaseUnusedFolderPermissions failure", ex);
@@ -510,10 +506,7 @@ public final class DownloadLocationPreference extends Preference {
      * Uses the style of the OK button for the selected chip.
      */
     private static void setChipSelected(TextView chip, boolean selected) {
-        chip.setBackground(CustomDialog.createRoundedBackground(20, selected
-                ? ThemeUtils.getOkButtonBackgroundColor()
-                : ThemeUtils.getCancelOrNeutralButtonBackgroundColor()));
-        chip.setTextColor(Utils.isDarkModeEnabled() == selected ? Color.BLACK : Color.WHITE);
+        CustomDialog.setButtonColors(chip, selected);
     }
 
     private static void setEnabledRecursive(View view, boolean enabled) {

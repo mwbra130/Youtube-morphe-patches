@@ -12,7 +12,6 @@ import static app.morphe.extension.shared.StringRef.str;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 
-import androidx.annotation.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +45,7 @@ public final class ThemeAccentPreference extends ThemeIconListPreference {
         setEntryValues(values.toArray(new CharSequence[0]));
     }
 
-    private static String getEntry(ThemeAccent accent) {
+    static String getEntry(ThemeAccent accent) {
         return switch (accent) {
             case APP_DEFAULT -> str("morphe_settings_name_default_item");
             case CUSTOM -> str("morphe_settings_name_custom_item");
@@ -54,7 +53,6 @@ public final class ThemeAccentPreference extends ThemeIconListPreference {
         };
     }
 
-    @NonNull
     @Override
     protected Drawable[] resolveIconDrawables() {
         Context context = getContext();

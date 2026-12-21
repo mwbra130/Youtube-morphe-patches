@@ -14,7 +14,6 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Point;
 import android.preference.Preference;
 import android.preference.PreferenceManager;
@@ -28,11 +27,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
-import android.widget.CompoundButton;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -55,6 +50,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.shared.theme.ThemeUtils;
+import app.morphe.extension.shared.ui.ChoiceGroup;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.DragGrip;
@@ -112,7 +108,7 @@ public final class LyricsOrderedListPreference extends Preference {
         PROVIDER_URLS.put("Luna", "https://www.qishui.com/");
         PROVIDER_URLS.put("PetitLyrics", "https://petitlyrics.com/");
         PROVIDER_URLS.put("bLyrics", "https://betterlyrics.org/");
-        PROVIDER_URLS.put("LyricsPlus", "https://lyricsplus.prjktla.my.id/");
+        PROVIDER_URLS.put("LyricsPlus", "https://youlyplus.prjktla.my.id/findlyrics.html");
         PROVIDER_URLS.put("Unison", "https://unison.betterlyrics.org/");
         PROVIDER_URLS.put("SimpMusic", "https://lyrics.simpmusic.org/");
         PROVIDER_URLS.put("AMLL", "https://amlldb.bikonoo.com/");
@@ -142,18 +138,11 @@ public final class LyricsOrderedListPreference extends Preference {
         }
     }
 
-    private static int withAlpha(int color, int alpha) {
-        return (alpha << 24) | (color & 0x00FFFFFF);
-    }
-
-    /**
-     * A CheckBox defaults to the dialog theme's own label color, which the dark app theme leaves
-     * black on a dark dialog. Its box follows the text color too, so both are set from the app.
-     */
-    private static void styleCheckBox(CompoundButton box, int fg) {
-        box.setTextColor(fg);
-        final int[][] states = {{android.R.attr.state_checked}, {}};
-        box.setButtonTintList(new ColorStateList(states, new int[]{fg, withAlpha(fg, 0x66)}));
+    private static LinearLayout.LayoutParams choiceGroupParams() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = Dim.dp6;
+        return params;
     }
 
     private Kind kind() {
@@ -191,12 +180,14 @@ public final class LyricsOrderedListPreference extends Preference {
                 case ProcessingProviders.GOOGLE -> ProcessingProviders.GOOGLE_LABEL;
                 case ProcessingProviders.OPENAI_COMPATIBLE -> openAiCompatibleLabel(kind());
                 case ProcessingProviders.DEEPL -> ProcessingProviders.DEEPL_LABEL;
+                case ProcessingProviders.GEMINI_NANO -> ProcessingProviders.GEMINI_NANO_LABEL;
                 default -> id;
             };
             case ROMANIZATION -> switch (id) {
                 case ProcessingProviders.EMBEDDED -> ProcessingProviders.EMBEDDED_LABEL;
                 case ProcessingProviders.GOOGLE -> ProcessingProviders.GOOGLE_LABEL;
                 case ProcessingProviders.OPENAI_COMPATIBLE -> openAiCompatibleLabel(kind());
+                case ProcessingProviders.GEMINI_NANO -> ProcessingProviders.GEMINI_NANO_LABEL;
                 default -> str("morphe_music_lyrics_romanization_provider_" + id);
             };
         };
@@ -267,9 +258,8 @@ public final class LyricsOrderedListPreference extends Preference {
 
     private static Feature featureFor(Kind kind) {
         return switch (kind) {
-            case TRANSLATION -> Feature.TRANSLATION;
+            case TRANSLATION, SOURCE -> Feature.TRANSLATION;
             case ROMANIZATION -> Feature.ROMANIZATION;
-            case SOURCE -> Feature.TRANSLATION;
         };
     }
 
@@ -298,13 +288,25 @@ public final class LyricsOrderedListPreference extends Preference {
                 switchV.setChecked(false);
             }
             item.enabled = valid;
-            name.setTextColor(valid ? fg : withAlpha(fg, 0x66));
+            name.setTextColor(valid ? fg : Utils.withAlpha(fg, 0x66));
             saveItems();
             updateSummary();
             if (!valid) {
                 Utils.showToastShort(str("morphe_music_lyrics_ai_config_status_invalid"));
             }
         });
+    }
+
+    /** Off-main-thread check of whether Gemini Nano is installed and ready. */
+    private static boolean isOnDeviceAvailable() {
+        try {
+            return app.morphe.extension.assistant.LyricsGenerativeAiBridge.isAvailable(
+                    Utils.getContext());
+        } catch (Throwable ex) {
+            app.morphe.extension.shared.Logger.printDebug(
+                    () -> "Gemini Nano availability check failed: " + ex);
+            return false;
+        }
     }
 
     /**
@@ -368,7 +370,7 @@ public final class LyricsOrderedListPreference extends Preference {
             return;
         }
         LyricsRimeDictionaryDialog.show(context, () -> {
-            // A ticked table for the language above turns the row on (checklist §4.1),
+            // A ticked table for the language above turns the row on (checklist section 4.1),
             // the same background-fetch + toast model the Local dictionary uses.
             turnOnRimeIfTable();
             turnOffRimeWithoutTable();
@@ -468,26 +470,23 @@ public final class LyricsOrderedListPreference extends Preference {
         hint.setText(str("morphe_music_lyrics_local_romanization_summary"));
         hint.setPadding(0, 0, 0, Dim.dp12);
 
-        final CheckBox jaParent = new CheckBox(context);
-        jaParent.setText(str("morphe_music_lyrics_local_romanization_dict_ja_parent"));
-        jaParent.setChecked(chosen[LyricsLocalRomanizationDownloads.KUROMOJI]
-                || chosen[LyricsLocalRomanizationDownloads.SUDACHI]);
-        styleCheckBox(jaParent, fg);
+        final CheckBox jaParent = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_ja_parent"),
+                chosen[LyricsLocalRomanizationDownloads.KUROMOJI]
+                        || chosen[LyricsLocalRomanizationDownloads.SUDACHI]);
 
         final LinearLayout jaOptionsBox = new LinearLayout(context);
         jaOptionsBox.setOrientation(LinearLayout.VERTICAL);
         jaOptionsBox.setPadding(Dim.dp24, 0, 0, Dim.dp4);
 
-        final CheckBox kuromoji = new CheckBox(context);
-        kuromoji.setText(str("morphe_music_lyrics_local_romanization_dict_kuromoji"));
-        kuromoji.setChecked(chosen[LyricsLocalRomanizationDownloads.KUROMOJI]);
-        styleCheckBox(kuromoji, fg);
+        final CheckBox kuromoji = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_kuromoji"),
+                chosen[LyricsLocalRomanizationDownloads.KUROMOJI]);
         jaOptionsBox.addView(kuromoji);
 
-        final CheckBox japanese = new CheckBox(context);
-        japanese.setText(str("morphe_music_lyrics_local_romanization_dict_japanese"));
-        japanese.setChecked(chosen[LyricsLocalRomanizationDownloads.SUDACHI]);
-        styleCheckBox(japanese, fg);
+        final CheckBox japanese = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_japanese"),
+                chosen[LyricsLocalRomanizationDownloads.SUDACHI]);
         jaOptionsBox.addView(japanese);
 
         // When both Japanese dictionaries are ticked, let the user choose priority & fallback order.
@@ -495,28 +494,17 @@ public final class LyricsOrderedListPreference extends Preference {
         jaEngineBox.setOrientation(LinearLayout.VERTICAL);
         jaEngineBox.setPadding(Dim.dp20, Dim.dp4, 0, Dim.dp6);
 
-        final TextView jaEngineLabel = new TextView(context);
-        jaEngineLabel.setText(str("morphe_music_lyrics_japanese_dict_engine_title"));
-        jaEngineLabel.setTextSize(13);
-        jaEngineLabel.setTextColor(withAlpha(fg, 0xBB));
-        jaEngineBox.addView(jaEngineLabel);
+        jaEngineBox.addView(CustomDialog.createSectionTitle(context,
+                str("morphe_music_lyrics_japanese_dict_engine_title")));
 
-        final RadioGroup jaEngineGroup = new RadioGroup(context);
-        jaEngineGroup.setOrientation(RadioGroup.VERTICAL);
-        final RadioButton useKuromojiRadio = new RadioButton(context);
-        useKuromojiRadio.setId(View.generateViewId());
-        useKuromojiRadio.setText(str("morphe_music_lyrics_japanese_engine_kuromoji_first"));
-        styleCheckBox(useKuromojiRadio, fg);
-        final RadioButton useSudachiRadio = new RadioButton(context);
-        useSudachiRadio.setId(View.generateViewId());
-        useSudachiRadio.setText(str("morphe_music_lyrics_japanese_engine_sudachi_first"));
-        styleCheckBox(useSudachiRadio, fg);
-        jaEngineGroup.addView(useKuromojiRadio);
-        jaEngineGroup.addView(useSudachiRadio);
+        final ChoiceGroup<String> jaEngineGroup = ChoiceGroup.list(context);
+        jaEngineGroup.setOptions(List.of("kuromoji", "sudachi"), engine -> str("sudachi".equals(engine)
+                ? "morphe_music_lyrics_japanese_engine_sudachi_first"
+                : "morphe_music_lyrics_japanese_engine_kuromoji_first"));
         final boolean preferSudachi = "sudachi".equalsIgnoreCase(
                 Settings.LYRICS_JAPANESE_DICT_ENGINE.get());
-        jaEngineGroup.check(preferSudachi ? useSudachiRadio.getId() : useKuromojiRadio.getId());
-        jaEngineBox.addView(jaEngineGroup);
+        jaEngineGroup.setChecked(preferSudachi ? "sudachi" : "kuromoji");
+        jaEngineBox.addView(jaEngineGroup.getView(), choiceGroupParams());
         jaOptionsBox.addView(jaEngineBox);
 
         final Runnable updateJaVisibility = () -> {
@@ -535,33 +523,29 @@ public final class LyricsOrderedListPreference extends Preference {
         kuromoji.setOnCheckedChangeListener((b, c) -> updateJaVisibility.run());
         japanese.setOnCheckedChangeListener((b, c) -> updateJaVisibility.run());
 
-        final CheckBox zhParent = new CheckBox(context);
-        zhParent.setText(str("morphe_music_lyrics_local_romanization_dict_zh_parent"));
-        zhParent.setChecked(chosen[LyricsLocalRomanizationDownloads.UNIDICT]
-                || chosen[LyricsLocalRomanizationDownloads.PINYIN]
-                || chosen[LyricsLocalRomanizationDownloads.JIEBA]);
-        styleCheckBox(zhParent, fg);
+        final CheckBox zhParent = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_zh_parent"),
+                chosen[LyricsLocalRomanizationDownloads.UNIDICT]
+                        || chosen[LyricsLocalRomanizationDownloads.PINYIN]
+                        || chosen[LyricsLocalRomanizationDownloads.JIEBA]);
 
         final LinearLayout zhOptionsBox = new LinearLayout(context);
         zhOptionsBox.setOrientation(LinearLayout.VERTICAL);
         zhOptionsBox.setPadding(Dim.dp24, 0, 0, Dim.dp4);
 
-        final CheckBox unidict = new CheckBox(context);
-        unidict.setText(str("morphe_music_lyrics_local_romanization_dict_unidict"));
-        unidict.setChecked(chosen[LyricsLocalRomanizationDownloads.UNIDICT]);
-        styleCheckBox(unidict, fg);
+        final CheckBox unidict = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_unidict"),
+                chosen[LyricsLocalRomanizationDownloads.UNIDICT]);
         zhOptionsBox.addView(unidict);
 
-        final CheckBox chinese = new CheckBox(context);
-        chinese.setText(str("morphe_music_lyrics_local_romanization_dict_chinese"));
-        chinese.setChecked(chosen[LyricsLocalRomanizationDownloads.PINYIN]);
-        styleCheckBox(chinese, fg);
+        final CheckBox chinese = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_chinese"),
+                chosen[LyricsLocalRomanizationDownloads.PINYIN]);
         zhOptionsBox.addView(chinese);
 
-        final CheckBox jieba = new CheckBox(context);
-        jieba.setText(str("morphe_music_lyrics_local_romanization_dict_jieba"));
-        jieba.setChecked(chosen[LyricsLocalRomanizationDownloads.JIEBA]);
-        styleCheckBox(jieba, fg);
+        final CheckBox jieba = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_jieba"),
+                chosen[LyricsLocalRomanizationDownloads.JIEBA]);
         zhOptionsBox.addView(jieba);
 
         final Runnable updateZhVisibility = () ->
@@ -593,60 +577,45 @@ public final class LyricsOrderedListPreference extends Preference {
             }
         });
 
-        final CheckBox cldr = new CheckBox(context);
-        cldr.setText(str("morphe_music_lyrics_local_romanization_dict_cldr"));
-        cldr.setChecked(chosen[LyricsLocalRomanizationDownloads.CLDR]);
-        styleCheckBox(cldr, fg);
+        final CheckBox cldr = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_cldr"),
+                chosen[LyricsLocalRomanizationDownloads.CLDR]);
 
         // The BGN and standard CLDR tables are both downloaded; pick which reading is tried first.
         final LinearLayout cldrStyleBox = new LinearLayout(context);
         cldrStyleBox.setOrientation(LinearLayout.VERTICAL);
         cldrStyleBox.setPadding(Dim.dp24, 0, 0, Dim.dp6);
-        final TextView cldrStyleLabel = new TextView(context);
-        cldrStyleLabel.setText(str("morphe_music_lyrics_cldr_style_title"));
-        cldrStyleLabel.setTextSize(13);
-        cldrStyleLabel.setTextColor(withAlpha(fg, 0xBB));
-        cldrStyleBox.addView(cldrStyleLabel);
-        final RadioGroup cldrStyleGroup = new RadioGroup(context);
-        cldrStyleGroup.setOrientation(RadioGroup.VERTICAL);
-        final RadioButton bgnFirstRadio = new RadioButton(context);
-        bgnFirstRadio.setId(View.generateViewId());
-        bgnFirstRadio.setText(str("morphe_music_lyrics_cldr_style_bgn_first"));
-        styleCheckBox(bgnFirstRadio, fg);
-        final RadioButton standardFirstRadio = new RadioButton(context);
-        standardFirstRadio.setId(View.generateViewId());
-        standardFirstRadio.setText(str("morphe_music_lyrics_cldr_style_standard_first"));
-        styleCheckBox(standardFirstRadio, fg);
-        cldrStyleGroup.addView(bgnFirstRadio);
-        cldrStyleGroup.addView(standardFirstRadio);
+        cldrStyleBox.addView(CustomDialog.createSectionTitle(context,
+                str("morphe_music_lyrics_cldr_style_title")));
+        final ChoiceGroup<String> cldrStyleGroup = ChoiceGroup.list(context);
+        cldrStyleGroup.setOptions(List.of("bgn", "standard"), style -> str("bgn".equals(style)
+                ? "morphe_music_lyrics_cldr_style_bgn_first"
+                : "morphe_music_lyrics_cldr_style_standard_first"));
         final boolean preferBgn = "bgn".equalsIgnoreCase(
                 Settings.LYRICS_CLDR_READING_STYLE.get());
-        cldrStyleGroup.check(preferBgn ? bgnFirstRadio.getId() : standardFirstRadio.getId());
-        cldrStyleBox.addView(cldrStyleGroup);
+        cldrStyleGroup.setChecked(preferBgn ? "bgn" : "standard");
+        cldrStyleBox.addView(cldrStyleGroup.getView(), choiceGroupParams());
         cldrStyleBox.setVisibility(cldr.isChecked() ? View.VISIBLE : View.GONE);
         cldr.setOnCheckedChangeListener((b, checked) ->
                 cldrStyleBox.setVisibility(checked ? View.VISIBLE : View.GONE));
 
-        final CheckBox wordCloudParent = new CheckBox(context);
-        wordCloudParent.setText(str("morphe_music_lyrics_share_mode_word_cloud"));
-        wordCloudParent.setChecked(chosen[LyricsLocalRomanizationDownloads.STOPWORDS_ISO]
-                || chosen[LyricsLocalRomanizationDownloads.PROPER_NOUNS]);
-        styleCheckBox(wordCloudParent, fg);
+        final CheckBox wordCloudParent = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_share_mode_word_cloud"),
+                chosen[LyricsLocalRomanizationDownloads.STOPWORDS_ISO]
+                        || chosen[LyricsLocalRomanizationDownloads.PROPER_NOUNS]);
 
         final LinearLayout wordCloudOptionsBox = new LinearLayout(context);
         wordCloudOptionsBox.setOrientation(LinearLayout.VERTICAL);
         wordCloudOptionsBox.setPadding(Dim.dp24, 0, 0, Dim.dp4);
 
-        final CheckBox stopwordsIso = new CheckBox(context);
-        stopwordsIso.setText(str("morphe_music_lyrics_local_romanization_dict_stopwords_iso"));
-        stopwordsIso.setChecked(chosen[LyricsLocalRomanizationDownloads.STOPWORDS_ISO]);
-        styleCheckBox(stopwordsIso, fg);
+        final CheckBox stopwordsIso = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_stopwords_iso"),
+                chosen[LyricsLocalRomanizationDownloads.STOPWORDS_ISO]);
         wordCloudOptionsBox.addView(stopwordsIso);
 
-        final CheckBox properNouns = new CheckBox(context);
-        properNouns.setText(str("morphe_music_lyrics_local_romanization_dict_proper_nouns"));
-        properNouns.setChecked(chosen[LyricsLocalRomanizationDownloads.PROPER_NOUNS]);
-        styleCheckBox(properNouns, fg);
+        final CheckBox properNouns = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_proper_nouns"),
+                chosen[LyricsLocalRomanizationDownloads.PROPER_NOUNS]);
         wordCloudOptionsBox.addView(properNouns);
 
         final Runnable updateWordCloudVisibility = () ->
@@ -661,10 +630,9 @@ public final class LyricsOrderedListPreference extends Preference {
         stopwordsIso.setOnCheckedChangeListener((b, c) -> updateWordCloudVisibility.run());
         properNouns.setOnCheckedChangeListener((b, c) -> updateWordCloudVisibility.run());
 
-        final CheckBox thai = new CheckBox(context);
-        thai.setText(str("morphe_music_lyrics_local_romanization_dict_thai"));
-        thai.setChecked(chosen[LyricsLocalRomanizationDownloads.THAI]);
-        styleCheckBox(thai, fg);
+        final CheckBox thai = CustomDialog.createCheckBox(context,
+                str("morphe_music_lyrics_local_romanization_dict_thai"),
+                chosen[LyricsLocalRomanizationDownloads.THAI]);
 
         final LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -694,13 +662,7 @@ public final class LyricsOrderedListPreference extends Preference {
                 .build();
 
         final Dialog dialog = customDialog.getDialog();
-        final ScrollView scrollView = new ScrollView(context);
-        scrollView.addView(content, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f);
-        scrollParams.bottomMargin = Dim.dp12;
-        customDialog.addContent(scrollView, scrollParams);
+        customDialog.addScrollableContent(content);
 
         // Save writes the choice and closes; the download runs in the background and answers with
         // a toast. Cancel closes without changing anything, and the dismiss listener puts the row
@@ -711,8 +673,7 @@ public final class LyricsOrderedListPreference extends Preference {
             final boolean saveSudachi = jaParent.isChecked() && japanese.isChecked();
             if (saveKuromoji && saveSudachi) {
                 Settings.LYRICS_JAPANESE_DICT_ENGINE.save(
-                        jaEngineGroup.getCheckedRadioButtonId() == useSudachiRadio.getId()
-                                ? "sudachi" : "kuromoji");
+                        Objects.requireNonNull(jaEngineGroup.getChecked()));
             } else if (saveSudachi) {
                 Settings.LYRICS_JAPANESE_DICT_ENGINE.save("sudachi");
             } else if (saveKuromoji) {
@@ -720,8 +681,7 @@ public final class LyricsOrderedListPreference extends Preference {
             }
             if (cldr.isChecked()) {
                 Settings.LYRICS_CLDR_READING_STYLE.save(
-                        cldrStyleGroup.getCheckedRadioButtonId() == bgnFirstRadio.getId()
-                                ? "bgn" : "standard");
+                        Objects.requireNonNull(cldrStyleGroup.getChecked()));
             }
             // Saving with nothing ticked is a choice of its own: the rules alone.
             final boolean zhOn = zhParent.isChecked();
@@ -839,7 +799,8 @@ public final class LyricsOrderedListPreference extends Preference {
     public View getView(View convertView, ViewGroup parent) {
         try {
             return buildView(convertView, parent);
-        } catch (Throwable ignored) {
+        } catch (Throwable ex) {
+            Logger.printDebug(() -> "getView failure: " + ex);
             // A failure here would take down the whole settings screen.
             LinearLayout fallback = new LinearLayout(getContext());
             fallback.setOrientation(LinearLayout.VERTICAL);
@@ -958,7 +919,7 @@ public final class LyricsOrderedListPreference extends Preference {
     }
 
     private void openUrl(String url) {
-        ThemedInput.openInBrowser(getContext(), url, "Provider site button");
+        Utils.openLink(url);
     }
 
     private void rebuildRows() {
@@ -994,7 +955,7 @@ public final class LyricsOrderedListPreference extends Preference {
         TextView name = new TextView(context);
         name.setText(providerLabel(QUICKLRC));
         name.setTextSize(16);
-        name.setTextColor(locked ? withAlpha(fg, 0x44) : (enabled ? fg : withAlpha(fg, 0x66)));
+        name.setTextColor(locked ? Utils.withAlpha(fg, 0x44) : (enabled ? fg : Utils.withAlpha(fg, 0x66)));
         name.setLayoutParams(new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (!locked) {
@@ -1011,7 +972,7 @@ public final class LyricsOrderedListPreference extends Preference {
             switchV.setOnCheckedChangeListener((v, checked) -> {
                 if (!checked) {
                     Settings.LYRICS_QUICKLRC_ENABLED.save(false);
-                    name.setTextColor(withAlpha(fg, 0x66));
+                    name.setTextColor(Utils.withAlpha(fg, 0x66));
                     return;
                 }
                 if (isQuickLrcKeyMissing()) {
@@ -1071,7 +1032,8 @@ public final class LyricsOrderedListPreference extends Preference {
         TextView name = new TextView(context);
         name.setText(providerLabel(item.id));
         name.setTextSize(16);
-        name.setTextColor(locked ? withAlpha(fg, 0x44) : (item.enabled ? fg : withAlpha(fg, 0x66)));
+        name.setTextColor(locked ? Utils.withAlpha(fg, 0x44)
+                : (item.enabled ? fg : Utils.withAlpha(fg, 0x66)));
         name.setLayoutParams(new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (!locked && isLyricsSource() && hasTokenDialog(item.id)) {
@@ -1104,7 +1066,7 @@ public final class LyricsOrderedListPreference extends Preference {
                         if (isTokenRequired(item.id)) {
                             item.enabled = false;
                             switchV.setChecked(false);
-                            name.setTextColor(withAlpha(fg, 0x66));
+                            name.setTextColor(Utils.withAlpha(fg, 0x66));
                         } else {
                             item.enabled = true;
                             switchV.setChecked(true);
@@ -1112,6 +1074,28 @@ public final class LyricsOrderedListPreference extends Preference {
                         }
                         saveItems();
                         updateSummary();
+                    });
+                    return;
+                }
+                if (checked && ProcessingProviders.isOnDevice(item.id)) {
+                    // Gemini Nano needs the model already installed by Android AICore; this patch
+                    // never downloads it silently. A missing model leaves the provider off.
+                    Utils.runOnBackgroundThread(() -> {
+                        final boolean available = isOnDeviceAvailable();
+                        Utils.runOnMainThread(() -> {
+                            if (!isEnabled()) {
+                                return;
+                            }
+                            item.enabled = available;
+                            switchV.setChecked(available);
+                            name.setTextColor(available ? fg : Utils.withAlpha(fg, 0x66));
+                            saveItems();
+                            updateSummary();
+                            if (!available) {
+                                Utils.showToastShort(
+                                        str("morphe_music_lyrics_ai_gemini_nano_unavailable"));
+                            }
+                        });
                     });
                     return;
                 }
@@ -1159,7 +1143,7 @@ public final class LyricsOrderedListPreference extends Preference {
                     return;
                 }
                 item.enabled = checked;
-                name.setTextColor(checked ? fg : withAlpha(fg, 0x66));
+                name.setTextColor(checked ? fg : Utils.withAlpha(fg, 0x66));
                 saveItems();
                 updateSummary();
             });

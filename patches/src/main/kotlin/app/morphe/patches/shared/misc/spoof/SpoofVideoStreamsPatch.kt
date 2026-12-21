@@ -26,7 +26,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.PatchDefinition
-import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.addMethod
@@ -40,7 +39,6 @@ import app.morphe.patches.shared.misc.request.buildRequestPatch
 import app.morphe.patches.shared.misc.request.hookBuildRequest
 import app.morphe.patches.shared.misc.request.hookMediaRequest
 import app.morphe.patches.shared.misc.request.hookMediaResponseChunk
-import app.morphe.patches.shared.misc.request.mediaRequestPatch
 import app.morphe.util.ResourceGroup
 import app.morphe.util.copyResources
 import app.morphe.util.findInstructionIndicesReversedOrThrow
@@ -123,14 +121,13 @@ internal fun spoofVideoStreamsPatch(
     dependsOn(
         fixProtoLibraryPatch,
         spoofVideoStreamsResourcePatch,
-        buildRequestPatch,
-        mediaRequestPatch
+        buildRequestPatch
     )
 
     execute {
         mainActivityFingerprint.method.addInstruction(
             0,
-            "invoke-static/range { p0 .. p0 }, $EXTENSION_WEBVIEW_CHECK_CLASS->showDialogIfNeeded(Landroid/app/Activity;)V"
+            "invoke-static { p0 }, $EXTENSION_WEBVIEW_CHECK_CLASS->showDialogIfNeeded(Landroid/app/Activity;)V"
         )
 
         mainActivityOnCreateFingerprints.forEach { fingerprint ->
@@ -221,21 +218,6 @@ internal fun spoofVideoStreamsPatch(
                         )
                     }
 
-                // The replacement streams can be of another video, such as an album track played
-                // as its song version, and then the app keeps the timeline of the music video.
-                val videoLengthField = classDefBy(videoDetailsClass).fields
-                    .singleOrNull { field -> field.type == "J" }
-                val overrideVideoLength = if (videoLengthField == null) "nop" else """
-                    invoke-static { v2 }, $EXTENSION_CLASS->getVideoLengthSeconds(Ljava/lang/String;)J
-                    move-result-wide v3
-                    const-wide/16 v6, 0x0
-                    cmp-long v0, v3, v6
-                    if-lez v0, :length_overridden
-                    iput-wide v3, p1, $videoDetailsClass->${videoLengthField.name}:J
-                    :length_overridden
-                    nop
-                """
-
                 val castInstruction = if (castReference.type != buildMethod.definingClass) """
                     check-cast v4, $castReference
                 """ else """
@@ -286,9 +268,6 @@ internal fun spoofVideoStreamsPatch(
                         iget-object v6, v5, $getStreamingDataField
                         if-eqz v6, :disabled
                         iput-object v6, p0, $setStreamingDataField
-
-                        # Set video length.
-                        $overrideVideoLength
 
                         # Get player config. The app player config tells how the video is played inline.
                         iget-object v4, p2, $setPlayerConfigField
@@ -388,7 +367,7 @@ internal fun spoofVideoStreamsPatch(
             it.method.addInstructions(
                 createRequest.index,
                 """
-                    invoke-static/range { v$urlRegister .. v$urlRegister }, $EXTENSION_CLASS->limitPlainStreamRange(Ljava/lang/String;)Ljava/lang/String;
+                    invoke-static { v$urlRegister }, $EXTENSION_CLASS->limitPlainStreamRange(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v$urlRegister
                 """
             )
@@ -475,25 +454,25 @@ internal fun spoofVideoStreamsPatch(
                 // and the hook at the start of the method.
                 read.method.addInstruction(
                     read.instructionMatches.last().index + 1,
-                    "invoke-static/range { p0 .. p0 }, $helperMethod"
+                    "invoke-static { p0 }, $helperMethod"
                 )
 
                 val readMatch = read.instructionMatches[readMatchIndex]
                 val bufferRegister = readMatch.instruction.registersUsed[1]
                 read.method.addInstructions(
                     readMatch.index + 1,
-                    "invoke-static/range { v$bufferRegister .. v$bufferRegister }, " +
+                    "invoke-static { v$bufferRegister }, " +
                             "$EXTENSION_CLASS->onStreamResponseRead(Ljava/nio/ByteBuffer;)V"
                 )
                 read.method.addInstructions(
                     readMatch.index,
-                    "invoke-static/range { v$bufferRegister .. v$bufferRegister }, " +
+                    "invoke-static { v$bufferRegister }, " +
                             "$EXTENSION_CLASS->onStreamResponseReadStart(Ljava/nio/ByteBuffer;)V"
                 )
 
                 read.method.addInstruction(
                     0,
-                    "invoke-static/range { p0 .. p0 }, $helperMethod"
+                    "invoke-static { p0 }, $helperMethod"
                 )
             }
         }

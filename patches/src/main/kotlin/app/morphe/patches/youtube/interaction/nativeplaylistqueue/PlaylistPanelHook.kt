@@ -9,6 +9,7 @@ package app.morphe.patches.youtube.interaction.nativeplaylistqueue
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.validate
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.cloneParameters
@@ -52,7 +53,7 @@ internal fun installPlaybackSessionPlaylistReader() {
     val controller = storedModel.getInstruction<TwoRegisterInstruction>().registerB
     accept.method.addInstruction(
         storedModel.index + 1,
-        "invoke-static/range {v$controller .. v$controller}, $SESSION->attachPlaylist($SESSION_PLAYLIST_READER)V",
+        "invoke-static { v$controller }, $SESSION->attachPlaylist($SESSION_PLAYLIST_READER)V",
     )
 }
 
@@ -79,8 +80,10 @@ internal fun installPlaylistPanel() {
         .instructionMatches.first().fieldReference
     val activeVideoMatch = accept.instructionMatches[2]
     val activeVideoField = activeVideoMatch.fieldReference
-    check(activeVideoMatch.getInstruction<TwoRegisterInstruction>().registerB == accept.originalMethod.p0Register) {
-        "Native playlist queue: active video must belong to the playlist controller"
+    if (validate) {
+        check(activeVideoMatch.getInstruction<TwoRegisterInstruction>().registerB == accept.originalMethod.p0Register) {
+            "Native playlist queue: active video must belong to the playlist controller"
+        }
     }
 
     // The collapsed panel view, whose click opens the playlist.
@@ -98,15 +101,17 @@ internal fun installPlaylistPanel() {
 
     // Constructor parameter positions are derived from the actual field stores.
     val constructor = playlistModelConstructorFingerprint(modelType)
-    val constructorRegisters = constructor.originalMethod.p0Register
     val constructorFields = constructor.instructionMatches.sortedBy {
         it.getInstruction<TwoRegisterInstruction>().registerA
     }.map { it.fieldReference }
-    check(
-        constructor.instructionMatches.map {
-            it.getInstruction<TwoRegisterInstruction>().registerA - constructorRegisters - 1
-        }.sorted() == constructorFields.indices.toList()
-    ) { "Native playlist queue: each model parameter must be stored directly" }
+    if (validate) {
+        val constructorRegisters = constructor.originalMethod.p0Register
+        check(
+            constructor.instructionMatches.map {
+                it.getInstruction<TwoRegisterInstruction>().registerA - constructorRegisters - 1
+            }.sorted() == constructorFields.indices.toList()
+        ) { "Native playlist queue: each model parameter must be stored directly" }
+    }
 
     mutableClassDefBy(modelType).apply {
         addPatchInterface(
@@ -234,7 +239,7 @@ internal fun installPlaylistPanel() {
             :identity_ready
             iput-object v0, p0, $activePlaylistField
             iput-object p2, p0, $modelField
-            invoke-virtual/range {p0 .. p0}, ${render.originalMethod}
+            invoke-virtual { p0 }, ${render.originalMethod}
 
             :done
             return-void
@@ -250,13 +255,13 @@ internal fun installPlaylistPanel() {
         val storeIndex = accept.instructionMatches.last().index + numberOfParameterRegistersLogical
         addInstruction(
             storeIndex + 1,
-            "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS->onControllerUpdated($CONTROLLER_INTERFACE)V"
+            "invoke-static { p0 }, $EXTENSION_CLASS->onControllerUpdated($CONTROLLER_INTERFACE)V"
         )
 
         addInstructionsAtControlFlowLabel(
             storeIndex,
             """
-                invoke-static/range {p0 .. p1}, $EXTENSION_CLASS->shouldIgnorePlaylistModel($CONTROLLER_INTERFACE$PLAYLIST_MODEL_INTERFACE)Z
+                invoke-static { p0, p1 }, $EXTENSION_CLASS->shouldIgnorePlaylistModel($CONTROLLER_INTERFACE$PLAYLIST_MODEL_INTERFACE)Z
                 move-result t0
                 if-eqz t0, :accept_model
                 return-void
@@ -277,7 +282,7 @@ internal fun installPlaylistPanel() {
         findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
             addInstructionsAtControlFlowLabel(
                 index,
-                "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS->onPlaybackTransition($CONTROLLER_INTERFACE)V"
+                "invoke-static { p0 }, $EXTENSION_CLASS->onPlaybackTransition($CONTROLLER_INTERFACE)V"
             )
         }
     }

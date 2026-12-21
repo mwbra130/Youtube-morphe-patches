@@ -21,6 +21,7 @@ import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.text.Layout;
 import android.text.SpannableStringBuilder;
@@ -31,6 +32,7 @@ import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.animation.PathInterpolator;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -48,7 +50,7 @@ import app.morphe.extension.music.settings.preference.LyricsTargetLanguagePrefer
 import app.morphe.extension.shared.ui.Dim;
 
 /** All of it is static and reads no state of its own, which is why it lives outside the view. */
-final class LyricsViewSupport {
+public final class LyricsViewSupport {
 
     /** Lines other than the active one shrink a little, on top of dimming. */
     static float ACTIVE_LINE_SCALE = 1.0f;
@@ -138,7 +140,7 @@ final class LyricsViewSupport {
         if (result.showSyllableRomanization() || only) {
             return Collections.emptyList();
         }
-        return withReading(lineTimings, result,
+        return withReading(result,
                 withMainWordGroups(result.readingSpans(), lineTimings));
     }
 
@@ -181,28 +183,6 @@ final class LyricsViewSupport {
             }
         }
         return bestGroup;
-    }
-
-    /**
-     /** Merge by word id, keeping main and reading spans apart so they cannot merge into one. */
-    static List<WordTiming> legacyWordTimings(
-            List<WordTiming> timings, int origStart, int romaStart, int romaEnd) {
-        List<WordTiming> main = new ArrayList<>(timings.size());
-        List<WordTiming> reading = new ArrayList<>();
-        for (int i = 0; i < timings.size(); i++) {
-            WordTiming wt = timings.get(i);
-            final int s = wt.start() + origStart;
-            if (romaStart >= 0 && s >= romaStart
-                    && (romaEnd <= romaStart || s < romaEnd)) {
-                reading.add(wt);
-            } else {
-                main.add(wt);
-            }
-        }
-        List<WordTiming> out = new ArrayList<>(timings.size());
-        out.addAll(mergeByWordGroup(main));
-        out.addAll(mergeByWordGroup(reading));
-        return out;
     }
 
     static List<WordTiming> combinedWordTimings(
@@ -257,13 +237,6 @@ final class LyricsViewSupport {
      * difference.
      */
     static List<WordTiming> withReading(
-            List<WordTiming> lineTimings,
-            LyricsSpanBuilder.BuildResult result) {
-        return withReading(lineTimings, result, result.readingSpans());
-    }
-
-    static List<WordTiming> withReading(
-            List<WordTiming> lineTimings,
             LyricsSpanBuilder.BuildResult result,
             @Nullable List<WordTiming> readingSpans) {
         if (readingSpans == null || readingSpans.isEmpty() || result.romaStart() < 0) {
@@ -341,12 +314,8 @@ final class LyricsViewSupport {
     static float spotlightScale(int distance) {
         LyricsTuningConfig.Scale sc = LyricsTuningConfig.get().scale();
         float[] s = sc.spotlightScales();
-        // Keep the original mapping: distance 0/1 -> first two, 2/3 -> next two, 4 -> fifth, rest -> last.
-        int idx;
-        if (distance <= 1) idx = Math.min(distance, 1);
-        else if (distance <= 3) idx = 2 + Math.min(distance - 2, 1);
-        else if (distance == 4) idx = 4;
-        else idx = s.length - 1;
+        // Distances 0 to 4 pick the scale at that index; farther lines use the last one.
+        int idx = distance <= 4 ? distance : s.length - 1;
         if (idx >= s.length) idx = s.length - 1;
         if (idx < 0) idx = 0;
         return s[idx];
@@ -477,27 +446,36 @@ final class LyricsViewSupport {
         return Math.max(0, Math.min(maxScroll, rawTargetY));
     }
 
-    static int lineTextSizeSp(boolean isBackground, int textSize) {
+    public static int lineTextSizeSp(boolean isBackground, int textSize) {
         return isBackground
                 ? Math.round(textSize * BACKGROUND_TEXT_SIZE_FACTOR)
                 : textSize;
     }
 
-    static int sectionTagTextSizeSp() {
-        return Math.round(Settings.LYRICS_TEXT_SIZE.get() * SECTION_TAG_TEXT_SIZE_FACTOR);
+    static int currentTextSizeSp(boolean fullscreen) {
+        boolean separate = Settings.LYRICS_TEXT_COLOR_SEPARATE.get();
+        return (fullscreen && separate ? Settings.LYRICS_FULLSCREEN_TEXT_SIZE : Settings.LYRICS_TEXT_SIZE).get();
     }
 
-    static int scaledPixels(@NonNull Context context, float factor) {
+    static int sectionTagTextSizeSp(int textSizeSp) {
+        return Math.round(textSizeSp * SECTION_TAG_TEXT_SIZE_FACTOR);
+    }
+
+    static int scaledPixels(Context context, float factor) {
+        return scaledPixels(context, factor, Settings.LYRICS_TEXT_SIZE.get());
+    }
+
+    static int scaledPixels(Context context, float factor, int textSizeSp) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
-                Settings.LYRICS_TEXT_SIZE.get() * factor,
+                textSizeSp * factor,
                 context.getResources().getDisplayMetrics()));
     }
 
-    static int sectionTagPaddingHorizontal(@NonNull Context context) {
-        return scaledPixels(context, LyricsPanelView.SECTION_TAG_PADDING_HORIZONTAL_FACTOR);
+    static int sectionTagPaddingHorizontal(Context context, int textSizeSp) {
+        return scaledPixels(context, LyricsPanelView.SECTION_TAG_PADDING_HORIZONTAL_FACTOR, textSizeSp);
     }
 
-    static int sectionDotInset(@NonNull Context context) {
+    static int sectionDotInset(Context context) {
         return scaledPixels(context, SECTION_DOT_INSET_FACTOR);
     }
 
@@ -568,7 +546,7 @@ final class LyricsViewSupport {
     }
 
     static void setButtonColors(TextView button, GradientDrawable pill,
-                                @NonNull Drawable[] icons, int background, int foreground) {
+                                Drawable[] icons, int background, int foreground) {
         pill.setColor(background);
         button.setTextColor(foreground);
         for (Drawable icon : icons) {
@@ -595,10 +573,7 @@ final class LyricsViewSupport {
 
     static String displayProviderName(@Nullable String providerName) {
         if (providerName == null) return null;
-        return switch (providerName) {
-            case "SpicyLyrics" -> "Spicy Lyrics";
-            default -> providerName;
-        };
+        return "SpicyLyrics".equals(providerName) ? "Spicy Lyrics" : providerName;
     }
 
     static CharSequence sourceText(String providerName, boolean translated,
@@ -807,5 +782,27 @@ final class LyricsViewSupport {
                 animator = null;
             }
         }
+    }
+
+    /** A 48dp pill action button styled like the playback speed sheet actions. */
+    public static Button pillButton(Context context, String label, int textColor,
+                                    int background, Runnable action) {
+        Button button = new Button(context);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextColor(textColor);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setPaddingRelative(Dim.dp(8), 0, Dim.dp(8), 0);
+        button.setStateListAnimator(null);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(Dim.dp(24));
+        shape.setColor(background);
+        int ripple = (textColor & 0x00FFFFFF) | 0x29000000;
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), shape, null));
+        button.setOnClickListener(view -> action.run());
+        return button;
     }
 }

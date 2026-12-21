@@ -10,7 +10,6 @@ package app.morphe.extension.reddit.patches;
 import android.app.Activity;
 import android.app.Application;
 import android.app.PictureInPictureParams;
-import android.os.Bundle;
 import android.util.Rational;
 
 import androidx.annotation.NonNull;
@@ -20,6 +19,7 @@ import java.lang.ref.WeakReference;
 
 import app.morphe.extension.reddit.settings.Settings;
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.utils.ActivityLifecycleAdapter;
 
 /**
  * Continues a playing full screen video in picture-in-picture or in the background when leaving the app.
@@ -84,6 +84,25 @@ public final class VideoPipPatch {
         boolean patch_isVisible();
 
         boolean patch_isNsfw();
+    }
+
+    /**
+     * Video page before Reddit 2026.45.0. Interface added during patching.
+     */
+    public interface LegacyVideoPage {
+        @Nullable
+        Object patch_getPost();
+    }
+
+    /**
+     * Analytics model of the post of a video page, before Reddit 2026.45.0. Interface added during patching.
+     */
+    public interface LegacyPost {
+        /**
+         * @return A {@link Boolean}.
+         */
+        @Nullable
+        Object patch_getNsfw();
     }
 
     private static final String PLAYER_ACTIVITY_CLASS = "com.reddit.fullbleedplayer.common.FbpActivity";
@@ -175,6 +194,16 @@ public final class VideoPipPatch {
     }
 
     /**
+     * Used before Reddit 2026.45.0, where the app passes if the player is active
+     * and does not calculate it from its conditions.
+     *
+     * @return If the app considers the active player to be active.
+     */
+    public static boolean isAppActive() {
+        return appActive;
+    }
+
+    /**
      * Injection point. Called when the user leaves any activity.
      */
     public static void onUserLeaveHint(Activity activity) {
@@ -192,7 +221,7 @@ public final class VideoPipPatch {
                 return;
             }
             ChromeState chrome = page.patch_getChromeState() instanceof ChromeState state ? state : null;
-            if (Settings.VIDEO_PIP_SKIP_NSFW.get() && chrome != null && chrome.patch_isNsfw()) {
+            if (Settings.VIDEO_PIP_SKIP_NSFW.get() && isNsfw(page, chrome)) {
                 return;
             }
 
@@ -211,6 +240,16 @@ public final class VideoPipPatch {
         } catch (Exception ex) {
             Logger.printException(() -> "onUserLeaveHint failure", ex);
         }
+    }
+
+    private static boolean isNsfw(VideoPage page, @Nullable ChromeState chrome) {
+        if (chrome != null && chrome.patch_isNsfw()) {
+            return true;
+        }
+        // The chrome state has no NSFW flag before Reddit 2026.45.0.
+        return page instanceof LegacyVideoPage legacyPage
+                && legacyPage.patch_getPost() instanceof LegacyPost post
+                && Boolean.TRUE.equals(post.patch_getNsfw());
     }
 
     private static boolean enterPip(Activity activity, VideoPage page) {
@@ -317,11 +356,7 @@ public final class VideoPipPatch {
         }
     }
 
-    private static final class LifecycleCallbacks implements Application.ActivityLifecycleCallbacks {
-        @Override
-        public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
-        }
-
+    private static final class LifecycleCallbacks extends ActivityLifecycleAdapter {
         @Override
         public void onActivityStarted(@NonNull Activity activity) {
             if (playbackActivity.get() == activity) {
@@ -351,10 +386,6 @@ public final class VideoPipPatch {
         }
 
         @Override
-        public void onActivityPaused(@NonNull Activity activity) {
-        }
-
-        @Override
         public void onActivityStopped(@NonNull Activity activity) {
             try {
                 if (playbackActivity.get() != activity) {
@@ -367,10 +398,6 @@ public final class VideoPipPatch {
             } catch (Exception ex) {
                 Logger.printException(() -> "onActivityStopped failure", ex);
             }
-        }
-
-        @Override
-        public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {
         }
 
         @Override

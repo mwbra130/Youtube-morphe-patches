@@ -749,6 +749,15 @@ public final class WordSweepAnimator {
         recomputeVerticalMetrics();
     }
 
+    private TextPaint fallbackBasePaint() {
+        if (lazyBasePaint != null) {
+            return lazyBasePaint;
+        }
+        TextPaint paint = new TextPaint();
+        LyricsViewSupport.applyLyricsBoldPaint(paint);
+        return paint;
+    }
+
     /**
      * Lazily builds per-cluster layouts, romanization mappings, emphasis tables, and mask/glow caches
      * on first draw or hit-test so measuring offscreen lines does not allocate StaticLayouts upfront.
@@ -758,7 +767,7 @@ public final class WordSweepAnimator {
             return;
         }
         renderStateBuilt = true;
-        TextPaint basePaint = lazyBasePaint != null ? lazyBasePaint : new TextPaint();
+        TextPaint basePaint = fallbackBasePaint();
         if (formattedMainText.equals(mainText)) {
             lazyBasePaint = null;
         }
@@ -1034,6 +1043,14 @@ public final class WordSweepAnimator {
                 || lastDrawUptimeMs < 0L
                 || (SystemClock.uptimeMillis() - lastDrawUptimeMs) > OFF_WINDOW_EVICT_DELAY_MS)) {
             maskCacheStore.evictAndClear();
+        }
+    }
+
+    public void prewarmRenderStep() {
+        ensureRenderState();
+        if (activeHighlightMode() == Settings.WordHighlightMode.SMOOTH && maskCacheStore != null) {
+            maskCacheStore.prewarmStep(clusters.size(), LyricsGlyphMaskCache.PREWARM_BUDGET_NS,
+                    prewarmLayoutOf, prewarmGlowBlurOf);
         }
     }
 
@@ -1986,7 +2003,7 @@ public final class WordSweepAnimator {
                 }
             }
         } else {
-            TextPaint paint = lazyBasePaint != null ? lazyBasePaint : new TextPaint();
+            TextPaint paint = fallbackBasePaint();
             boolean isMainRtl = LyricsSpanBuilder.isRtlText(mainText);
             Layout unromanLayout = unromanLayoutCache;
             if (unromanLayout == null) {

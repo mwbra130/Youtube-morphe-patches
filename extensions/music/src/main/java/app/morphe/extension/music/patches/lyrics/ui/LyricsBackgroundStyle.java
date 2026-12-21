@@ -7,7 +7,9 @@
 
 package app.morphe.extension.music.patches.lyrics.ui;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -41,6 +43,7 @@ import app.morphe.extension.music.patches.lyrics.LyricsManager;
 import app.morphe.extension.music.patches.lyrics.ui.LyricsShareCardRenderer.BackgroundMode;
 import app.morphe.extension.music.patches.lyrics.ui.LyricsShareCardRenderer.CardPalette;
 import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.music.shared.ActivityResultFragment;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -153,6 +156,7 @@ public final class LyricsBackgroundStyle {
         if (Settings.SHARE_BG_COVER.equals(value)) return BackgroundMode.ALBUM_COVER;
         if (Settings.SHARE_BG_COLOR.equals(value)) return BackgroundMode.SOLID_COLOR;
         if (Settings.SHARE_BG_PHOTO.equals(value)) return BackgroundMode.CUSTOM_IMAGE;
+        if (Settings.SHARE_BG_ANIMATED_ARTWORK.equals(value)) return BackgroundMode.ANIMATED_ARTWORK;
         return BackgroundMode.BLUR_MESH;
     }
 
@@ -161,6 +165,7 @@ public final class LyricsBackgroundStyle {
             case ALBUM_COVER -> Settings.SHARE_BG_COVER;
             case SOLID_COLOR -> Settings.SHARE_BG_COLOR;
             case CUSTOM_IMAGE -> Settings.SHARE_BG_PHOTO;
+            case ANIMATED_ARTWORK -> Settings.SHARE_BG_ANIMATED_ARTWORK;
             default -> Settings.SHARE_BG_BLUR;
         };
     }
@@ -280,6 +285,10 @@ public final class LyricsBackgroundStyle {
         return parseMode(modeSettingFor(fullscreen).get());
     }
 
+    public static boolean isAnimatedArtwork(boolean fullscreen) {
+        return savedSurfaceMode(fullscreen) == BackgroundMode.ANIMATED_ARTWORK;
+    }
+
     public static void saveSurfaceMode(boolean fullscreen, BackgroundMode mode) {
         StringSetting target = fullscreen
                 ? Settings.LYRICS_FULLSCREEN_BG_MODE : Settings.LYRICS_PANEL_BG_MODE;
@@ -387,9 +396,10 @@ public final class LyricsBackgroundStyle {
         BackgroundMode mode = savedSurfaceMode(fullscreen);
         boolean dynamicBlur = isDynamicBlurEnabled(fullscreen);
         boolean animateBlur = isDynamicBlurAnimated(fullscreen);
-        boolean useDynamic = dynamicBlur
-                && (mode == BackgroundMode.BLUR_MESH
-                        || (mode == BackgroundMode.ALBUM_COVER && isArtworkUnavailable()));
+        // Animated artwork previews as the dynamic background, which it falls back to.
+        boolean useDynamic = mode == BackgroundMode.ANIMATED_ARTWORK
+                || (dynamicBlur && (mode == BackgroundMode.BLUR_MESH
+                        || (mode == BackgroundMode.ALBUM_COVER && isArtworkUnavailable())));
         int solidArgb = savedSurfaceColorSlot(fullscreen) == 0
                 ? albumBackgroundColor()
                 : surfaceSolidColor(fullscreen, albumBackgroundColor());
@@ -399,6 +409,15 @@ public final class LyricsBackgroundStyle {
                 : createPanelPreviewDrawable(
                         mode, dynamicBlur, solidArgb, getCachedSurfacePhoto(appContext, fullscreen));
         return new PreviewBackground(useDynamic, animateBlur, drawable, lightSolid);
+    }
+
+    /**
+     * {@return whether the surface keeps the app's own text colours} True for the default white
+     * slot, unless a light solid background needs the dark text.
+     */
+    static boolean keepsAppTextColor(boolean fullscreen) {
+        return isDefaultTextColorSlot(savedTextColorSlot(fullscreen))
+                && !hasLightSolidBackground(fullscreen);
     }
 
     /** {@return the saved text colour of the panel or fullscreen surface} */
@@ -502,6 +521,10 @@ public final class LyricsBackgroundStyle {
 
     static boolean shouldShowSurfaceDynamicBlur(boolean fullscreen, @Nullable Bitmap photo) {
         BackgroundMode mode = savedSurfaceMode(fullscreen);
+        // Animated artwork falls back to the dynamic background when the song has none.
+        if (mode == BackgroundMode.ANIMATED_ARTWORK) {
+            return true;
+        }
         if (mode == BackgroundMode.CUSTOM_IMAGE && (photo == null || photo.isRecycled())) {
             return false;
         }
@@ -816,5 +839,39 @@ public final class LyricsBackgroundStyle {
         public int getOpacity() {
             return PixelFormat.OPAQUE;
         }
+    }
+
+    public interface PhotoPickCallback {
+        void onComplete(@Nullable Bitmap bitmap, boolean failed);
+    }
+
+    /**
+     * Lets the user pick a photo of the gallery, and decodes it with
+     * {@link #decodeSampledImage}.
+     *
+     * @param chooserTitle    Title of the app chooser.
+     * @param onDecodeStarted Runs on the main thread when a photo was picked and decoding starts.
+     */
+    public static void pickImage(Context context, String chooserTitle,
+                                                Runnable onDecodeStarted, PhotoPickCallback callback) {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT)
+                .setType("image/*")
+                .addCategory(Intent.CATEGORY_OPENABLE);
+        Context appContext = context.getApplicationContext();
+        boolean started = ActivityResultFragment.start(context, Intent.createChooser(intent, chooserTitle),
+                (resultCode, data) -> {
+                    Uri uri = data == null ? null : data.getData();
+                    if (resultCode != Activity.RESULT_OK || uri == null) {
+                        // Canceled, which is not a failure.
+                        callback.onComplete(null, false);
+                        return;
+                    }
+                    onDecodeStarted.run();
+                    Utils.runOnBackgroundThread(() -> {
+                        Bitmap decoded = decodeSampledImage(appContext, uri);
+                        Utils.runOnMainThread(() -> callback.onComplete(decoded, decoded == null));
+                    });
+                });
+        if (!started) callback.onComplete(null, true);
     }
 }

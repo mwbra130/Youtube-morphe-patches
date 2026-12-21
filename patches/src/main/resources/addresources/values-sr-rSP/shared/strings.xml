@@ -39,6 +39,9 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">Неуспешан увоз: %s</string>
   <string name="morphe_settings_navigate_up">Иди горе</string>
   <string name="morphe_settings_search_hint">Претражите подешавања</string>
+  <!-- How many switches of a group are on, such as '2 of 5 on' -->
+  <string name="morphe_switches_dialog_summary">%1$s од %2$s укључено</string>
+  <string name="morphe_settings_search_bar_hint">%s Претрага</string>
   <string name="morphe_settings_search_idle_description">Претражите Morphe подешавања</string>
   <string name="morphe_settings_screen_info_title">О програму</string>
   <string name="morphe_settings_search_no_results_title">Нису пронађени резултати за „%s”</string>
@@ -58,6 +61,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">Историја претраге је празна</string>
   <string name="morphe_settings_search_empty_history_summary">Да бисте сачували историју претраге, унесите упит за претрагу и притисните Enter</string>
   <string name="morphe_settings_search_history_title">Прикажи историју претраге подешавања</string>
+  <string name="morphe_settings_search_bar_title">Прикажи траку за претрагу у подешавањима</string>
+  <string name="morphe_settings_search_bar_summary">Екран подешавања приказује траку за претрагу са дугмадима Језик и О nama, уместо назива подешавања и дугмета за претрагу</string>
   <string name="morphe_settings_name_title">Назив Morphe подешавања</string>
   <string name="morphe_settings_name_default_item">Подразумеван</string>
   <string name="morphe_settings_name_entry_2">Додатно</string>
@@ -72,7 +77,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_new_indicator_clear_title">Обележи сва подешавања као виђена</string>
   <string name="morphe_settings_new_indicator_clear_summary">Уклони тачку са свих нових подешавања и опција</string>
   <string name="morphe_settings_new_indicator_clear_dialog_title">Обележити сва подешавања као виђена?</string>
-  <string name="morphe_settings_new_indicator_clear_dialog_message">Тачка је уклоњена са свих нових подешавања и опција. Подешавања додана будућим ажурирањима и даље ће бити истакнута.</string>
+  <string name="morphe_settings_new_indicator_clear_dialog_message">Тачка је уклоњена из свих нових подешавања и опција. Подешавања додата будућим ажурирањима и даље ће бити истакнута</string>
   <string name="morphe_show_menu_icons_title">Прикажи иконице подешавања Morphe-а</string>
   <string name="morphe_settings_menu_copy_path">Копирано: %s</string>
   <string name="morphe_language_title">Језик Morphe-a</string>
@@ -89,6 +94,9 @@ Second \"item\" text"</string>
   <string name="morphe_settings_export_file">Извоз у фајл</string>
   <string name="morphe_settings_export_file_success">Успешно извезени подешавања</string>
   <string name="morphe_settings_export_file_failed">Подешавања су успешно извезена</string>
+  <string name="morphe_settings_export_private_data_warning">"Ваша подешавања садрже приватне податке као што су API кључ, колачић или токен налога.
+
+Приватни подаци су као лозинка и никада их не треба делити"</string>
   <string name="morphe_settings_copy_too_large_title">Подешавања су превелики за копирање</string>
   <string name="morphe_settings_copy_too_large_message">"Ваша подешавања су превелика за копирање на неким тастатурама, и део подешавања може biti изгубљен.
 
@@ -96,6 +104,20 @@ Second \"item\" text"</string>
   <string name="morphe_settings_copy_without_large">Копирај без највећих</string>
   <!-- %s is a comma separated list of the setting keys that were not copied -->
   <string name="morphe_settings_copy_without_large_success">Подешавања су копирана, изузев: %s</string>
+  <string name="morphe_auto_export_title">Подешавања за ауто-извоз</string>
+  <string name="morphe_auto_export_summary_off">Искључено</string>
+  <!-- %s is the path of the folder the settings file is saved to -->
+  <string name="morphe_auto_export_summary_location">Чува се у %s</string>
+  <string name="morphe_auto_export_change_folder">Промени фолдер</string>
+  <string name="morphe_auto_export_turn_off">Искључи</string>
+  <string name="morphe_auto_export_existing_title">Датотека са подешавањима већ постоји</string>
+  <!-- %s is the name of the settings file -->
+  <string name="morphe_auto_export_existing_message">Увези подешавања из %s или замени датотеку тренутним подешавањима?</string>
+  <!-- %s is the name of the settings file -->
+  <string name="morphe_auto_export_unreadable_message">Датотека %s не може бити увезена. Заменити је тренутним подешавањима?</string>
+  <string name="morphe_auto_export_import">Увоз</string>
+  <string name="morphe_auto_export_overwrite">Препиши</string>
+  <string name="morphe_auto_export_write_failed">Није било могућности да се сачува датотека са подешавањима</string>
   <!-- Names which part of Morphe the About dialog is about, under the name "Morphe". The Morphe app says "Manager" in the same place -->
   <string name="morphe_settings_about_component">Закрпе</string>
   <string name="morphe_settings_about_version">Верзија</string>
@@ -116,6 +138,11 @@ Second \"item\" text"</string>
   <string name="morphe_settings_about_contributors_period_menu">Временски период</string>
   <!-- Under the title of the contributors, how many are listed for the period picked. %s is the number -->
   <string name="morphe_settings_about_contributors_count">%s корисника</string>
+  <!-- Card that opens when a contributor is tapped, with what they committed in the period picked -->
+  <!-- Beside the name on the card, how many commits they made in the period. %s is the number: the first string is for one, the second for any other number -->
+  <string name="morphe_settings_about_contributor_commits_one">+%s коммит</string>
+  <string name="morphe_settings_about_contributor_commits">+%s комита</string>
+  <string name="morphe_settings_about_contributor_profile">GitHub профил</string>
   <!-- People who donate to Morphe -->
   <string name="morphe_settings_about_supporters">Подржњачи</string>
   <string name="morphe_settings_about_supporters_summary">Подржњачи на Open Collective</string>
@@ -206,6 +233,7 @@ Second \"item\" text"</string>
 Понашање је нестало раније у претрази, па је могуће укључено више заставица или је један од одговора био погрешан."</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">Конфигуришите MicroG опције</string>
   <string name="microg_settings_ai_hint">Управљајте пријављивањем на Google налог, GmsCore-ом и подешавањима пуш обавештења у позади</string>
   <string name="microg_settings_summary">Отворите подешавања MicroG-а</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -240,6 +268,9 @@ Second \"item\" text"</string>
 • Сталног затварања апликације
 • Неисправног рада нотификација
 • Неисправног рада музичког плејера у позадини"</string>
+  <string name="morphe_gms_core_remote_auth_title">Пријавите се на Google апликације</string>
+  <string name="morphe_gms_core_remote_auth_summary">Омогућава пријављивање у друге Google апликације путем MicroG</string>
+  <string name="morphe_gms_core_remote_auth_not_available">Захтева ажурирање на најновији MicroG-RE</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">Отвори системски панел за дељење</string>
   <string name="morphe_open_system_share_sheet_summary">Отвора системни прозор за делење уместо оног унутар апликације при делењу садржаја</string>
@@ -275,6 +306,8 @@ Second \"item\" text"</string>
   <!-- misc.crashlog.crashLogPatch -->
   <string name="morphe_crash_log_saved_documents">Дневник пада сачуван у корисничке документе: %s</string>
   <string name="morphe_crash_log_saved">Дневник пада сачуван: %s</string>
+  <string name="morphe_crash_log_native_saved_documents">Нативни дневник падања сачуван у корисничке документе: %s</string>
+  <string name="morphe_crash_log_native_saved">Нативни дневник падања сачуван: %s</string>
   <!-- Default video quality of YouTube, YouTube Music and Reddit -->
   <!-- Translations should match the language used in 'morphe_custom_playback_speeds_auto'. -->
   <string name="morphe_video_quality_default_entry_1">Аутоматски</string>
@@ -317,31 +350,31 @@ Second \"item\" text"</string>
   <string name="morphe_settings_ai_search_summary_embedding_gemma">Пронађите подешавања описом онога што желите. Користи Gemma AI на уређају</string>
   <string name="morphe_settings_ai_search_summary_unavailable">AI претрага је доступна на новијим телефонима</string>
   <string name="morphe_settings_ai_search_delete_title">Обрисати преузете податке за AI претрагу?</string>
-  <string name="morphe_settings_ai_search_delete_message">Ослобађа %s. Ако поново изаберете Gemma Embeddings, поново ће се преуззети путем Wi-Fi мреже.</string>
+  <string name="morphe_settings_ai_search_delete_message">Ослобађа %s. Ако поново изаберете Gemma Embeddings, поново ће се преуззети путем Wi-Fi мреже</string>
   <string name="morphe_settings_ai_search_delete_confirm">Обриши</string>
   <string name="morphe_settings_ai_search_delete_keep">Зачувај</string>
-  <string name="morphe_settings_assistant_downloading">Припрема Gemini-ја… %d%%</string>
+  <string name="morphe_settings_assistant_downloading">Припрема се Gemini… %s%%</string>
   <string name="morphe_settings_assistant_downloading_starting">Припрема Gemini-ја…</string>
-  <string name="morphe_settings_assistant_looking">Тражим у %1$s…</string>
+  <string name="morphe_settings_assistant_looking">Тражи се у %s…</string>
   <string name="morphe_settings_assistant_unavailable">За паметне одговоре је потребан телефон са Gemini Nano моделом. Уместо тога се користи претрага</string>
   <string name="morphe_settings_assistant_unavailable_download">Овај телефон нема Gemini Nano. Преузмите АИ претрагу да пронађете подешавања на основу онога што мислите или наставите да користите претрагу по речима</string>
   <string name="morphe_settings_assistant_model_failed">АИ претрага није могла да се покрене на овом телефону. Уместо тога се користи претрага по речима</string>
   <string name="morphe_settings_assistant_model_download">Преузмите АИ претрагу</string>
   <string name="morphe_settings_assistant_model_download_title">Преузмети АИ претрагу?</string>
-  <string name="morphe_settings_assistant_model_download_message">АИ претрага проналази подешавања на основу онога што мислите, а не само на основу речи које куцате. Она једнократно преузима %s и ради на вашем телефону, тако да оно што куцате никада не напушта уређај.</string>
+  <string name="morphe_settings_assistant_model_download_message">AI претрага проналази подешавања на основу онога што мислите, а не само по речима које куцате. Преузима %s једном и ради на вашем телефону, тако да оно што куцате никада не напушта уређај</string>
   <string name="morphe_settings_assistant_model_download_confirm">Преузми</string>
   <string name="morphe_settings_assistant_model_cancel">Откажи преузимање</string>
-  <string name="morphe_settings_assistant_model_downloading">Преузимање АИ претраге… %d%%</string>
+  <string name="morphe_settings_assistant_model_downloading">Преузимање АИ претраге… %s%%</string>
   <string name="morphe_settings_assistant_model_verifying">Провера се преузимање…</string>
   <string name="morphe_settings_assistant_model_loading">Покреће се AI претрага…</string>
-  <string name="morphe_settings_assistant_model_indexing">Припрема се AI претрага… %d%%</string>
-  <string name="morphe_settings_assistant_model_download_failed">Преузимање није успело. Проверите повезивање и покушајте поново.</string>
-  <string name="morphe_settings_assistant_model_no_space">Недостатак простора за складиштење. За преузимање је потребно %s слободно.</string>
+  <string name="morphe_settings_assistant_model_indexing">Припрема АИ претраге… %s%%</string>
+  <string name="morphe_settings_assistant_model_download_failed">Преузимање није успело. Проверите своју конекцију и покушајте поново</string>
+  <string name="morphe_settings_assistant_model_no_space">Нема довољно простора. За преузимање је потребно %s слободно</string>
   <string name="morphe_settings_assistant_no_match">Morphe још увек не може то да уради</string>
   <string name="morphe_settings_assistant_reason_match">Подudara се са „%s”</string>
-  <string name="morphe_settings_assistant_linked_reason">Поменуо је %1$s изнад</string>
+  <string name="morphe_settings_assistant_linked_reason">Поменуо је %s изнад</string>
   <string name="morphe_settings_assistant_more">Остала подешавања која могу помоћи</string>
-  <string name="morphe_settings_assistant_builtin_header">У сопственим подешавањима %1$s</string>
-  <string name="morphe_settings_assistant_builtin_help">За tapping да отворите подешавања %1$s, а затим пратите пут.</string>
+  <string name="morphe_settings_assistant_builtin_header">У сопственим подешавањима %s</string>
+  <string name="morphe_settings_assistant_builtin_help">Закуцајте да отворите подешавања за %s, а затим пратите путњу</string>
   <string name="morphe_settings_assistant_builtin_open_cd">%1$s, отвори подешавања %2$s</string>
 </resources>

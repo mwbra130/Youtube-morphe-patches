@@ -53,7 +53,7 @@ Second \"item\" text"</string>
   <string name="morphe_automoderator_comments_entry_hide">Slėpti</string>
   <!-- layout.autoscroll.feedAutoScrollPatch -->
   <string name="morphe_feed_auto_scroll_title">Terapios automatinis ritinimas</string>
-  <string name="morphe_feed_auto_scroll_summary_on">Terapioje rodomas grodamo mygtukas, kuris lėtai ritina terapiją. Palietus terapiją, ritinimas sustoja</string>
+  <string name="morphe_feed_auto_scroll_summary_on">Srautuose rodomas grovomio mygtukas, kuris lėtai slanksto srautą. Įjungus „Slėpti navigacijos mygtukus“, telefonuose mygtukas rodomas navigacijos juostoje. Bakstelėjus srautą, slankstymas sustopstoma</string>
   <string name="morphe_feed_auto_scroll_summary_off">Terapijose nerodomas grodamo mygtukas</string>
   <string name="morphe_feed_auto_scroll_speed_title">Automatinio ritinimo greitis</string>
   <string name="morphe_feed_auto_scroll_speed_entry_slow">Lėtai</string>
@@ -61,11 +61,29 @@ Second \"item\" text"</string>
   <string name="morphe_feed_auto_scroll_speed_entry_fast">Greitai</string>
   <string name="morphe_feed_auto_scroll_speed_entry_very_fast">Labai greitai</string>
   <string name="morphe_feed_auto_scroll_start">Pradėti automatinį ritinimą</string>
-  <string name="morphe_feed_auto_scroll_stop">Stop automatinį ritinimą</string>
+  <string name="morphe_feed_auto_scroll_pause">Sustabdyti automatinį slankstymą</string>
   <!-- layout.snapscroll.snapFeedScrollPatch -->
   <string name="morphe_snap_feed_scroll_title">Tientumų srauto scrolls</string>
   <string name="morphe_snap_feed_scroll_summary_on">Kiekvienas potrykis slypia į kitos arba ankstesnės įrašo viršų. Lėtas vilkimas scrolls įprastai</string>
   <string name="morphe_snap_feed_scroll_summary_off">Potryksiai scrolls srautą laisvai</string>
+  <!-- layout.feedcards.roundedPostCardsPatch -->
+  <string name="morphe_feed_cards_title">Apvalgus įrašų kortelius</string>
+  <string name="morphe_feed_cards_summary_on">T sluostnio įrašai rodomi kaip apvalgus korteliai su tarpais aplink juos</string>
+  <string name="morphe_feed_cards_summary_off">T sluostnio įrašai rodomi kaip paprastas sąrašas su skirtukais</string>
+  <string name="morphe_feed_cards_ai_hint">Paverskite t sluostnio įrašus atskirais apvalgiu korteliais vietoj paprasto sąrašo su skirtukais</string>
+  <string name="morphe_feed_cards_corner_title">Kampų apvalgumas</string>
+  <string name="morphe_feed_cards_corner_summary">Kuo labiau yra apvalgūs kortelio kampai. 0 reiškia kvadratines korteles</string>
+  <string name="morphe_feed_cards_spacing_title">Kortelių tarpai</string>
+  <string name="morphe_feed_cards_spacing_summary">Atstumas aplink kiekvieną kortelę</string>
+  <string name="morphe_feed_cards_stacked_title">Sudėtos kortelės</string>
+  <string name="morphe_feed_cards_stacked_summary_on">Pradžios ekrano feed\'uose būsimi įrašai susidedina virš apatinės juostos kaip kortelių kalva su švelniais šešėliais</string>
+  <string name="morphe_feed_cards_stacked_summary_off">Būsimi įrašai slydo į ekraną kaip įprasta sąrašas</string>
+  <string name="morphe_feed_cards_stack_count_title">Kortelių skaičius kalvoje</string>
+  <string name="morphe_feed_cards_stack_count_summary">Kiek būsimų įrašų susidės virš apatinės juostos</string>
+  <string name="morphe_feed_cards_stack_dim_amount_title">Kalvos prislankstymas</string>
+  <string name="morphe_feed_cards_stack_dim_amount_summary">Kiek kortelės kalvoje išbluksta į foną. 0 išjungia šią funkciją</string>
+  <string name="morphe_feed_cards_stack_blur_amount_title">Krūvos aptrumpinimas</string>
+  <string name="morphe_feed_cards_stack_blur_amount_summary">Kokia krūvos kortelių dalis yra aptrumpinta. 0 išjungia šią funkciją</string>
   <!-- layout.avatars.highQualityAvatarsPatch -->
   <string name="morphe_high_quality_avatars_title">Aukštos kokybės avatarai</string>
   <string name="morphe_high_quality_avatars_summary">Rodo vartotojų avatarus pilna raišyba</string>
@@ -75,6 +93,10 @@ Second \"item\" text"</string>
   <!-- layout.exithint.hideExitHintPatch -->
   <string name="morphe_hide_exit_hint_title">Slėpti išėjimo užuominą</string>
   <string name="morphe_hide_exit_hint_summary">Grįžiant į pagrindinę aktualijų srautą nebebus rodoma užuomina \"dar kartą braukite, kad išeitumėte\". Norėdami palikti programėlę, paspauskite grįžimo mygtuką 두 kartus</string>
+  <!-- layout.navigation.changeStartPagePatch -->
+  <string name="morphe_change_start_page_title">Pradinis puslapis</string>
+  <string name="morphe_change_start_page_entry_default">Pradžia (numatytas)</string>
+  <string name="morphe_change_start_page_custom_feed">Tinkinstalasi feed…</string>
   <!-- layout.bottombar.disableBottomBarAutoHidePatch -->
   <string name="morphe_disable_bottom_bar_auto_hide_title">Laikyti juostą matomą tekstuose scrolluojant</string>
   <string name="morphe_disable_bottom_bar_auto_hide_summary">Slankstant puslapiu apatinė navigacijos juosta išlieka matoma</string>
@@ -85,6 +107,9 @@ Second \"item\" text"</string>
   <!-- layout.bottombar.highContrastNavigationButtonsPatch -->
   <string name="morphe_high_contrast_navigation_buttons_title">Didelio kontrasto mygtukai</string>
   <string name="morphe_high_contrast_navigation_buttons_summary">Rodo nenuylaustus navigacijos juostos mygtukus ir viršutines skirtukus juoda šviesiame režime ir balta tamsiame režime, vietoj pilkos spalvos</string>
+  <!-- layout.bottombar.navigationLabelSizePatch -->
+  <string name="morphe_navigation_label_size_title">Etiketės dydis</string>
+  <string name="morphe_navigation_label_size_summary">Navigacijos juostos mygtukų pavadinimų teksto dydis. Pavadinimai, kurie netelpa, baigiasi simboliais \"…\"</string>
   <!-- layout.collapseall.collapseAllCommentsPatch -->
   <string name="morphe_collapse_all_comments_title">Collapse all comments mygtukas</string>
   <string name="morphe_collapse_all_comments_summary">Rodo mygtuką šalia įrašo komentarų skaičiaus, kuris sucolpuoja arba išskleidžia visus komentarus</string>
@@ -94,6 +119,8 @@ Second \"item\" text"</string>
   <string name="morphe_collapse_all_comments_scope_entry_replies">Atsakymai (pagrindiniai komentarai lieka išskleisti)</string>
   <string name="morphe_collapse_all_comments_scope_entry_nested_replies">Atsakymai į atsakymus (tiesioginiai atsakymai lieka išskleisti)</string>
   <!-- layout.commentflair.hideCommentFlairsAndBadgesPatch -->
+  <string name="morphe_hide_comment_avatars_title">Slėpti vartotojų avatarus komentaruose</string>
+  <string name="morphe_hide_comment_avatars_summary">Slėpia avatarą šalia komentarų autorių vardų</string>
   <string name="morphe_hide_comment_community_badges_title">Slėpti bendruomenės ženkelius komentaruose</string>
   <string name="morphe_hide_comment_community_badges_summary">Slėpia bendruomenės pasiekimo ženklą šalia komentarų autorių vardų</string>
   <string name="morphe_hide_comment_user_flairs_title">Slėpti vartotojų žymas komentaruose</string>
@@ -242,6 +269,7 @@ Second \"item\" text"</string>
   <string name="morphe_glass_navigation_bar_top_tabs_width_summary">Susiaurina „Pradžios“ skirtukus link vidurio</string>
   <string name="morphe_glass_navigation_bar_width_title">Plotis</string>
   <string name="morphe_glass_navigation_bar_width_summary">Navigacijos juostos ir jos mygtukų plotis telefone</string>
+  <string name="morphe_navigation_bar_preview">Navigacijos juostos peržiūra</string>
   <!-- layout.hidepost.alwaysShowHidePatch -->
   <string name="morphe_always_show_hide_title">Visada rodyti „Slėpti“</string>
   <string name="morphe_always_show_hide_summary">Rodo „Slėpti“ nuorodą srauto įrašų meniu, taip pat kai „Reddit“ rodo rekomendacijų parinktį, pavyzdžiui, „Rodyti mažiau tokios įrašų“</string>
@@ -254,6 +282,12 @@ Second \"item\" text"</string>
   <string name="morphe_keyword_filters_hint">Reguliarus išraiškis</string>
   <string name="morphe_keyword_filters_empty">Nėra raktinių žodžių filtrų</string>
   <string name="morphe_keyword_filters_invalid">Neteisingas reguliarus išraiškis: %s</string>
+  <!-- layout.subredditfilter.subredditFiltersPatch -->
+  <string name="morphe_subreddit_filters_title">Subreddit filtrų nustatymai</string>
+  <string name="morphe_subreddit_filters_summary">Slėpkite naujienų srauto įrašus iš subredditų, kurių pavadinimas atitinka reguliarų išraiškį. Atitikimo metu registras nebus laikomas. Įrašai nebus slėpiami pačiame subreddite</string>
+  <string name="morphe_subreddit_filters_hint">Reguliarus išraiškis</string>
+  <string name="morphe_subreddit_filters_empty">Nėra jokių subreddit filtrų</string>
+  <string name="morphe_subreddit_filters_invalid">Neteisingas reguliarus išraiškis: %s</string>
   <!-- layout.mediaheight.feedMediaMaxHeightPatch -->
   <string name="morphe_feed_media_max_height_title">Maksimalus srauto medijos aukštis</string>
   <string name="morphe_feed_media_max_height_summary">Maksimalus paveikslėlių, vaizdo įrašų ir galerijų aukštis sraute, kaip jų pločio kartotinis. Aukštesnė medija apkarpoma. 1,33 yra Reddit numatytoji reikšmė</string>
@@ -285,6 +319,9 @@ Second \"item\" text"</string>
   <string name="morphe_hide_for_you_tab_summary">Slėpia pagrindinės naujienų sagių „Jums“ skirtą kartelę, kuri taip pat gali būti pavadinta „Atrasti“ arba „Tyrinėti“</string>
   <string name="morphe_hide_popular_tab_title">Paslėpti populiarių skirtuką</string>
   <string name="morphe_hide_popular_tab_summary">Paslėpia populiarių skirtuką pagrindinėje naujienų srauto</string>
+  <!-- layout.modern.savedHomeTabPatch -->
+  <string name="morphe_home_saved_tab_title">Rodyti išsaugotų duomenų skirtą</string>
+  <string name="morphe_home_saved_tab_summary">Prisijungus rodo išsaugotų duomenų skirtą pagrindinės naujienų sagių skirtukų juostoje, kurioje atidaromi jūsų išsaugoti įrašai</string>
   <!-- layout.modern.homeFeedTabsPatch -->
   <string name="morphe_disable_home_feed_swipe_title">Išjungti pagrindinio srauto braukymą</string>
   <string name="morphe_disable_home_feed_swipe_summary">Keiskite pagrindinio srauto skirtukus tik juos spustelėjus, o ne braukiant šoninėmis</string>
@@ -294,11 +331,13 @@ Second \"item\" text"</string>
   <string name="morphe_navigation_bar_profile_button_title">Profilio mygtukas viršutinėje juostoje</string>
   <string name="morphe_navigation_bar_profile_button_summary_on">Skirtukas „Jūsų“ pašalintas iš naršymo juostos. Norėdami jį atidaryti, bakstelėkite profilio piktogramą viršutinėje juostoje</string>
   <string name="morphe_navigation_bar_profile_button_summary_off">Pašalina skirtuką „Jūsų“ iš naršymo juostos ir rodo jį kaip piktogramą viršutinėje juostoje</string>
+  <string name="morphe_navigation_bar_shortcut_auto_scroll">Scrollinti</string>
+  <string name="morphe_navigation_bar_shortcut_auto_scroll_editor">Srauto automatinis scrollinimas (leisti/sustabdyti)</string>
   <string name="morphe_navigation_bar_shortcut_chat">Susirašinėjimai</string>
   <string name="morphe_navigation_bar_shortcut_chat_editor">Chatas (trumpinis)</string>
   <string name="morphe_navigation_bar_shortcut_custom_feed_hint">Arba įklijuokite렇 custom feed nuorodą</string>
   <string name="morphe_navigation_bar_shortcut_custom_feed">Individualizuota naujienų sgiuostis</string>
-  <string name="morphe_navigation_bar_shortcut_custom_feed_empty">Jūsų pasirinktos naujienų srautai pasirodys čia, kai vieną kartą atidarysite \"Custom Feeds\" iš \"Reddit\" šoninio meniu. Taip pat galite įklijuoti nuorodą į srautą, pvz., reddit.com/user/name/m/feed.</string>
+  <string name="morphe_navigation_bar_shortcut_custom_feed_empty">Jūsų pasirinkta srautų juosta atsiras čia, kai vieną kartą atidarysite „Custom Feeds“ iš „Reddit“ šoninio meniu. Taip pat galite įklijuoti srauto nuorodą, pvz., reddit.com/user/name/m/feed</string>
   <string name="morphe_navigation_bar_shortcut_custom_feed_forget">Pašalinti iš sąrašo</string>
   <string name="morphe_navigation_bar_shortcut_drafts">Juodraščiai</string>
   <string name="morphe_navigation_bar_shortcut_explore">Išnagrinėti</string>
@@ -324,9 +363,9 @@ Second \"item\" text"</string>
   <string name="morphe_navigation_bar_tab_profile">Profilis</string>
   <string name="morphe_navigation_bar_tab_search">Ieškoti</string>
   <string name="morphe_navigation_bar_tabs_title">Redaguoti naršymo juostą</string>
-  <string name="morphe_navigation_bar_tabs_dialog_summary_profile">Vilkite, kad pakeistumėte tvarką. „Pradžios“ skirtuko šalinti neišeis. Šalinant „Jūsų“ skirtuką, jis bus rodomas kaip piktograma viršutinėje juostoje. Pokyčiai įgalios perkrovus „Reddit“.</string>
-  <string name="morphe_navigation_bar_tabs_dialog_summary">Vilkite, kad pakeistumėte tvarką. „Pradžios“ ir „Jūsų“ skirtukų šalinti neišeis. Pokyčiai įgalios perkrovus „Reddit“.</string>
-  <string name="morphe_navigation_bar_tabs_full">Juostoje gali būti iki %s mygtukų. Norėdami pridėti kitą, pašalinkite vieną.</string>
+  <string name="morphe_navigation_bar_tabs_dialog_summary_profile">Vilkite, kad pakeistumėte tvarką. „Home“ negali būti pašalinta. Pašalinus „You“, ji bus rodoma kaip piktograma viršutinėje juostoje. Pokyčiai įsigalioja perkai Kravus „Reddit“</string>
+  <string name="morphe_navigation_bar_tabs_dialog_summary">Vilkite, kad pakeistumėte tvarką. „Home“ ir „You“ negali būti pašalintos. Pokyčiai įsigalioja perkai kravus „Reddit“</string>
+  <string name="morphe_navigation_bar_tabs_full">Juostoje gali būti iki %s mygtukų. Pašalinkite vieną, kad pridėtumėte kitą</string>
   <string name="morphe_navigation_bar_tabs_removed">Pašalinta</string>
   <string name="morphe_subreddit_create_button_title">Kurti mygtukas bendruomenėse</string>
   <string name="morphe_subreddit_create_button_summary">Bendruomenėse rodo mygtuką „Kurti įrašą“, kai parinktis „Kurti“ pašalinta iš navigacijos juostos</string>
@@ -374,9 +413,17 @@ Second \"item\" text"</string>
   <string name="morphe_hide_post_vote_buttons_summary">Paslepia „Upvote“ ir „Downvote“ mygtukus</string>
   <string name="morphe_hide_post_vote_count_title">Paslėpti balsavimų skaičių</string>
   <string name="morphe_hide_post_vote_count_summary">Paslepia balą tarp įrašų ir komentarų „Upvote“ bei „Downvote“ mygtukų</string>
+  <!-- layout.notifications.disableNotificationSwipeDeletePatch -->
+  <string name="morphe_disable_notification_swipe_delete_title">Išjungti brūkstelėjimą norint ištrinti pranešimus</string>
+  <string name="morphe_disable_notification_swipe_delete_summary">Saugo nuo netyčinio ištrinimo brūkstelėjant į kairę. Pranešimus vis tiek galima ištrinti per „Daugiau“ meniu</string>
   <!-- layout.postswipe.disablePostDetailSwipePatch -->
   <string name="morphe_disable_post_detail_swipe_title">Išjungti įrašų detalių braukymą</string>
   <string name="morphe_disable_post_detail_swipe_summary">Braukiant šoniniu kryptimi įraše, nebebus atidaromas kitas arba ankstesnis įrašas</string>
+  <!-- layout.posttext.showPostTextInFeedPatch -->
+  <string name="morphe_show_post_text_in_feed_title">Rodyti įrašo tekstą feed\'e</string>
+  <string name="morphe_show_post_text_in_feed_summary">Rodo nuotraukų, galerijų ir vaizdo įrašų tekstą žemiau medijos feed\'uose</string>
+  <string name="morphe_post_text_in_feed_max_lines_title">Įrašo teksto eilutės</string>
+  <string name="morphe_post_text_in_feed_max_lines_summary">Maksimalus žemiau medijos rodomų įrašo teksto eilučių skaičius</string>
   <!-- layout.profile.searchHiddenProfilesPatch -->
   <string name="morphe_search_hidden_profiles_title">Ieškoti paslėptų profilių</string>
   <string name="morphe_search_hidden_profiles_summary">Leidžia profilių paieškai rasti įrašus iš profilių, kurie slepia savo įrašus ar komentarus</string>
@@ -461,9 +508,12 @@ Second \"item\" text"</string>
 
 Programėlėje šios funkcijos įjungti nebebus galima. Galima atkurti tik išvalius programėlės duomenis."</string>
   <string name="morphe_nsfw_blocked_title">NSFW turinys išjungtas visiems laikui</string>
-  <string name="morphe_nsfw_blocked_message">Šis turinys neprieinamas, nes NSFW turinys išjungtas visiems laikui.</string>
+  <string name="morphe_nsfw_blocked_message">Šis turinys neprieinamas, nes NSFW turinys yra visiškai išjungtas</string>
   <string name="morphe_remove_nsfw_dialog_title">Paslėpti NSFW ispėjimą</string>
   <string name="morphe_remove_nsfw_dialog_summary">Automatiškai sutinka įspėjimą dėl SFW turinio, kai lankomas subredditas</string>
+  <!-- layout.toasts.hideInAppToastsPatch -->
+  <string name="morphe_hide_in_app_toasts_title">Slėpti programėlės pranešimus</string>
+  <string name="morphe_hide_in_app_toasts_summary">Slėpia „Reddit“ pranešimus, pavyzdžiui, patvirtinimus apie įrašų išsaugymą ar vaizdų atsisiuntimą</string>
   <!-- layout.suspensionbanner.hideSuspensionBannerPatch -->
   <string name="morphe_hide_suspension_banner_title">Slėpti paskabos šiltkalnį</string>
   <string name="morphe_hide_suspension_banner_summary">Slėpia šiltkalnį „Pradžioje“ ir „Gavenuose“, kol jūsų paskyros veikla yra paskabta arba užblokuota. Pati paskaba vis tiek galioja</string>
@@ -476,6 +526,14 @@ Programėlėje šios funkcijos įjungti nebebus galima. Galima atkurti tik išva
   <string name="morphe_tablet_grid_feed_summary_on">Planšetiniuose įrenginiuose srautai rodomi kaip tinklelis. Telefonuose niekas nepakeista</string>
   <string name="morphe_tablet_grid_feed_summary_off">Terapukiai rodomi kaip sąrašas</string>
   <!-- layout.theme.themePatch -->
+  <string name="morphe_theme_preview">Temos peržiūra. Bakstelėkite dalį, kad pakeistumėte jos spalvą</string>
+  <string name="morphe_theme_preview_light">Šviesi</string>
+  <string name="morphe_theme_preview_dark">Tamsi</string>
+  <string name="morphe_theme_preview_post_title">„Material You“ spalvos galiausiai pasirodė mano mėgstamose programėse</string>
+  <string name="morphe_theme_preview_indent_off">Išjungta</string>
+  <string name="morphe_theme_preview_latest">Naujausios</string>
+  <string name="morphe_theme_preview_join">Prisijungti</string>
+  <string name="morphe_theme_preview_share">Dalintis</string>
   <string name="morphe_theme_entry_pure_black">Gili juoda</string>
   <string name="morphe_theme_entry_material_you_neutral">„Material You“ (neutrali)</string>
   <string name="morphe_theme_entry_material_you_primary">„Material You“ (pagrindinė)</string>
@@ -507,23 +565,69 @@ Programėlėje šios funkcijos įjungti nebebus galima. Galima atkurti tik išva
   <string name="morphe_theme_accent_color_summary">Nuorodų, išryškintojų, balsavimų oranžinės spalvos ir užpildytų mygtukų spalva</string>
   <string name="morphe_theme_dark_title">Tamsi tema: pagrindinis fonas</string>
   <string name="morphe_theme_dark_ai_hint">Pakeiskite tamsaus režimo puslapio spalvą, įskaitant gryną juodą AMOLED arba Catppuccin</string>
-  <string name="morphe_theme_dark_summary">Už naujienų srautų, įrašų ir komentarų</string>
+  <string name="morphe_theme_dark_summary">Įrašų lapas, įrašai ir komentarai</string>
   <string name="morphe_theme_dark_color_title">Custom tamsus fonas</string>
   <string name="morphe_theme_dark_color_summary">Tamsios temos fono spalva</string>
+  <string name="morphe_theme_dark_canvas_title">Tamsi tema: už naujienų srauto</string>
+  <string name="morphe_theme_dark_canvas_summary">Viršutinė juosta, skirtukai ir sritis aplink įrašų lapą. Programos standartinis nustatymas atitinka pagrindinį foną</string>
+  <string name="morphe_theme_dark_canvas_color_title">Tamsi spalva už naujienų srautu</string>
+  <string name="morphe_theme_dark_canvas_color_summary">Tamsios temos viršutinė juosta, skirtukai ir zona aplink įrašo lapą</string>
   <string name="morphe_theme_dark_secondary_title">Tamsi tema: langeliai ir mygtukai</string>
   <string name="morphe_theme_dark_secondary_summary">Paieškos laukelis, mygtukai, kortelės ir kiti iškelti langeliai</string>
   <string name="morphe_theme_dark_secondary_color_title">Custom tamsis antrinis fonas</string>
   <string name="morphe_theme_dark_secondary_color_summary">Tamsios temos paieškos laukelis, mygtukai ir iškilę langai</string>
   <string name="morphe_theme_light_title">Šviesi tema: pagrindinis fonas</string>
-  <string name="morphe_theme_light_summary">Už naujienų srautų, įrašų ir komentarų</string>
+  <string name="morphe_theme_light_summary">Įrašo lapas, įrašai ir komentarai</string>
   <string name="morphe_theme_light_color_title">Custom šviesus fonas</string>
   <string name="morphe_theme_light_color_summary">Šviesios temos fono spalva</string>
+  <string name="morphe_theme_light_canvas_title">Šviesi tema: už naujienų srautu</string>
+  <string name="morphe_theme_light_canvas_summary">Viršutinė juosta, skirtukai ir zona aplink įrašo lapą. Programos standartinis nustatymas atitinka pagrindinį foną</string>
+  <string name="morphe_theme_light_canvas_color_title">Šviesi spalva už naujienų srautu</string>
+  <string name="morphe_theme_light_canvas_color_summary">Šviesios temos viršutinė juosta, skirtukai ir sritis aplink įrašo lapą</string>
   <string name="morphe_theme_light_secondary_title">Šviesi tema: langeliai ir mygtukai</string>
   <string name="morphe_theme_light_secondary_summary">Paieškos laukas, mygtukai, kortelės ir kiti iškelti langeliai</string>
   <string name="morphe_theme_light_secondary_color_title">Custom šviesus antrinis fonas</string>
   <string name="morphe_theme_light_secondary_color_summary">Šviesios temos paieškos laukas, mygtukai ir iškilę langeliai</string>
   <string name="morphe_theme_logo_title">Dažyti \"Reddit\" logotipo</string>
   <string name="morphe_theme_logo_summary">„Reddit“ logotype vietoj oranžinės spalvos naudojama akcentinė spalva. Pasirinkus pasirinktinę akcentinę spalvą, naudojama jūsų tiesioginio fono pagrindinė spalva</string>
+  <string name="morphe_theme_cards_title">Temos</string>
+  <string name="morphe_theme_cards_hint">Vienu paliepimu nustatoma kiekviena spalva</string>
+  <string name="morphe_theme_card_theme">%s tema</string>
+  <string name="morphe_theme_card_reddit">Reddit</string>
+  <string name="morphe_theme_card_amoled">AMOLED</string>
+  <string name="morphe_theme_card_wallpaper">Fonas</string>
+  <string name="morphe_theme_card_rose">Rožinė</string>
+  <string name="morphe_theme_card_ocean">Vandenynas</string>
+  <string name="morphe_theme_card_forest">Miškas</string>
+  <string name="morphe_theme_preview_title">Peržiūra</string>
+  <string name="morphe_theme_compare">Paspauskite ir laikykite, kad palygintumėte</string>
+  <string name="morphe_theme_compare_active">Rodo \"Reddit\"</string>
+  <string name="morphe_theme_role_canvas">Už turinio srauto</string>
+  <string name="morphe_theme_role_background">Pagrindinis fonas</string>
+  <string name="morphe_theme_role_boxes">Langeliai ir mygtukai</string>
+  <string name="morphe_theme_role_accent">Akcentas</string>
+  <string name="morphe_theme_role_canvas_hint">Viršutinė juosta, skirtukai ir sritis aplink įrašus</string>
+  <string name="morphe_theme_role_background_hint">Įrašo lapas, įrašai ir komentarai</string>
+  <string name="morphe_theme_role_boxes_hint">Paveikslėliai, avatarai, bendruomenės piktogramos ir užpildyti laukeliai</string>
+  <string name="morphe_theme_role_accent_hint">Nuorodos, \"Prisijungti\", balsai \"už\" ir pasirinktas skirtukas</string>
+  <string name="morphe_theme_picker_both">%s · šviesio ir tamsaus</string>
+  <string name="morphe_theme_picker_light">%s · šviesio</string>
+  <string name="morphe_theme_picker_dark">%s · tamsaus</string>
+  <string name="morphe_theme_picker_reset">↺ Numatytasis</string>
+  <string name="morphe_theme_picker_linked">Tapatus pasirinkimą šviesiam ir tamsiam</string>
+  <string name="morphe_theme_picker_wallpaper">Iš jūsų fono paveikslėlio</string>
+  <string name="morphe_theme_picker_colors">Spalvos</string>
+  <string name="morphe_theme_picker_custom_value">Pasirinktinis %s</string>
+  <string name="morphe_theme_contrast_good">✓ Tekstas išlieka lengvai įskaitomas (%s:1)</string>
+  <string name="morphe_theme_contrast_bad">! Tekstą gali būti sunku skaityti (%s:1)</string>
+  <string name="morphe_theme_contrast_bad_boxes">! Tekstą gali būti sunku skaityti (%s:1). Programėlė ten paliko „Reddit“ spalvą</string>
+  <string name="morphe_theme_reset_all">Atstatyti visas spalvas</string>
+  <string name="morphe_theme_reset_all_title">Atstatyti visas spalvas?</string>
+  <string name="morphe_theme_reset_all_message">Kiekviena temos spalva grįžta į originalią „Reddit“ spalvą. Logotipas ir šrifto nustatymai išlieka.</string>
+  <string name="morphe_theme_apply">Taikyti</string>
+  <string name="morphe_theme_apply_hint">Perkūrkite „Reddit“, kad naudotumėte naujas spalvas</string>
+  <string name="morphe_theme_advanced_colors_title">Išplėstinės spalvos</string>
+  <string name="morphe_theme_advanced_colors_summary">Kiekviena spalva atskirai, „Material You“ intensyvumas ir fono nuotraukos mygtukas.</string>
   <!-- layout.trending.hideTrendingShelvesPatch -->
   <string name="morphe_hide_trending_shelves_title">Slėpti Populiariausių skyrių</string>
   <string name="morphe_hide_trending_shelves_summary">Paslepia Populiariausių skyrių naujienų ir paieškos pasiūlymuose</string>
@@ -544,6 +648,48 @@ Programėlėje šios funkcijos įjungti nebebus galima. Galima atkurti tik išva
   <string name="morphe_video_background_pause">Pristabdyti</string>
   <!-- layout.videosforyou.hideVideosForYouShelfPatch -->
   <string name="morphe_hide_videos_for_you_shelf_title">Slėpti „Vaizdo įrašai jums“ sekciją</string>
+  <!-- layout.viewedposts.hideViewedPostsPatch -->
+  <string name="morphe_hide_viewed_posts_title">Slėpti peržiūrėtus įrašus</string>
+  <string name="morphe_hide_viewed_posts_summary">Įrašai, kuriuos peržiūrėjote įjungus šią funkciją, bus praleisti kitą kartą įkrantinant „Pagrindinį“, „Sekamų“ arba „Populiarių“ naujienų srautą. Puslapiuose, kuriuose nėra naujų įrašų, išlieka vienas įrašas, kad srautas tęstų įkrovimą. Peržiūrėtų įrašų sąrašas išlieka jūsų įrenginyje, o pasirinkus „Išjungti“, jis išvalomas</string>
+  <string name="morphe_hide_viewed_posts_entry_off">Išjungta</string>
+  <string name="morphe_hide_viewed_posts_entry_opened">Atidaryti įrašai</string>
+  <string name="morphe_hide_viewed_posts_entry_opened_or_seen">Atidaryti arba sraute matyti įrašai</string>
+  <string name="morphe_viewed_posts_title">Peržiūrėti įrašai</string>
+  <string name="morphe_viewed_posts_summary">Ieskoti ir vėl atidaryti funkcijos „Slėpti peržiūrėtus įrašus“ išsaugotus įrašus</string>
+  <string name="morphe_viewed_posts_empty">Dar nėra peržiūrėtų įrašų. Įjunkite funkciją „Slėpti peržiūrėtus įrašus“ ir naršykite srautą</string>
+  <string name="morphe_viewed_posts_search_hint">Ieskoti pavadinimo arba bendruomenės</string>
+  <string name="morphe_viewed_posts_no_match">Įrašų nerasta</string>
+  <string name="morphe_viewed_posts_filter_all">Visi</string>
+  <string name="morphe_viewed_posts_filter_opened">Atidaryti</string>
+  <string name="morphe_viewed_posts_filter_seen">Pamatyti</string>
+  <string name="morphe_viewed_posts_just_now">Ką tik</string>
+  <string name="morphe_viewed_posts_remove">Šalinti</string>
+  <string name="morphe_viewed_posts_clear">Išvalyti viską</string>
+  <string name="morphe_viewed_posts_clear_confirm">Pašalinti visus įrašus iš šio sąrašo? Jie vėl gali pasirodyti jūsų naujienų srautuose</string>
+  <!-- layout.swipeposts.swipePostsPatch -->
+  <string name="morphe_swipe_posts_title">Braukyti įrašus</string>
+  <string name="morphe_swipe_posts_summary">Braukite įrašu į kairę arba į dešinę sraute, kad atliktumėte veiksmą. Reikia įjungti \"Disable home feed swipe\" arba išjungti \"Home feed tabs\". Nuobraukyti įrašai bus laikomi peržiūrėti funkcijai \"Hide viewed posts\"</string>
+  <string name="morphe_swipe_posts_right_title">Braukyti į dešinę</string>
+  <string name="morphe_swipe_posts_right_summary">Kas vyksta braukiant įrašą į dešinę</string>
+  <string name="morphe_swipe_posts_left_title">Braukite į kairę</string>
+  <string name="morphe_swipe_posts_left_summary">Kas nutinka braukiant įrašą į kairę</string>
+  <string name="morphe_swipe_posts_action_entry_none">Nieko</string>
+  <string name="morphe_swipe_posts_action_entry_save">Išsaugoti arba panaikinti išsaugimą</string>
+  <string name="morphe_swipe_posts_action_entry_hide">Paslėpti</string>
+  <string name="morphe_swipe_posts_action_entry_viewed">Pažymėti kaip peržiūrėta</string>
+  <string name="morphe_swipe_posts_action_entry_follow">Sekti įrašą</string>
+  <string name="morphe_swipe_posts_action_entry_show_fewer">Rodyti mažiau panašių įrašų</string>
+  <string name="morphe_swipe_posts_action_entry_report">Pranešti</string>
+  <string name="morphe_swipe_posts_action_entry_menu">Atidaryti ⋮ meniu</string>
+  <string name="morphe_swipe_posts_label_save">Išsaugoti</string>
+  <string name="morphe_swipe_posts_label_hide">Slėpti</string>
+  <string name="morphe_swipe_posts_label_viewed">Peržiūrėta</string>
+  <string name="morphe_swipe_posts_label_follow">Sekti</string>
+  <string name="morphe_swipe_posts_label_show_fewer">Rodyti mažiau</string>
+  <string name="morphe_swipe_posts_label_report">Pranešti</string>
+  <string name="morphe_swipe_posts_label_menu">Daugiau</string>
+  <string name="morphe_swipe_posts_viewed_needs_hide">Įjunkite funkciją „Slėpti peržiūrėtus įrašus“, kad naudotumėte funkciją „Pažymėti kaip peržiūrėta“</string>
+  <string name="morphe_swipe_posts_action_unavailable">Ši veiksma šiam įrašui neprieinama</string>
   <!-- layout.volumekeys.volumeKeyNavigationPatch -->
   <string name="morphe_volume_key_navigation_title">Garsumo klavišų navigacija</string>
   <string name="morphe_volume_key_navigation_summary">Ties srautais garsumo mažinimo klavišas nukreipia į kitą įrašą, o garsumo didinimo – į ankstesnį. Įrašo puslapyje klavišai leidžia šoktelėti tarp pagrindinių komentarų ir keisti garsumą atkuriant garsą arba vaizdo įrašą</string>
@@ -554,10 +700,21 @@ Programėlėje šios funkcijos įjungti nebebus galima. Galima atkurti tik išva
   <!-- misc.autorefresh.disableHomeFeedAutoRefreshPatch -->
   <string name="morphe_disable_home_feed_auto_refresh_title">Išjungti automatinį pagrindinio srauto atnaujinimą</string>
   <string name="morphe_disable_home_feed_auto_refresh_summary">Grįžus į programėlę po kurio laiko, pagrindinis srautas nebebus automatiškai perkraunamas ir perkeltas į viršų. Traukiant žemyn atnaujinimo funkcija vis tiek veikia</string>
+  <!-- misc.chatbubbles.chatBubblesPatch -->
+  <string name="morphe_chat_bubbles_title">Atidaryti pokalbius kaip burbuliukus</string>
+  <string name="morphe_chat_bubbles_summary">Ilgai paspauskite pokalbį skiltyje „Inbox“ → „Chats“ ir bakstelėkite „Open as bubble“, kad jis liktų plauviančiame lange virš kitų programėlių. Pirmą kartą atidarytu Android puslapyje pasirinkite „All conversations can bubble“</string>
+  <string name="morphe_chat_bubbles_action">Atidaryti kaip burbuliuką</string>
+  <string name="morphe_chat_bubbles_allow">Pasirinkite „All conversations can bubble“, tada dar kartą bakstelėkite „Open as bubble“</string>
+  <string name="morphe_chat_bubbles_notifications">Įjunkite „Reddit“ pranešimus, kad naudotumėte pokalbių burbuliukus</string>
+  <string name="morphe_chat_bubbles_failed">Nepavyko atidaryti šio pokalbio kaip burbulo</string>
+  <string name="morphe_chat_bubbles_conversation_title">\"Reddit\" pokalbis</string>
+  <string name="morphe_chat_bubbles_channel">Pokalbių burbulai</string>
   <!-- misc.collapsedcomments.rememberCollapsedCommentsPatch -->
   <string name="morphe_remember_collapsed_comments_title">Įsiminti suskleistus komentarus</string>
   <string name="morphe_remember_collapsed_comments_summary">Komentarai, kuriuos suskleidžiate, lieka suskleisti, kai vėl atidarote įrašą</string>
-  <!-- misc.downloadall.downloadAllFromGalleryPatch -->
+  <!-- misc.downloads.downloadsPatch -->
+  <string name="morphe_allow_video_downloads_title">Leisti vaizdo atsisiuntimą</string>
+  <string name="morphe_allow_video_downloads_summary">Rodyti atsisiuntimo funkciją vaizdo įrašams, kurių „Reddit“ neleidžia atsisiųsti, pavyzdžiui, kai kurių subredditų vaizdo įrašams ir komentaruose esantiems vaizdo įrašams</string>
   <string name="morphe_download_all_dialog_message">Išsaugoti tik peržiūrimą elementą ar visus galerijos elementus?</string>
   <string name="morphe_download_all_all">Visus %s</string>
   <string name="morphe_download_all_done">%s elementų išsaugėta</string>
@@ -567,7 +724,6 @@ Programėlėje šios funkcijos įjungti nebebus galima. Galima atkurti tik išva
   <string name="morphe_download_all_partial">Išsaugėta %1$s iš %2$s elementų</string>
   <string name="morphe_download_all_started">Atsiunčiamas %s elementų</string>
   <string name="morphe_download_all_this_one">Tik šį</string>
-  <!-- misc.downloadlocation.downloadLocationPatch -->
   <string name="morphe_download_location_title">Atsisiuntimo vieta</string>
   <string name="morphe_download_location_account_anonymous">Anoniminis (neprisijungęs arba inkognito režimu)</string>
   <string name="morphe_download_location_account_current">%s (dabartinis)</string>
@@ -653,9 +809,11 @@ Norėdami naudoti senesnę versiją, turite &lt;b&gt;pašalinti&lt;/b&gt; „Red
   <string name="morphe_media_section_downloads_title">Atsisiuntimai</string>
   <string name="morphe_media_section_video_title">Vaizdo įrašai</string>
   <string name="morphe_misc_screen_summary">Importavimas/eksportavimas, kalba, nuorodos, bendrinimas, privatumas ir klaidų taisymas</string>
+  <string name="morphe_misc_section_inbox_title">Gaidinti laiškai</string>
   <string name="morphe_misc_section_links_title">Nuorodos</string>
   <string name="morphe_misc_section_privacy_title">Privatumas</string>
   <string name="morphe_misc_section_sharing_title">Bendrinimas</string>
+  <string name="morphe_misc_section_chat_title">Pokalbiai</string>
   <string name="morphe_navigation_screen_title">Naršymas</string>
   <string name="morphe_navigation_screen_summary">Naršymo juosta, viršutinė juosta ir šoninis meniu</string>
   <string name="morphe_navigation_bar_category_behavior">Elgsena</string>
@@ -676,76 +834,76 @@ Norėdami naudoti senesnę versiją, turite &lt;b&gt;pašalinti&lt;/b&gt; „Red
   <string name="morphe_filters_saved">Atnaujinkite naujienų srautą, kad pritaikytumėte pakeitimus</string>
   <!-- misc.assistant.settingsAssistantPatch -->
   <string name="morphe_settings_assistant_hint">pvz., padarykite apatinę juostą skaidrią, sustabdykite vaizdo įrašų automatinį paleidimą</string>
-  <string name="morphe_settings_assistant_offtopic_note">Randu tik nustatymus, leidžiančius pritaikyti ir modifikuoti %1$s programėlę. Pabandykite įvesti kažką panašaus į \"slėpti reklamuojamus įrašus\" arba \"padaryti juostą skaidrią\".</string>
-  <string name="morphe_navigation_bar_tabs_ai_hint">Atidaro redaktorius: vilkite mygtukus, kad pakeistumėte tvarką, bakstelėkite „Pašalinti“, kad paslėptumėte vieną, naudokite „Pridėti“, kad grąžintumėte Paiešką, Chat\'ą, Kūrimą arba Inboksą, arba pridėkite bendruomenės shortcut\'ą. Išsaugojus, perkraukite „Reddit“.</string>
-  <string name="morphe_finer_text_size_ai_hint">Atidaro „Reddit“ teksto dydžio slaidikliumą su tikslesniais žingsniais nuo 85 % iki 200 %.</string>
+  <string name="morphe_settings_assistant_offtopic_note">Randu tik nustatymus, kaip pritaikyti ir modifikuoti %s programėlę. Pabandykite rašyti „slėpti reklamuojamus įrašus“ arba „padaryti juostą skaidrią\"</string>
+  <string name="morphe_navigation_bar_tabs_ai_hint">Atidaro redaktorių: vilkitingite mygtukus, kad pakeistumėte tvarką, bakstelėkite „Pašalinti“, kad paslėptumėte vieną, naudokite „Pridėti“, kad grąžintumėte Paiešką, Pokalbių, Kūrimą arba Gautąsias žinutes, arba pridėkite bendruomenės shortcut\'ą. Išsaugojus, perkraukite „Reddit“</string>
+  <string name="morphe_finer_text_size_ai_hint">Atidaro „Reddit“ teksto dydžio slaidiklių juostą su tikslesniais žingsniais nuo 85 % iki 200 %</string>
   <string name="morphe_reddit_builtin_dark_mode_title">Tamsus režimas</string>
   <string name="morphe_reddit_builtin_dark_mode_path">Nustatymai &gt; Tamsus režimas &gt; Tamsus režimas</string>
-  <string name="morphe_reddit_builtin_dark_mode_does">Perjungia „Reddit“ iš šviesaus į tamsų režimą ir atvirkščiai.</string>
+  <string name="morphe_reddit_builtin_dark_mode_does">Perjungia „Reddit“ tarp šviesaus ir tamsaus režimo</string>
   <string name="morphe_reddit_builtin_auto_dark_mode_title">Automatinis tamsus režimas</string>
   <string name="morphe_reddit_builtin_auto_dark_mode_path">Nustatymai &gt; Tamsus režimas &gt; Automatinis tamsus režimas</string>
-  <string name="morphe_reddit_builtin_auto_dark_mode_does">Atitinka jūsų telefono tamsų režimą arba perjungia pagal saulės tekimo ir leidimo laiką.</string>
+  <string name="morphe_reddit_builtin_auto_dark_mode_does">Atitinka jūsų telefono tamsų režimą arba perjungia pagal saulės tekėjimą ir leidimą</string>
   <string name="morphe_reddit_builtin_themes_title">Šviesios ir tamsios temos</string>
   <string name="morphe_reddit_builtin_themes_path">Nustatymai &gt; Tamsus režimas &gt; Šviesi tema / Tamsi tema</string>
-  <string name="morphe_reddit_builtin_themes_does">Pasirinkite „Reddit“ spalvų temą, pavyzdžiui, „Night“ arba „Midnight“ (AMOLED).</string>
+  <string name="morphe_reddit_builtin_themes_does">Pasirinkite „Reddit“ spalvų temą, pavyzdžiui, „Naktinė“ arba „Vidurnaktinė“ (AMOLED)</string>
   <string name="morphe_reddit_builtin_default_view_title">Pabažginimo vaizdas</string>
   <string name="morphe_reddit_builtin_default_view_path">Nustatymai &gt; Vaizdo parinktys &gt; Pabažginimo vaizdas</string>
-  <string name="morphe_reddit_builtin_default_view_does">Rodo naujienų srautus kaip dideles korteles arba kompaktiškas eilutes.</string>
+  <string name="morphe_reddit_builtin_default_view_does">Rodo naujienų sagią kaip dideles korteles arba kompaktiškas eilutes</string>
   <string name="morphe_reddit_builtin_thumbnails_title">Miniatūros</string>
   <string name="morphe_reddit_builtin_thumbnails_path">Nustatymai &gt; Vaizdo parinktys &gt; Miniatūros</string>
-  <string name="morphe_reddit_builtin_thumbnails_does">Visada rodyti, niekada nerodyti arba laikytis bendruomenės nustatymų įrašų miniaturūoms.</string>
+  <string name="morphe_reddit_builtin_thumbnails_does">Visada rodo, niekada nerodo arba atitinka bendruomenės nustatymus įrašų miniaturoms</string>
   <string name="morphe_reddit_builtin_show_mature_title">Rodyti turinį sulaukusios auditorijos</string>
   <string name="morphe_reddit_builtin_show_mature_path">Nustatymai &gt; Peržiūros parinktys &gt; Rodyti turinį sulaukusios auditorijos</string>
-  <string name="morphe_reddit_builtin_show_mature_does">Rodo arba slepia turinį sulaukusios auditorijos (NSFW) įrašus. Turite patvirtinti, kad esate vyresni nei 18 metų.</string>
+  <string name="morphe_reddit_builtin_show_mature_does">Rodo arba slėpia turinį su žyma „suaugusiems“ (NSFW). Turite patvirtinti, kad esate vyresni nei 18 metų</string>
   <string name="morphe_reddit_builtin_blur_mature_title">Klaustumą turinį sulaukusios auditorijos</string>
   <string name="morphe_reddit_builtin_blur_mature_path">Nustatymai &gt; Peržiūros parinktys &gt; Klaustumą turinį sulaukusios auditorijos, kol paliesite, kad peržiūrėtumėte</string>
-  <string name="morphe_reddit_builtin_blur_mature_does">Klaustuma nuotraukas ir vaizdo įrašus sulaukusios auditorijos, kol juos paliesite.</string>
+  <string name="morphe_reddit_builtin_blur_mature_does">Klaido nuotraukas ir vaizdo įrašus su žyma „suaugusiems“, kol juos paliesite</string>
   <string name="morphe_reddit_builtin_low_data_title">Mažo duomenų naudojimo režimas</string>
   <string name="morphe_reddit_builtin_low_data_path">Nustatymai &gt; Duomenų naudojimas &gt; Mažo duomenų naudojimo režimas</string>
-  <string name="morphe_reddit_builtin_low_data_does">Naudojama mažiau duomenų vaizdo įrašams, vaizdams ir animacijoms.</string>
+  <string name="morphe_reddit_builtin_low_data_does">Naudoja mažiau duomenų vaizdo įrašams, nuotraukoms ir animacijoms</string>
   <string name="morphe_reddit_builtin_text_size_title">Padidinti teksto dydį</string>
   <string name="morphe_reddit_builtin_text_size_path">Nustatymai &gt; Prieigibility &gt; Padidinti teksto dydį</string>
-  <string name="morphe_reddit_builtin_text_size_does">Padidina arba sumažina „Reddit“ teksto dydį.</string>
+  <string name="morphe_reddit_builtin_text_size_does">Didina arba mažina „Reddit“ teksto dydį</string>
   <string name="morphe_reddit_builtin_autoplay_videos_title">Automatinis vaizdo įrašų peržiūros paleidimas</string>
   <string name="morphe_reddit_builtin_autoplay_videos_path">Nustatymai &gt; Prieigibility &gt; Medienos ir animacijos &gt; Automatinis vaizdo įrašų peržiūros paleidimas</string>
-  <string name="morphe_reddit_builtin_autoplay_videos_does">Vaizdo įrašai leidžiami automatiškai visada, tik naudojant „Wi-Fi“ arba niekada.</string>
+  <string name="morphe_reddit_builtin_autoplay_videos_does">Automatiškai paleidžia vaizdo įrašus visada, tik naudojant Wi-Fi arba niekada</string>
   <string name="morphe_reddit_builtin_autoplay_gifs_title">Automatinis animuotų vaizdų paleidimas</string>
   <string name="morphe_reddit_builtin_autoplay_gifs_path">Nustatymai &gt; Prieigibility &gt; Medienos ir animacijos &gt; Automatinis animuotų vaizdų paleidimas</string>
-  <string name="morphe_reddit_builtin_autoplay_gifs_does">Automatiškai groja GIF failus.</string>
+  <string name="morphe_reddit_builtin_autoplay_gifs_does">Automatiškai paleidžia GIF failus</string>
   <string name="morphe_reddit_builtin_reduce_motion_title">Sumažinti judesius</string>
   <string name="morphe_reddit_builtin_reduce_motion_path">Nustatymai &gt; Prieigą &gt; Medija ir animacijos &gt; Sumažinti judesius</string>
-  <string name="morphe_reddit_builtin_reduce_motion_does">Pašalina nebūtiną animaciją ir ekrano perėjimus.</string>
+  <string name="morphe_reddit_builtin_reduce_motion_does">Pašalina nebūtinas animacijas ir ekrano perėjimus</string>
   <string name="morphe_reddit_builtin_language_title">Kalba ir vertimai</string>
   <string name="morphe_reddit_builtin_language_path">Nustatymai &gt; Kalbos nustatymai &gt; Kalba ir vertimai</string>
-  <string name="morphe_reddit_builtin_language_does">Nustato programėlės kalbą, kalbas, kuriomis skaitote, ir vertimus.</string>
+  <string name="morphe_reddit_builtin_language_does">Nustato programėlės kalbą, kalbas, kuriomis skaitote, ir vertimus</string>
   <string name="morphe_reddit_builtin_open_links_title">Atidaryti nuorodas</string>
   <string name="morphe_reddit_builtin_open_links_path">Nustatymai &gt; Išplėstini &gt; Atidaryti nuorodas</string>
-  <string name="morphe_reddit_builtin_open_links_does">Atidaro tinklo nuorodas „Reddit“ programoje arba jūsų standartinėje naršyklėje.</string>
+  <string name="morphe_reddit_builtin_open_links_does">Atveria svetainės nuorodas „Reddit“ programėlėje arba jūsų naudojamame naršyklėje</string>
   <string name="morphe_reddit_builtin_comment_sort_title">Komentarų rūšiavimo standartas</string>
   <string name="morphe_reddit_builtin_comment_sort_path">Nustatymai &gt; Išplėstiniai &gt; Komentarų rūšiavimo standartas</string>
-  <string name="morphe_reddit_builtin_comment_sort_does">Pagal nutirstą nustatymą rūšuoja komentarus pagal geriausius, populiariausius, naujausius, seniausius ir kt.</string>
+  <string name="morphe_reddit_builtin_comment_sort_does">Pagalbažuciaus rūšys komentarus pagal geriausius, populiariausius, naujausius, seniausius ir kitus kriterijus</string>
   <string name="morphe_reddit_builtin_comment_jump_title">Komentarų šokinimo mygtukas</string>
   <string name="morphe_reddit_builtin_comment_jump_path">Nustatymai &gt; Išplėstiniai &gt; Komentarų šokinimo mygtukas</string>
-  <string name="morphe_reddit_builtin_comment_jump_does">Rodo mygtuką, kuris šoka prie kito aukščiausio lygio komentaro.</string>
+  <string name="morphe_reddit_builtin_comment_jump_does">Rodo mygtuką, leidžiantį šoktelėti į kitą aukščiausio lygio komentarą</string>
   <string name="morphe_reddit_builtin_keyword_highlights_title">Komentarų raktažodžių paryškinimas</string>
   <string name="morphe_reddit_builtin_keyword_highlights_path">Nustatymai &gt; Išplėstiniai &gt; Komentarų raktažodžių paryškinimas</string>
-  <string name="morphe_reddit_builtin_keyword_highlights_does">Komentaruose paryškina raktinius žodžius, paspaudus kuriuos galima ieškoti.</string>
+  <string name="morphe_reddit_builtin_keyword_highlights_does">Komentaruose išryškina raktinius žodžius, spustelėjus kuriuos galima ieškoti</string>
   <string name="morphe_reddit_builtin_image_attribution_title">Išsaugoto vaizdo autorystė</string>
   <string name="morphe_reddit_builtin_image_attribution_path">Nustatymai &gt; Išplėstiniai &gt; Išsaugoto vaizdo autorystė</string>
-  <string name="morphe_reddit_builtin_image_attribution_does">Prideda „Reddit“ autorystę prie išsaugomų arba bendrinamų vaizdų.</string>
+  <string name="morphe_reddit_builtin_image_attribution_does">Prideda „Reddit“ atribucioną prie išsaugotų arba bendrinamų nuotraukų</string>
   <string name="morphe_reddit_builtin_notifications_title">Pranešimai</string>
   <string name="morphe_reddit_builtin_notifications_path">Nustatymai &gt; paskyros nustatymai &gt; Valdyti pranešimus</string>
-  <string name="morphe_reddit_builtin_notifications_does">Pasirinkite, kurios žinutės ir veikla siųs jums „push“ arba įrašų pranešimus.</string>
+  <string name="morphe_reddit_builtin_notifications_does">Pasirinkite, kurios žinutės ir veikla siųs jums išskleidžiamuosius arba įrašų pranešimus</string>
   <string name="morphe_reddit_builtin_chat_permissions_title">Chat leidimai</string>
   <string name="morphe_reddit_builtin_chat_permissions_path">Nustatymai &gt; paskyros nustatymai &gt; pokalbių leidimai</string>
-  <string name="morphe_reddit_builtin_chat_permissions_does">Valdo, kas gali siųsti jums pokalbius ir pokalbių užrequests.</string>
+  <string name="morphe_reddit_builtin_chat_permissions_does">Valdo, kas gali siųsti jums pokalbius ir pokalbių užklausas</string>
   <string name="morphe_reddit_builtin_muted_communities_title">Tildytos bendruomenės</string>
   <string name="morphe_reddit_builtin_muted_communities_path">Nustatymai &gt; paskyros nustatymai &gt; valdyti tildytas bendruomenes</string>
-  <string name="morphe_reddit_builtin_muted_communities_does">Rodo sąrašą bendruomenių, kurias tildėte, kad jų nebūtų jūsų naujienų srautuose.</string>
+  <string name="morphe_reddit_builtin_muted_communities_does">Rodo sutildytų bendruomenių sąrašą, kad jos nepatektų į jūsų naujienų srautus</string>
   <string name="morphe_reddit_builtin_blocked_accounts_title">Blokuotos paskyros</string>
   <string name="morphe_reddit_builtin_blocked_accounts_path">Nustatymai &gt; paskyros nustatymai &gt; valdyti blokuotas paskyras</string>
-  <string name="morphe_reddit_builtin_blocked_accounts_does">Rodo blokuotų paskyrų sąrašą ir leidžia jas atrakinti.</string>
+  <string name="morphe_reddit_builtin_blocked_accounts_does">Rodo užblokuotų paskyrų sąrašą ir leidžia jas atrakinti</string>
   <string name="morphe_reddit_builtin_account_title">Paskyros nustatymai</string>
   <string name="morphe_reddit_builtin_account_path">Nustatymai &gt; Paskyros nustatymai</string>
-  <string name="morphe_reddit_builtin_account_does">El. paštas, slaptažodis, prijungtos paskyros ir vieta.</string>
+  <string name="morphe_reddit_builtin_account_does">El. paštas, slaptažodis, prijungtos paskyros ir vieta</string>
 </resources>

@@ -17,7 +17,6 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowMetrics;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
@@ -147,7 +146,10 @@ public class FullscreenVideoScalePatch {
                         (v, l, t, r, b, ol, ot, or, ob) -> applyScale()
                 );
             }
-            applyScale();
+            // Posted: this runs while YouTube builds its player dependencies, and the caption
+            // viewport check reads MainActivity.isInPictureInPictureMode(), which can build the
+            // PiP controller and so this overlay again, endlessly.
+            Utils.runOnMainThread(FullscreenVideoScalePatch::applyScale);
         } catch (Exception ex) {
             Logger.printException(() -> "attachPlayerOverlay failure", ex);
         }
@@ -173,7 +175,7 @@ public class FullscreenVideoScalePatch {
      * Injection point.
      * Records the encoded video size so Stretch/Zoom can map non-16:9 content.
      */
-    public static List<FormatInterface> setVideoAspectRatio(@NonNull String videoId, @NonNull List<FormatInterface> adaptiveFormats) {
+    public static List<FormatInterface> setVideoAspectRatio(String videoId, List<FormatInterface> adaptiveFormats) {
         if (ShortsPlayerState.isOpen()) {
             Logger.printDebug(() -> "Ignoring shorts video aspect ratio, videoId: " + videoId);
             return adaptiveFormats;
@@ -271,8 +273,9 @@ public class FullscreenVideoScalePatch {
         final float centerX = location[0] + view.getLeft() - parent.getScrollX() + viewW / 2f;
         final float centerY = location[1] + view.getTop() - parent.getScrollY() + viewH / 2f;
 
-        float scaleX = DisableFullscreenGesturesPatch.getPinchScale();
-        float scaleY = scaleX;
+        final float pinchScale = DisableFullscreenGesturesPatch.getPinchScale();
+        float scaleX = pinchScale;
+        float scaleY = pinchScale;
         float translationX = displayW / 2f - centerX;
         float translationY = displayH / 2f - centerY;
 
@@ -587,33 +590,35 @@ public class FullscreenVideoScalePatch {
         if (cached != null && cached.isAttachedToWindow() && cached.getWidth() > 0) {
             return cached;
         }
+        View found = findPlayerView(overlayRef.get());
+        if (found != null) {
+            playerViewRef = new WeakReference<>(found);
+        }
+        return found;
+    }
 
+    /**
+     * @return The player view in the window of the activity, else in the window of the player overlay,
+     *         or null if neither window has one.
+     */
+    @Nullable
+    static View findPlayerView(@Nullable View overlay) {
         Activity activity = Utils.getActivity();
         if (activity != null) {
             Window window = activity.getWindow();
             if (window != null) {
                 View found = findPlayerView(window.getDecorView(), 0);
                 if (found != null) {
-                    playerViewRef = new WeakReference<>(found);
                     return found;
                 }
             }
         }
-
-        View overlay = overlayRef.get();
-        if (overlay != null) {
-            View found = findPlayerView(overlay.getRootView(), 0);
-            if (found != null) {
-                playerViewRef = new WeakReference<>(found);
-                return found;
-            }
-        }
-        return null;
+        return overlay == null ? null : findPlayerView(overlay.getRootView(), 0);
     }
 
     @Nullable
     private static View findPlayerView(View view, int depth) {
-        if (depth > 16 || view == null) {
+        if (depth > 18 || view == null) {
             return null;
         }
         String name = view.getClass().getName();

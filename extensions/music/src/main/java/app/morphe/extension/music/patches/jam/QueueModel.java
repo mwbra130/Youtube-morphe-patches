@@ -12,6 +12,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 
 import app.morphe.extension.music.shared.VideoInformation;
+import app.morphe.extension.shared.Logger;
 
 /** Sanitized native display model: content ID and public display metadata only. */
 @SuppressWarnings("unused")
@@ -64,10 +65,6 @@ public final class QueueModel {
         return text(LABEL_TEXT_FIELD, value);
     }
 
-    public static byte[] encode(String video, String title, String artist) {
-        return encode(video, title, artist, "");
-    }
-
     public static String thumbnail(String url, String video) {
         if (url != null && url.length() < 2048) try {
             URI uri = URI.create(url);
@@ -81,8 +78,9 @@ public final class QueueModel {
                     host.equals("lh3.googleusercontent.com") ||
                     host.equals("lh3.ggpht.com"))
             ) return url;
-        } catch (IllegalArgumentException ignored) {
+        } catch (IllegalArgumentException ex) {
             // Invalid artwork URLs use the known YouTube thumbnail fallback.
+            Logger.printDebug(() -> "Invalid artwork URL: " + url, ex);
         }
         return "https://i.ytimg.com/vi/" + video + "/hqdefault.jpg";
     }

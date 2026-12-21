@@ -13,6 +13,7 @@ package app.morphe.extension.shared.settings.preference;
 import static app.morphe.extension.shared.StringRef.str;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Insets;
@@ -34,7 +35,11 @@ import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.patches.BaseAppRefreshRatePatch;
 import app.morphe.extension.shared.patches.CustomFontPatch;
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
 import app.morphe.extension.shared.settings.BaseActivityHook;
+import app.morphe.extension.shared.settings.SharedSettings;
+import app.morphe.extension.shared.settings.SharedYouTubeSettings;
+import app.morphe.extension.shared.settings.search.BaseSearchViewController;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.LanguageDirection;
@@ -48,6 +53,34 @@ public class ToolbarPreferenceFragment extends AbstractPreferenceFragment {
         if (requestCode == CustomFontFilePreference.PICK_FONT_REQUEST_CODE && CustomFontPatch.isPatchIncluded()) {
             CustomFontFilePreference.handleActivityResult(getContext(), resultCode, data);
         }
+    }
+
+    /**
+     * Sorts the main settings screen, sets the toolbar of its screens, removes the settings
+     * this install cannot use and marks the new settings.
+     */
+    protected void initializeMainScreen(PreferenceScreen screen) {
+        sortPreferenceGroups(screen);
+        setPreferenceScreenToolbar(screen);
+
+        // Clunky work around until preferences are custom classes that manage themselves.
+        // A mount (root) install has its branding applied while patching and cannot change
+        // it at runtime. But the preferences must be added during patching because of
+        // difficulties detecting during patching if it's a root installation. So instead
+        // the non-functional preferences are removed during runtime.
+        if (GmsCoreSupportPatch.isPackageNameOriginal()) {
+            removePreferences(
+                    SharedYouTubeSettings.CUSTOM_BRANDING_ICON.key,
+                    SharedYouTubeSettings.CUSTOM_BRANDING_NOTIFICATION_ICON.key,
+                    SharedYouTubeSettings.CUSTOM_BRANDING_NAME.key);
+        }
+
+        // The search bar of the main screen has an About button instead.
+        if (SharedSettings.SETTINGS_SEARCH_BAR.get()) {
+            removePreferences("morphe_about");
+        }
+
+        NewSettingsIndicator.markNewPreferences(screen);
     }
 
     /**
@@ -149,7 +182,14 @@ public class ToolbarPreferenceFragment extends AbstractPreferenceFragment {
                             // Allow package-specific post-toolbar setup.
                             onPostToolbarSetup(toolbar, preferenceScreenDialog);
 
-                            rootView.addView(toolbar, 0);
+                            rootView.addView(BaseSearchViewController.wrapToolbarWithSearchBar(toolbar), 0);
+                            Activity activity = getActivity();
+                            BaseSearchViewController searchController = activity == null
+                                    ? null
+                                    : createSubPageSearchController(activity, toolbar, (PreferenceScreen) childScreen);
+                            if (searchController != null) {
+                                searchController.initializeSearchData();
+                            }
                             return false;
                         }
                 );
@@ -246,4 +286,13 @@ public class ToolbarPreferenceFragment extends AbstractPreferenceFragment {
      * Allows subclasses to perform actions after toolbar setup.
      */
     protected void onPostToolbarSetup(Toolbar toolbar, Dialog preferenceScreenDialog) {}
+
+    /**
+     * @return The search controller of a sub-page, or null if the settings have no search.
+     */
+    @Nullable
+    protected BaseSearchViewController createSubPageSearchController(
+            Activity activity, Toolbar toolbar, PreferenceScreen subPage) {
+        return null;
+    }
 }

@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/4576
+ * https://github.com/MorpheApp/morphe-patches/pull/6375
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -26,6 +27,8 @@ import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.Xfermode;
 import android.graphics.drawable.Drawable;
+import android.media.MediaCodec;
+import android.media.MediaFormat;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -43,9 +46,11 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -53,18 +58,21 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.theme.ThemeColorPatch;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.youtube.patches.AmbientModePatch;
-import app.morphe.extension.youtube.patches.FeedCardLayoutPatch;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PlayerType;
 
@@ -104,6 +112,35 @@ public final class AmbientLightController {
     }
 
     private static final long CAPTURE_INTERVAL_MS = 66;
+
+    /**
+     * Fewer captures of the video, for less work. Each new light then comes in over the one before it in
+     * steps on the GPU, so the light changes as often as it does without this and follows the video a little
+     * later. A scene cut would be seen late between two captures, so a frame that is likely one is captured
+     * as it goes to the screen.
+     */
+    public enum BatterySaving {
+        OFF(CAPTURE_INTERVAL_MS, 1),
+        BALANCED(2 * CAPTURE_INTERVAL_MS, 2),
+        MAXIMUM(3 * CAPTURE_INTERVAL_MS, 3);
+
+        /** Milliseconds from one capture to the next. */
+        final long captureInterval;
+        /** In how many frames a new light comes in. */
+        final int steps;
+
+        BatterySaving(long captureInterval, int steps) {
+            this.captureInterval = captureInterval;
+            this.steps = steps;
+        }
+    }
+
+    /**
+     * Read once, as the codec hooks must follow every frame of a decoder from its start.
+     */
+    private static final BatterySaving BATTERY_SAVING = ENABLED
+            ? Settings.ENHANCED_AMBIENT_MODE_BATTERY_SAVING.get() : BatterySaving.OFF;
+
     private static final long STILL_CAPTURE_INTERVAL_MS = 500;
     /** Failed captures in a row after which capturing slows down, as with DRM protected video. */
     private static final int CAPTURE_FAILURES_BEFORE_BACKOFF = 8;
@@ -113,7 +150,10 @@ public final class AmbientLightController {
     private static final int STILL_CAPTURES_BEFORE_SLOWDOWN = 8;
     /** Video time reports stop while paused, and arrive about once a second while playing. */
     private static final long PLAYING_TIMEOUT_MS = 2_000;
+    /** How often the page is cleared again while its layout changes. */
     private static final long PAGE_SCAN_INTERVAL_MS = 1_000;
+    /** How often the page is cleared again while its layout stays the same. */
+    private static final long PAGE_IDLE_SCAN_INTERVAL_MS = 5_000;
     /** How far into a video its first light waits for a picture that is not black and that stays. */
     private static final long VIDEO_START_MS = 1_000;
     private static final long RETRY_DELAY_MS = 300;
@@ -199,9 +239,64 @@ public final class AmbientLightController {
     private static boolean observerRegistered;
     private static boolean active;
     private static boolean tickScheduled;
-    private static volatile boolean captureInFlight;
+    private static boolean unveilScheduled;
+    /** The timer on the main thread starts captures, and so does the thread of the player for a scene cut. */
+    private static final AtomicBoolean captureInFlight = new AtomicBoolean();
     private static final AtomicInteger captureFailures = new AtomicInteger();
+
+    /** Per-video-decoder coded frame state, supporting multiple simultaneous decoders and AVC B-frames. */
+    private static final class CodecState {
+        @Nullable
+        String readMime;
+        float inputPeak;
+        final CodedFrameQueue queue = new CodedFrameQueue();
+
+        CodecState(@Nullable String readMime) {
+            this.readMime = readMime;
+        }
+    }
+
+    private static final Object codedLock = new Object();
+    /** Active video decoders mapped to their PTS-ordered frame queues. Guarded by {@link #codedLock}. */
+    private static final Map<MediaCodec, CodecState> videoCodecs = new WeakHashMap<>();
+    /** Non-video or encoder codecs ignored on subsequent inputs. Guarded by {@link #codedLock}. */
+    private static final Set<MediaCodec> otherCodecs = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final float INPUT_PEAK_DECAY = 0.98f;
+    /** Where the frame type cannot be read, a frame this much larger than the peak is likely a cut. */
+    private static final float LARGE_FRAME_RATIO = 2f;
+    /** A coded frame of fewer bytes holds no new picture. */
+    private static final int MIN_PICTURE_BYTES = 1_500;
+    /** The codec may queue a frame a moment after it was told to release it. */
+    private static final long CUT_CAPTURE_DELAY_MS = 6;
+    /** A frame is released to the screen less than this before it is shown. */
+    private static final long MAX_RELEASE_AHEAD_NS = 250_000_000;
+    /** If the capture in flight is of a frame that is likely a scene cut. */
+    private static volatile boolean captureOfCut;
+    /** When the frame of such a capture is shown, on the clock of System.nanoTime(). */
+    private static volatile long captureShownAt;
+    /** The coded size of the frame of such a capture. */
+    private static volatile int captureCodedSize;
+    /** When such a frame is shown that was released while a capture was in flight, or 0. */
+    private static final AtomicLong pendingCut = new AtomicLong();
+    private static volatile int pendingCutSize;
+    /**
+     * The coded size of the last key frame whose capture found nothing new, or 0. A video of a still
+     * picture repeats its key frame every few seconds, nearly to the byte.
+     */
+    private static volatile int stillKeySize;
+    /** If the newest light is shown at once, and not in steps. Worker thread. */
+    private static boolean snapLight;
+    /** The layout and the light the surface shows, for the steps to the next one. Worker thread. */
+    @Nullable
+    private static Layout steppedLayout;
+    private static int steppedVersion = -1;
+    /** Counts the lights that come in by steps, so that the steps of a light end with the next one. Worker thread. */
+    private static int stepRun;
     private static long lastPageScan;
+    /** If the layout of the window changed since the page was last cleared. Main thread. */
+    private static boolean pageLayoutChanged;
+    /** If the page must be cleared again before the next frame, as the page color changed. Main thread. */
+    private static boolean pageScanNeeded;
     private static volatile int pageColor;
     private static volatile int appPageColor;
     /** Set once the first light frame is showing, so the page is never see-through over nothing. */
@@ -279,6 +374,8 @@ public final class AmbientLightController {
     /** The Ambient mode toggle of the player flyout menu, which turns the light off too. */
     private static volatile boolean ambientModeToggle = true;
     private static volatile boolean seeThrough;
+    /** The page scrolled or was laid out since it was last looked at for the blurred images of the thumbnails. */
+    private static boolean thumbnailBlursUnchecked;
     private static volatile int buttonMaxWidth;
     private static volatile int buttonMaxHeight;
     private static volatile long lastVideoTime = -1;
@@ -327,10 +424,11 @@ public final class AmbientLightController {
     private static int[] coverVideo = new int[0];
     /** If a panel was open over the page when the cover was last chosen. */
     private static boolean coverPanel;
-    private static float[] encodedLight = new float[0];
-    private static float[] presentedLight = new float[0];
     private static float[] lightSoft = new float[0];
     private static float[] lightScratch = new float[0];
+    /** The light that is made, as half floats. It replaces {@link #halfFloats} if it differs visibly. */
+    private static short[] newHalfFloats = new short[0];
+    /** The light that is shown, as half floats. */
     private static short[] halfFloats = new short[0];
     /** Counts the lights in {@link #halfFloats}. Worker thread. */
     private static int lightVersion;
@@ -361,7 +459,13 @@ public final class AmbientLightController {
         return true;
     };
 
+    private static final ViewTreeObserver.OnGlobalLayoutListener globalLayoutListener = () -> {
+        pageLayoutChanged = true;
+        thumbnailBlursUnchecked = true;
+    };
+
     private static final ViewTreeObserver.OnScrollChangedListener scrollListener = () -> {
+        thumbnailBlursUnchecked = true;
         if (SystemClock.uptimeMillis() - lastPageTouch <= TOUCH_SCROLL_WINDOW_MS) onInteraction(true);
     };
 
@@ -371,12 +475,12 @@ public final class AmbientLightController {
      */
     private static final View.OnAttachStateChangeListener overlayAttachListener = new View.OnAttachStateChangeListener() {
         @Override
-        public void onViewAttachedToWindow(View overlay) {
+        public void onViewAttachedToWindow(@NonNull View overlay) {
             mainHandler.post(AmbientLightController::onStateChanged);
         }
 
         @Override
-        public void onViewDetachedFromWindow(View overlay) {
+        public void onViewDetachedFromWindow(@NonNull View overlay) {
         }
     };
 
@@ -394,6 +498,8 @@ public final class AmbientLightController {
     private static final Map<Drawable, Boolean> pendingDrawables = new WeakHashMap<>();
     /** Drawables the light shows through. Main thread. */
     private static final Map<Drawable, Boolean> seeThroughDrawables = new WeakHashMap<>();
+    /** RenderNext views with a background of the page color, and if the light shows through it. Main thread. */
+    private static final Map<View, Boolean> renderNextViews = new WeakHashMap<>();
 
     /**
      * Injection point.
@@ -447,11 +553,10 @@ public final class AmbientLightController {
      */
     public static int getLithoColor(Drawable drawable, int color) {
         // The glow of the home and channel pages.
-        final int pageColor = PageAmbientColors.getLithoColor(drawable, color);
-        if (pageColor != color) return pageColor;
+        final int feedGlowColor = PageAmbientColors.getLithoColor(drawable, color);
+        if (feedGlowColor != color) return feedGlowColor;
 
-        // The cards of the feed card layout stay opaque, as their content has its own opaque backgrounds.
-        if (!seeThrough || FeedCardLayoutPatch.cardBackgrounds.containsKey(drawable)) return color;
+        if (!seeThrough) return color;
 
         try {
             final int replacement = AmbientLightMath.seeThroughColor(color, pageColor, appPageColor);
@@ -480,6 +585,78 @@ public final class AmbientLightController {
         } catch (Exception ex) {
             Logger.printException(() -> "getLithoColor failure", ex);
             return color;
+        }
+    }
+
+    /**
+     * Injection point.
+     *
+     * @param unit The RenderNext paint unit that draws a background.
+     * @return The color to draw the background with, as {@link #getLithoColor(Drawable, int)} does for Litho.
+     */
+    public static int getRenderNextColor(Object unit, int color) {
+        // The glow of the home and channel pages.
+        final int feedGlowColor = PageAmbientColors.getRenderNextColor(unit, color);
+        if (feedGlowColor != color) return feedGlowColor;
+
+        if (!ENABLED) return color;
+
+        try {
+            final int replacement = AmbientLightMath.seeThroughColor(color, pageColor, appPageColor);
+            if (replacement == color) {
+                PageAmbientColors.keepRenderNextColor(unit);
+                return color;
+            }
+            View view = ElementHostsPatch.getBackgroundView(unit);
+            if (view == null || Looper.myLooper() != Looper.getMainLooper()) return color;
+            if (!seeThrough) {
+                PageAmbientColors.keepRenderNextColor(unit);
+                return color;
+            }
+            Rect bounds = ElementHostsPatch.getBounds(view, unit);
+            if (replacement == 0 && (SeeThroughPage.keepsRenderNextBackground(view)
+                    || (bounds.width() < maxButtonWidth(view) && bounds.height() < buttonMaxHeight))) {
+                PageAmbientColors.keepRenderNextColor(unit);
+                return color;
+            }
+            if (!isInWatchPage(view)) {
+                renderNextViews.putIfAbsent(view, Boolean.FALSE);
+                PageAmbientColors.keepRenderNextColor(unit);
+                return color;
+            }
+            renderNextViews.put(view, Boolean.TRUE);
+            return PageAmbientColors.seeThroughRenderNextColor(view, unit, bounds, color, replacement);
+        } catch (Exception ex) {
+            Logger.printException(() -> "getRenderNextColor failure", ex);
+            return color;
+        }
+    }
+
+    private static boolean isInWatchPage(View view) {
+        View page = pageRef.get();
+        View root = rootRef.get();
+        if (page == null || root == null || view.getRootView() != root) return false;
+        for (View current = view; current != null;
+             current = current.getParent() instanceof View parent ? parent : null) {
+            if (current == page) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Draws the RenderNext views again that entered or left the watch page.
+     */
+    private static void updateRenderNextViews() {
+        if (renderNextViews.isEmpty()) return;
+        for (Iterator<Map.Entry<View, Boolean>> iterator = renderNextViews.entrySet().iterator(); iterator.hasNext(); ) {
+            Map.Entry<View, Boolean> entry = iterator.next();
+            View view = entry.getKey();
+            if (view == null) continue;
+            final boolean inWatchPage = isInWatchPage(view);
+            if (entry.getValue() == inWatchPage) continue;
+            iterator.remove();
+            if (!inWatchPage) PageAmbientColors.clearRenderNextView(view);
+            ElementHostsPatch.invalidateWithLayers(view);
         }
     }
 
@@ -534,20 +711,14 @@ public final class AmbientLightController {
             final boolean sliding = type == PlayerType.WATCH_WHILE_SLIDING_MAXIMIZED_FULLSCREEN || miniplayerSlide;
             final boolean watching = on && (type == PlayerType.WATCH_WHILE_MAXIMIZED
                     || type == PlayerType.WATCH_WHILE_FULLSCREEN || sliding);
-            if (watching && !seeThrough) {
-                Resources resources = Resources.getSystem();
-                buttonMaxWidth = (int) (BUTTON_MAX_WIDTH_SCREEN_RATIO * Math.min(
-                        resources.getDisplayMetrics().widthPixels, resources.getDisplayMetrics().heightPixels));
-                buttonMaxHeight = (int) (BUTTON_MAX_HEIGHT_DP * resources.getDisplayMetrics().density);
-                appPageColor = Utils.isDarkModeEnabled()
-                        ? AmbientLightMath.APP_DARK_PAGE_COLOR
-                        : AmbientLightMath.APP_LIGHT_PAGE_COLOR;
-                // A theme color of the Theme patch is the background of the whole page.
-                pageColor = ThemeColorPatch.isPatchIncluded() && !ThemeColorPatch.isAppDefaultColor()
-                        ? ThemeUtils.getAppBackgroundColor()
-                        : appPageColor;
-            }
+            final boolean wasSeeThrough = seeThrough;
+            final boolean colorsChanged = watching && updatePageColors();
             seeThrough = watching;
+            // Drawables that show the light get their own color back when the page stops being
+            // see-through, and a new page color of the theme while it stays see-through.
+            if (wasSeeThrough && (!watching || colorsChanged)) {
+                chooseSeeThroughColorsAgain();
+            }
 
             if (!on) {
                 stop();
@@ -560,6 +731,57 @@ public final class AmbientLightController {
             }
         } catch (Exception ex) {
             Logger.printException(() -> "update failure", ex);
+        }
+    }
+
+    /**
+     * @return If the page color changed.
+     */
+    private static boolean updatePageColors() {
+        Resources resources = Resources.getSystem();
+        buttonMaxWidth = (int) (BUTTON_MAX_WIDTH_SCREEN_RATIO * Math.min(
+                resources.getDisplayMetrics().widthPixels, resources.getDisplayMetrics().heightPixels));
+        buttonMaxHeight = (int) (BUTTON_MAX_HEIGHT_DP * resources.getDisplayMetrics().density);
+        final int newAppPageColor = Utils.isDarkModeEnabled()
+                ? AmbientLightMath.APP_DARK_PAGE_COLOR
+                : AmbientLightMath.APP_LIGHT_PAGE_COLOR;
+        // A theme color of the Theme patch is the background of the whole page.
+        final int newPageColor = ThemeColorPatch.isPatchIncluded() && !ThemeColorPatch.isAppDefaultColor()
+                ? ThemeUtils.getAppBackgroundColor()
+                : newAppPageColor;
+        if (newPageColor == pageColor && newAppPageColor == appPageColor) return false;
+
+        appPageColor = newAppPageColor;
+        pageColor = newPageColor;
+        // The page is cleared again, and the light is made again for the new color.
+        pageScanNeeded = true;
+        settled = false;
+        if (active) scheduleTick();
+        return true;
+    }
+
+    /**
+     * Gives every drawable that shows the light the color the page has now. One that keeps
+     * its own color waits to be mounted in the watch page again.
+     */
+    private static void chooseSeeThroughColorsAgain() {
+        List<Drawable> drawables = new ArrayList<>(seeThroughDrawables.keySet());
+        seeThroughDrawables.clear();
+        for (Drawable drawable : drawables) {
+            pendingDrawables.put(drawable, Boolean.TRUE);
+            chooseColorAgain(drawable);
+        }
+        List<View> views = new ArrayList<>();
+        for (Map.Entry<View, Boolean> entry : renderNextViews.entrySet()) {
+            View view = entry.getKey();
+            if (view != null && entry.getValue()) {
+                views.add(view);
+            }
+        }
+        renderNextViews.clear();
+        for (View view : views) {
+            PageAmbientColors.clearRenderNextView(view);
+            ElementHostsPatch.invalidateWithLayers(view);
         }
     }
 
@@ -593,6 +815,7 @@ public final class AmbientLightController {
         ViewTreeObserver viewTreeObserver = root.getViewTreeObserver();
         if (viewTreeObserver.isAlive()) {
             viewTreeObserver.addOnPreDrawListener(preDrawListener);
+            viewTreeObserver.addOnGlobalLayoutListener(globalLayoutListener);
             viewTreeObserver.addOnScrollChangedListener(scrollListener);
         }
         View touchWatcher = new TouchWatcher(root.getContext());
@@ -620,6 +843,7 @@ public final class AmbientLightController {
             ViewTreeObserver viewTreeObserver = root.getViewTreeObserver();
             if (viewTreeObserver.isAlive()) {
                 viewTreeObserver.removeOnPreDrawListener(preDrawListener);
+                viewTreeObserver.removeOnGlobalLayoutListener(globalLayoutListener);
                 viewTreeObserver.removeOnScrollChangedListener(scrollListener);
             }
             ((ViewGroup) root).removeView(touchWatcherRef.get());
@@ -641,6 +865,7 @@ public final class AmbientLightController {
         mainHandler.removeCallbacks(tickRunnable);
         tickScheduled = false;
         mainHandler.removeCallbacks(unveilRunnable);
+        unveilScheduled = false;
         mainHandler.removeCallbacks(windowLightRunnable);
         mainHandler.removeCallbacks(restoreLight);
         mainHandler.removeCallbacks(fadeStep);
@@ -648,7 +873,9 @@ public final class AmbientLightController {
         strength = FULL_STRENGTH;
         entryAlpha = FULL_STRENGTH;
         entryFadeStart = 0;
+        pendingCut.set(0);
         SeeThroughPage.restore();
+        PageAmbientColors.fadeSeeThroughPageThumbnailBlurs(null);
         // The next video must not start from the black bars and colors of this one.
         if (worker != null) worker.post(AmbientLightController::resetPicture);
     }
@@ -658,9 +885,21 @@ public final class AmbientLightController {
      */
     private static void resetPicture() {
         drawnLayout = null;
+        steppedLayout = null;
+        steppedVersion = -1;
+        stepRun++;
+        stillKeySize = 0;
         resetSmoothing = true;
         hasLastPicture = false;
         bitmapLightVersion = -1;
+        steadyPictures = 0;
+        convertedCaptures = 0;
+        brighterCaptures = 0;
+        madeBlur = -1f;
+        readbackBounds = FULL_READBACK;
+        barsCandidate = null;
+        barsCaptures = 0;
+        barsVotes = 0;
     }
 
     /**
@@ -670,31 +909,53 @@ public final class AmbientLightController {
         try {
             if (!active) return;
             updateDrawables();
+            updateRenderNextViews();
             updateLayout();
             if (!active) return;
             if (!pageCleared) {
                 // The first light can wait for the video to start, which nothing reports. The
                 // app draws when it does, and the captures go on.
                 captureSoon();
+                // The page content is see-through before the light shows, and the related videos can come
+                // in before it does.
+                if (seeThrough && thumbnailBlursUnchecked) {
+                    thumbnailBlursUnchecked = false;
+                    PageAmbientColors.fadeSeeThroughPageThumbnailBlurs(pageRef.get());
+                }
                 return;
             }
 
             final boolean pageChanged = SeeThroughPage.keep();
             final long now = SystemClock.uptimeMillis();
-            if (pageChanged || now - lastPageScan >= PAGE_SCAN_INTERVAL_MS) {
-                lastPageScan = now;
-                clearPage();
+            // Clearing the page looks at all of its views, so it waits for the layout to change.
+            final long sinceScan = now - lastPageScan;
+            if (pageChanged || pageScanNeeded || sinceScan >= PAGE_IDLE_SCAN_INTERVAL_MS
+                    || (pageLayoutChanged && sinceScan >= PAGE_SCAN_INTERVAL_MS)) {
+                clearPage(now);
+            } else if (thumbnailBlursUnchecked) {
+                // Litho mounts the images of a row while the list scrolls, without a layout, and the
+                // rows that replace the placeholders of a loading page come between two scans of the page.
+                thumbnailBlursUnchecked = false;
+                PageAmbientColors.fadeSeeThroughPageThumbnailBlurs(pageRef.get());
             }
             // The page fades too, without the player moving. A panel over the player hides the
             // video, and the surfaces leave the video out, so the window draws the light.
-            if (isSliding() || SeeThroughPage.isPageContentFading() || SeeThroughPage.isPanelOverPlayer()
-                    || isPlayerPanelOverVideo(layout)) {
-                onMoved();
+            final boolean pinned = mustStayVeiled();
+            if (pinned || SeeThroughPage.isPageContentFading()) {
+                onMoved(pinned);
+            } else if (veiled && !unveilScheduled) {
+                lastMove = now;
+                unveilScheduled = true;
+                mainHandler.postDelayed(unveilRunnable, REST_MS);
             }
             if (veiled) SeeThroughPage.invalidateMovedLight();
         } catch (Exception ex) {
             Logger.printException(() -> "onPreDraw failure", ex);
         }
+    }
+
+    private static boolean mustStayVeiled() {
+        return isSliding() || SeeThroughPage.isPanelOverPlayer() || isPlayerPanelOverVideo(layout);
     }
 
     @Nullable
@@ -757,13 +1018,18 @@ public final class AmbientLightController {
         drawable.invalidateSelf();
     }
 
-    private static void clearPage() {
+    private static void clearPage(long now) {
+        lastPageScan = now;
+        pageLayoutChanged = false;
+        pageScanNeeded = false;
+        thumbnailBlursUnchecked = false;
         View page = pageRef.get();
         View video = videoRef.get();
         ViewGroup player = playerRef.get();
         if (page instanceof ViewGroup pageViewGroup && video != null && player != null) {
             View branch = childContaining(pageViewGroup, video);
             SeeThroughPage.apply(page, branch == null ? player : branch, pageColor, appPageColor);
+            PageAmbientColors.fadeSeeThroughPageThumbnailBlurs(page);
         }
     }
 
@@ -789,7 +1055,7 @@ public final class AmbientLightController {
         final int right = left + player.getWidth();
         final int bottom = top + player.getHeight();
         // While the page scrolls, the player gets shorter and crops the video, which keeps its size.
-        videoInWindow(video, layoutVideoBounds);
+        videoInWindow(video);
         layoutVideoBounds[0] = Math.max(layoutVideoBounds[0], left);
         layoutVideoBounds[1] = Math.max(layoutVideoBounds[1], top);
         layoutVideoBounds[2] = Math.min(layoutVideoBounds[2], right);
@@ -824,7 +1090,11 @@ public final class AmbientLightController {
         layoutGeometry[12] = panelBounds[2];
         layoutGeometry[13] = panelBounds[3];
         if (layout != null && Arrays.equals(layoutGeometry, lastGeometry)) return;
+        // The sizes of a button and the colors of the page are read again when the window changes size.
+        final boolean windowSizeChanged = lastGeometry == null
+                || lastGeometry[8] != layoutGeometry[8] || lastGeometry[9] != layoutGeometry[9];
         lastGeometry = layoutGeometry.clone();
+        if (windowSizeChanged && seeThrough && updatePageColors()) chooseSeeThroughColorsAgain();
 
         // A video that fills the window leaves no room for light, unless a panel lies over it.
         final boolean hasLight = hasPanel || layoutVideoBounds[0] >= MIN_RECT_SIZE || layoutVideoBounds[1] >= MIN_RECT_SIZE
@@ -835,7 +1105,7 @@ public final class AmbientLightController {
                 hasPanel ? panelBounds.clone() : null, root.getWidth(), root.getHeight(), gridHeight(root),
                 Collections.emptyList(), hasLight);
         settled = false;
-        onMoved();
+        onMoved(mustStayVeiled());
         // The view draws the light around the video, and the video has moved in the view.
         if (playerLight != null) playerLight.invalidate();
         SeeThroughPage.invalidateBackdropLight();
@@ -871,7 +1141,7 @@ public final class AmbientLightController {
      * Something moves in this frame. From this frame on the window draws the light, until
      * all has rested and the surface shows the light again.
      */
-    private static void onMoved() {
+    private static void onMoved(boolean pinned) {
         lastMove = SystemClock.uptimeMillis();
         surfaceShownSince = 0;
         if (surfacePlaced) {
@@ -891,8 +1161,15 @@ public final class AmbientLightController {
             showNewestLight();
             if (worker != null) worker.post(AmbientLightController::syncWindowBitmap);
         }
-        mainHandler.removeCallbacks(unveilRunnable);
-        mainHandler.postDelayed(unveilRunnable, REST_MS);
+        if (pinned) {
+            if (unveilScheduled) {
+                mainHandler.removeCallbacks(unveilRunnable);
+                unveilScheduled = false;
+            }
+        } else if (!unveilScheduled) {
+            unveilScheduled = true;
+            mainHandler.postDelayed(unveilRunnable, REST_MS);
+        }
     }
 
     /**
@@ -924,11 +1201,16 @@ public final class AmbientLightController {
     private static void unveilWhenRested() {
         try {
             mainHandler.removeCallbacks(unveilRunnable);
+            unveilScheduled = false;
             if (!active || !veiled) return;
             final long now = SystemClock.uptimeMillis();
             // The surface cannot fade with the page, which a player that is held on its way leaves faded.
-            if (isSliding() || SeeThroughPage.isPanelOverPlayer() || isPlayerPanelOverVideo(layout)) lastMove = now;
+            if (mustStayVeiled()) {
+                lastMove = now;
+                return;
+            }
             if (now - lastMove < REST_MS) {
+                unveilScheduled = true;
                 mainHandler.postDelayed(unveilRunnable, REST_MS - (now - lastMove));
                 return;
             }
@@ -939,6 +1221,7 @@ public final class AmbientLightController {
                 // again. A surface that cannot be emptied is replaced.
                 if (++clearRetries <= MAX_CLEAR_RETRIES) {
                     worker().post(surface::clear);
+                    unveilScheduled = true;
                     mainHandler.postDelayed(unveilRunnable, SURFACE_SETTLE_MS);
                     return;
                 }
@@ -955,6 +1238,7 @@ public final class AmbientLightController {
             if (surfaceShownSince == 0) surfaceShownSince = now;
             final long shown = now - surfaceShownSince;
             if (shown < SURFACE_SETTLE_MS) {
+                unveilScheduled = true;
                 mainHandler.postDelayed(unveilRunnable, SURFACE_SETTLE_MS - shown);
                 return;
             }
@@ -967,7 +1251,7 @@ public final class AmbientLightController {
 
     /**
      * Notes where the window, as it is now, shows the light, and puts the surface back in view
-     * to be drawn for that. The surface is as large as the window, so one buffer holds all of
+     * to be drawn for that. The surface is as large as the window, so one buffer holds all
      * the light, and a new light is one draw. Main thread.
      */
     private static void placeSurface() {
@@ -1036,7 +1320,7 @@ public final class AmbientLightController {
         scheduleTick();
     }
 
-    private static void videoInWindow(View video, int[] out) {
+    private static void videoInWindow(View video) {
         video.getLocationInWindow(layoutVideoLocation);
         // Zooming the video scales a parent of the surface, and the surface keeps its size.
         float scaleX = 1f;
@@ -1047,10 +1331,10 @@ public final class AmbientLightController {
             scaleY *= scaled.getScaleY();
             view = scaled.getParent();
         }
-        out[0] = layoutVideoLocation[0];
-        out[1] = layoutVideoLocation[1];
-        out[2] = layoutVideoLocation[0] + Math.round(video.getWidth() * scaleX);
-        out[3] = layoutVideoLocation[1] + Math.round(video.getHeight() * scaleY);
+        layoutVideoBounds[0] = layoutVideoLocation[0];
+        layoutVideoBounds[1] = layoutVideoLocation[1];
+        layoutVideoBounds[2] = layoutVideoLocation[0] + Math.round(video.getWidth() * scaleX);
+        layoutVideoBounds[3] = layoutVideoLocation[1] + Math.round(video.getHeight() * scaleY);
     }
 
     private static void addRegion(List<Region> regions, int left, int top, int right, int bottom,
@@ -1060,7 +1344,9 @@ public final class AmbientLightController {
 
     private static void requestFrame() {
         redraw = true;
-        surfaceBuffers++;
+        // Only the main thread writes the count.
+        final int buffers = surfaceBuffers;
+        surfaceBuffers = buffers + 1;
         captureSoon();
     }
 
@@ -1119,8 +1405,9 @@ public final class AmbientLightController {
             if (failing && !playing) return;
 
             final long interval = failing ? FAILED_CAPTURE_INTERVAL_MS
-                    : stillCaptures.get() >= STILL_CAPTURES_BEFORE_SLOWDOWN ? STILL_CAPTURE_INTERVAL_MS : CAPTURE_INTERVAL_MS;
-            if (!captureInFlight) capture(video, current);
+                    : stillCaptures.get() >= STILL_CAPTURES_BEFORE_SLOWDOWN ? STILL_CAPTURE_INTERVAL_MS
+                    : saving().captureInterval;
+            if (!captureInFlight.get()) capture(video, current);
 
             tickScheduled = true;
             mainHandler.postDelayed(tickRunnable, interval);
@@ -1146,8 +1433,8 @@ public final class AmbientLightController {
 
         Bitmap bitmap = readback;
         // Created when the light starts, before the first tick.
-        if (bitmap == null) return;
-        captureInFlight = true;
+        if (bitmap == null || !captureInFlight.compareAndSet(false, true)) return;
+        captureOfCut = false;
         if (video instanceof SurfaceView) {
             // Before Android 14 the request blocks until the copy is finished.
             worker().post(() -> copySurface((SurfaceView) video, bitmap, current));
@@ -1155,9 +1442,63 @@ public final class AmbientLightController {
             ((TextureView) video).getBitmap(bitmap);
             worker().post(() -> {
                 process(bitmap, current);
-                captureInFlight = false;
+                onCaptureEnded();
             });
         }
+    }
+
+    /**
+     * Battery saving. Thread of the player. A frame that is likely a scene cut was released to the screen:
+     * its picture is captured now, in place of up to a capture interval later.
+     */
+    private static void captureCut(long shownAt, int size, boolean again) {
+        View video = videoRef.get();
+        Layout current = layout;
+        Bitmap bitmap = readback;
+        Handler handler = worker;
+        if (!(video instanceof SurfaceView surface) || current == null || !current.hasLight() || bitmap == null
+                || handler == null || captureFailures.get() >= CAPTURE_FAILURES_BEFORE_BACKOFF) return;
+        if (!captureInFlight.compareAndSet(false, true)) {
+            pendingCutSize = size;
+            pendingCut.set(shownAt);
+            if (!again && !captureInFlight.get()) {
+                final long pending = pendingCut.getAndSet(0);
+                if (pending != 0) captureCut(pending, pendingCutSize, true);
+            }
+            return;
+        }
+        captureOfCut = true;
+        captureShownAt = shownAt;
+        captureCodedSize = size;
+        handler.postDelayed(() -> copySurface(surface, bitmap, current), CUT_CAPTURE_DELAY_MS);
+    }
+
+    /**
+     * Worker thread.
+     */
+    private static void onCaptureEnded() {
+        captureInFlight.set(false);
+        final long shownAt = pendingCut.getAndSet(0);
+        if (shownAt != 0) captureCut(shownAt, pendingCutSize, false);
+    }
+
+    /**
+     * Main thread. A capture for a scene cut has found a new picture, and stands for the next capture of the timer.
+     */
+    private static void tickAfterCut() {
+        if (!active) return;
+        mainHandler.removeCallbacks(tickRunnable);
+        tickScheduled = true;
+        mainHandler.postDelayed(tickRunnable, saving().captureInterval);
+    }
+
+    /**
+     * Any thread. A new light comes in by steps only where the surface can mix two lights,
+     * and not while the window draws the light.
+     */
+    private static BatterySaving saving() {
+        LightSurface surface = lightSurface;
+        return surface != null && surface.mixesLights() && !veiled ? BATTERY_SAVING : BatterySaving.OFF;
     }
 
     /**
@@ -1179,7 +1520,7 @@ public final class AmbientLightController {
                 } else {
                     captureFailures.incrementAndGet();
                 }
-                captureInFlight = false;
+                onCaptureEnded();
             }, worker());
         } catch (IllegalArgumentException ex) {
             Logger.printDebug(() -> "Video surface went away during the capture");
@@ -1189,7 +1530,126 @@ public final class AmbientLightController {
 
     private static void onCaptureFailed() {
         captureFailures.incrementAndGet();
-        captureInFlight = false;
+        pendingCut.set(0);
+        captureInFlight.set(false);
+    }
+
+    /**
+     * Injection point. Thread of the player. A coded frame goes into a codec. For video decoders,
+     * each codec keeps its own PTS-ordered queue so multiple simultaneous decoders and AVC/HEVC
+     * B-frame reordering stay aligned with released output frames.
+     */
+    public static void onCodecInput(MediaCodec codec, int index, int offset, int size, long presentationTimeUs,
+                                    int flags) {
+        try {
+            if (BATTERY_SAVING == BatterySaving.OFF || size <= 0
+                    || (flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
+                return;
+            }
+            CodecState state;
+            synchronized (codedLock) {
+                state = videoCodecs.get(codec);
+                if (state == null && otherCodecs.contains(codec)) return;
+            }
+            if (state == null) {
+                String mime = null;
+                try {
+                    if (!codec.getCodecInfo().isEncoder()) mime = codec.getInputFormat().getString(MediaFormat.KEY_MIME);
+                } catch (RuntimeException ex) {
+                    Logger.printDebug(() -> "Codec does not report its input format", ex);
+                }
+                synchronized (codedLock) {
+                    if (mime == null || !mime.startsWith("video/")) {
+                        otherCodecs.add(codec);
+                        return;
+                    }
+                    state = videoCodecs.get(codec);
+                    if (state == null) {
+                        state = new CodecState(CodedFrame.canRead(mime) ? mime : null);
+                        videoCodecs.put(codec, state);
+                    }
+                }
+                stillKeySize = 0;
+            }
+
+            int kind = CodedFrame.UNKNOWN;
+            final String mime = state.readMime;
+            if (mime != null) {
+                if (size < MIN_PICTURE_BYTES) {
+                    kind = CodedFrame.OTHER;
+                } else {
+                    try {
+                        ByteBuffer data = codec.getInputBuffer(index);
+                        if (data != null) kind = CodedFrame.kind(mime, data, offset, size);
+                    } catch (RuntimeException ex) {
+                        // Frames of this codec are then told apart by their size.
+                        Logger.printDebug(() -> "Codec input buffer cannot be read", ex);
+                        state.readMime = null;
+                    }
+                }
+            }
+            synchronized (codedLock) {
+                final boolean isCut = kind == CodedFrame.UNKNOWN
+                        ? state.inputPeak > 0f && size >= MIN_PICTURE_BYTES && size > state.inputPeak * LARGE_FRAME_RATIO
+                        : kind == CodedFrame.KEY;
+                state.queue.enqueue(presentationTimeUs, isCut, size);
+                state.inputPeak = Math.max(size, state.inputPeak * INPUT_PEAK_DECAY);
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onCodecInput failure", ex);
+        }
+    }
+
+    /**
+     * Injection point. Thread of the player. A video frame is released to the screen at {@code releaseTime}.
+     */
+    public static void onVideoFrameReleased(MediaCodec codec, int index, long releaseTime) {
+        try {
+            if (BATTERY_SAVING == BatterySaving.OFF) return;
+            final boolean cut;
+            final int size;
+            synchronized (codedLock) {
+                CodecState state = videoCodecs.get(codec);
+                if (state == null || !state.queue.dequeue()) return;
+                cut = state.queue.lastCut;
+                size = state.queue.lastSize;
+            }
+            if (!cut || saving() == BatterySaving.OFF) return;
+            if (CodedFrameQueue.isRepeatedStillKey(size, stillKeySize)) return;
+            captureCut(releaseTime, size, false);
+        } catch (Exception ex) {
+            Logger.printException(() -> "onVideoFrameReleased failure", ex);
+        }
+    }
+
+    /**
+     * Injection point. Thread of the player. A frame released without a timestamp (dropped/skipped).
+     */
+    public static void onOutputBufferReleased(MediaCodec codec, int index, boolean render) {
+        try {
+            if (BATTERY_SAVING == BatterySaving.OFF) return;
+            synchronized (codedLock) {
+                CodecState state = videoCodecs.get(codec);
+                if (state != null) state.queue.dequeue();
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onOutputBufferReleased failure", ex);
+        }
+    }
+
+    /**
+     * Injection point. Thread of the player. A codec flushes its buffered frames, as after a seek.
+     */
+    public static void onCodecFlushed(MediaCodec codec) {
+        try {
+            if (BATTERY_SAVING == BatterySaving.OFF) return;
+            synchronized (codedLock) {
+                CodecState state = videoCodecs.get(codec);
+                if (state != null) state.queue.clear();
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onCodecFlushed failure", ex);
+        }
     }
 
     /**
@@ -1212,11 +1672,12 @@ public final class AmbientLightController {
 
             // A device cannot convert a converted capture again, so two such steps in a row are
             // the video getting brighter.
-            brighterCaptures = hasLastPicture && AmbientLightMath.isConverted(lastCapture, pictureColors)
-                    ? brighterCaptures + 1 : 0;
+            final boolean captureConverted = hasLastPicture && AmbientLightMath.isConverted(lastCapture, pictureColors);
+            brighterCaptures = captureConverted ? brighterCaptures + 1 : 0;
+            // The last picture is the last capture unless that capture was converted.
             final boolean converted = hasLastPicture && brighterCaptures < 2
                     && convertedCaptures < MAX_CONVERTED_CAPTURES
-                    && AmbientLightMath.isConverted(lastPicture, pictureColors);
+                    && (convertedCaptures == 0 ? captureConverted : AmbientLightMath.isConverted(lastPicture, pictureColors));
             System.arraycopy(pictureColors, 0, lastCapture, 0, lastCapture.length);
             if (converted) {
                 convertedCaptures++;
@@ -1239,6 +1700,16 @@ public final class AmbientLightController {
 
             final int difference = AmbientLightMath.difference(near, pictureColors);
             final boolean unchanged = difference <= UNCHANGED_DIFFERENCE;
+            final boolean ofCut = captureOfCut;
+            snapLight = ofCut || difference >= SCENE_CUT_DIFFERENCE;
+            if (ofCut) {
+                if (unchanged) {
+                    stillKeySize = captureCodedSize;
+                } else {
+                    mainHandler.post(AmbientLightController::tickAfterCut);
+                }
+            }
+            if (!unchanged) stillKeySize = 0;
             final boolean emptySurface = redraw;
             redraw = false;
             final float blur = SeekBarPreference.clampToRange(Settings.ENHANCED_AMBIENT_MODE_BLUR) / 100f;
@@ -1268,7 +1739,8 @@ public final class AmbientLightController {
                 // The user wants a light that takes its time. The light of a scene cut comes in over that time too.
                 keep = AmbientLightMath.keptShare(now - lastBlend, smoothing);
             } else {
-                keep = difference >= SCENE_CUT_DIFFERENCE ? 0f : SMOOTHING_KEEP / 256f;
+                // A light that comes in by steps is smooth without blending the previous picture.
+                keep = difference >= SCENE_CUT_DIFFERENCE || saving() != BatterySaving.OFF ? 0f : SMOOTHING_KEEP / 256f;
             }
             lastBlend = now;
             AmbientLightMath.blend(nearExact, pictureColors, keep, near);
@@ -1309,17 +1781,15 @@ public final class AmbientLightController {
             AmbientLightMath.soften(light, lightSoft, lightScratch, width, height, gridVideo, pageLinear, blur);
             final boolean coverMoved = chooseCover(current, width, height);
 
-            if (encodedLight.length != length) {
-                encodedLight = new float[length];
-                presentedLight = new float[length];
-            }
             final int halfLength = width * height * BITMAP_CHANNELS;
             if (halfFloats.length != halfLength) {
+                newHalfFloats = new short[halfLength];
                 halfFloats = new short[halfLength];
+                AmbientLightMath.fillAlpha(newHalfFloats);
                 AmbientLightMath.fillAlpha(halfFloats);
                 bitmapLightVersion = -1;
             }
-            final float change = AmbientLightMath.encodeToHalfFloats(light, encodedLight, presentedLight, halfFloats,
+            final float change = AmbientLightMath.encodeToHalfFloats(light, newHalfFloats, halfFloats,
                     width, height, gridVideo);
             final boolean visible = current != drawnLayout || change >= MIN_VISIBLE_CHANGE;
             if (!visible && !coverMoved && !emptySurface) {
@@ -1328,9 +1798,9 @@ public final class AmbientLightController {
             }
 
             if (visible) {
-                float[] shown = encodedLight;
-                encodedLight = presentedLight;
-                presentedLight = shown;
+                short[] shown = newHalfFloats;
+                newHalfFloats = halfFloats;
+                halfFloats = shown;
                 lightVersion++;
                 // Only copy into a Bitmap / create a BitmapShader when the window or Canvas actually needs it.
                 LightSurface surface = lightSurface;
@@ -1377,8 +1847,9 @@ public final class AmbientLightController {
      * Worker thread. Ensures {@link #lightPaint} and {@link #newestLightBitmap} hold the latest light.
      */
     private static void ensureLightBitmap(int height) {
-        if (bitmapLightVersion == lightVersion && newestLightBitmap != null
-                && newestLightBitmap.getHeight() == height && lightPaint.getShader() != null) {
+        Bitmap bitmap = newestLightBitmap;
+        if (bitmapLightVersion == lightVersion && bitmap != null
+                && bitmap.getHeight() == height && lightPaint.getShader() != null) {
             return;
         }
         materializeLightBitmap(height);
@@ -1592,15 +2063,41 @@ public final class AmbientLightController {
         final int coverColor = coverAlpha << 24 | (pageColor & 0xFFFFFF);
         // A dimmed light shows what is under it. The bars of the player are not white on a light page.
         final int barColor = AmbientLightMath.luma(pageColor) < 128 ? pageColor : Color.BLACK;
-        final boolean drawn = surface.draw(lightPaint, halfFloats, lightVersion, current.regions(), scaleX, scaleY,
+        final BatterySaving saving = saving();
+        final int version = lightVersion;
+        final boolean newLight = version != steppedVersion;
+        final boolean inSteps = saving.steps > 1 && !veiled && current == steppedLayout && !snapLight;
+        long shownAt = 0;
+        if (newLight && captureOfCut && !veiled && captureShownAt - System.nanoTime() < MAX_RELEASE_AHEAD_NS) {
+            shownAt = captureShownAt;
+        }
+        final boolean drawn = surface.draw(lightPaint, halfFloats, version, current.regions(), scaleX, scaleY,
                 LIGHT_COLUMNS, current.gridHeight(), pageColor, barColor, coverColor,
-                () -> ensureLightBitmap(current.gridHeight()));
+                inSteps ? 1f / saving.steps : 1f, shownAt, () -> ensureLightBitmap(current.gridHeight()));
+        if (drawn) {
+            steppedLayout = current;
+            steppedVersion = version;
+            if (newLight && inSteps) scheduleSteps(surface, saving);
+        }
         if (drawn && veiled) {
             shownBuffers = buffers;
             shownLayout = current;
             mainHandler.post(unveilRunnable);
         }
         return drawn;
+    }
+
+    /**
+     * Worker thread. Schedules interpolated GPU frames between sparse captures.
+     */
+    private static void scheduleSteps(LightSurface surface, BatterySaving saving) {
+        final int run = ++stepRun;
+        for (int step = 2; step <= saving.steps; step++) {
+            final float share = step / (float) saving.steps;
+            worker().postDelayed(() -> {
+                if (run == stepRun) surface.step(share);
+            }, (step - 1) * saving.captureInterval / saving.steps);
+        }
     }
 
     /**
@@ -1692,9 +2189,11 @@ public final class AmbientLightController {
      * @return If the cover changed.
      */
     private static boolean stepCover() {
-        final float gap = wantedCover - cover;
+        // Only the worker thread writes the cover.
+        final float current = cover;
+        final float gap = wantedCover - current;
         if (Math.abs(gap) < COVER_SETTLED) return false;
-        cover += gap * COVER_EASING;
+        cover = current + gap * COVER_EASING;
         return true;
     }
 
@@ -1856,10 +2355,11 @@ public final class AmbientLightController {
     private static void onFrameShown() {
         if (active && !pageCleared) {
             pageCleared = true;
-            clearPage();
+            final long now = SystemClock.uptimeMillis();
+            clearPage(now);
             if (entryAlpha < FULL_STRENGTH) {
-                entryFadeStart = SystemClock.uptimeMillis();
-                lastFadeStep = entryFadeStart;
+                entryFadeStart = now;
+                lastFadeStep = now;
                 mainHandler.removeCallbacks(fadeStep);
                 mainHandler.post(fadeStep);
             }

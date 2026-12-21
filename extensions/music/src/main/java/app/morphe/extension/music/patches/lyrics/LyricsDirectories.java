@@ -27,8 +27,10 @@ public final class LyricsDirectories {
     public static final String ROMAN_DICT = "romandict";
     public static final String WORD_DICT = "worddict";
     public static final String OFFLINE = "offline";
+    public static final String DOWNLOADED = "downloaded";
     public static final String FONT = "font";
     public static final String BACKGROUND = "background";
+    public static final String IMPORTED = "imported";
 
     private static final String ROOT_NAME = "morphe_lyrics";
 

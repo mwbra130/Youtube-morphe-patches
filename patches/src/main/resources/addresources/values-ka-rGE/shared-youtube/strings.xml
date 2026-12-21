@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">მუქი ნარინჯისფერი</string>
   <string name="morphe_theme_color_dark_entry_15">მუქი წითელი</string>
   <string name="morphe_theme_color_dark_custom_title">საკუთარი მუქი ფონი</string>
-  <string name="morphe_theme_color_dark_custom_summary">განსაზღვრეთ მუქი თემის ფონის ფერი</string>
   <string name="morphe_theme_color_entry_1">აპლიკაციის ნაგულისხმევი</string>
   <string name="morphe_theme_color_entry_4">Material You (ნეიტრალური)</string>
   <string name="morphe_theme_color_entry_5">Material You (ძირითადი)</string>
@@ -61,6 +60,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">ნაგულისხმები</string>
   <string name="morphe_download_mode_entry_in_app">ჩამოტვირთვა აპლიკაციიდან</string>
   <string name="morphe_download_mode_entry_external">გარე ჩამტვირთავი</string>
+  <string name="morphe_download_mode_entry_export">ექსპორტი დოკუმენტებში</string>
+  <string name="morphe_export_video_download_quality">ხარისხი</string>
+  <string name="morphe_export_video_download_format">ფორმატი</string>
+  <string name="morphe_export_video_download_audio_language">აუდიოს ენა</string>
+  <string name="morphe_export_video_download_audio_only">მხოლოდ აუდიო</string>
+  <string name="morphe_export_video_download_button">ჩამოტვირთვა</string>
   <string name="morphe_external_downloader_name_title">ჩამტვირთავის პაკეტის სახელი</string>
   <string name="morphe_external_downloader_name_summary">თქვენი დაინსტალირებული გარე ჩამტვირთავი აპლიკაციის პაკეტის სახელი</string>
   <string name="morphe_external_downloader_other_item_hint">შეიყვანეთ პაკეტის სახელი</string>
@@ -180,7 +185,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' ცალკე ავტორიზაციას საჭიროებს. გასაგრძელებლად შეეხּეთ აქ</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">ამჟამად ავტორიზირებული ხართ \'Android VR\'-ზე</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">ამ ფუნქციის გამოსაყენებლად, შეცვალეთ \'ნაგულისხმევი კლიენტი\' მნიშვნელობა \'Android VR\'-ით</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">ამ ფუნქციის გამოსაყენებლად, შეცვალეთ \"ნაგულისხმევი კლიენტი\" მნიშვნელობით \"Android VR\"</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"მართულია MicroG-RE-ს მიერ
+
+ავტორიზაციის ძველი მეთოდის გამოსაყენებლად, გამორთეთ \"შესვლა Google-ის აპლიკაციებში\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">ავტორიზაცია \'Android VR\'-ზე</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"'Android VR'-ზე ავტორიზაციამ ზოგიერთი მომხმარებლისთვის შესაძლოა გამოსწოროს დაკვრის პრობლემები
 
@@ -273,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effect_entry_none">გამორთულია</string>
   <string name="morphe_video_effects_custom_title">ვიდეო ეფექტების რედაქტირება</string>
   <string name="morphe_video_effects_custom_summary">ვიდეო ეფექტების შეცვლა, გადარქმევა, წაშლა ან დამატება. ეფექტები წარმოადგენს შეიდერის კოდს, ამიტომ AI ჩატბოტს შეუძლია ახლის написание</string>
-  <string name="morphe_video_effects_custom_empty">ვიდეო ეფექტები არ არის. შექმნით ახლისთვის დააჭირეთ „ეფექტის დამატებას“.</string>
+  <string name="morphe_video_effects_custom_empty">ვიდეო ეფექტები არ არის. შექმნით ახალი ღილაკზე „ეფექტის დამატება“ დააჭირეთ</string>
   <string name="morphe_video_effects_custom_add">ეფექტის დამატება</string>
   <string name="morphe_video_effects_custom_restore">ნაგულისხმევი პარამეტრების აღდგენა</string>
   <string name="morphe_video_effects_custom_add_title">ახალი ეფექტი</string>
@@ -284,13 +293,13 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effects_custom_error_message">"ვიდეოები გამოჩნდება ეფექტის გარეშე, სანამ კოდი არ გამოსწორდება. მიაწოდეთ ეს შეცდომა AI-ს, რომელმაც დაწერა კოდი:
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"კოდი სრულდება ფუნქციაში ან კომენტარში, ამიტომ ის სავარაუდოდ გაწყდა კოპირების ან ჩასმის დროს. ჩასმული ტექსტი შეიძლება გაწყდეს %d სიმბოლოზე.
+  <string name="morphe_video_effects_custom_cut_off_message">"კოდი სრულდება ფუნქციაში ან კომენტარში, ამიტომ ის სავარაუდოდ გაწყდა კოპირების ან ჩასმის დროს. ჩასმული ტექსტი შეიძლება გაწყდეს %s სიმბოლოს შემდეგ.
 
 სთხოვეთ AI-ს უფრო მოკლე კოდი, ან ჩასვით კოდი ნაწილებად."</string>
   <string name="morphe_video_effects_custom_copy_error">შეცდომის კოპირება</string>
   <string name="morphe_video_effects_custom_save_anyway">მიუხედავად ამისა, შეინახეთ</string>
   <string name="morphe_video_effects_custom_delete_title">წაიშალოს ეფექტი?</string>
-  <string name="morphe_video_effects_custom_delete_message">%s წაიშლება.</string>
+  <string name="morphe_video_effects_custom_delete_message">%s წაიშლება</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">ქსელის პროქსი</string>
   <string name="morphe_proxy_screen_summary">მხარდაჭერილ ქსელურ მოთხოვნებს პროქსის მეშვეობით გადააგზავნის</string>
@@ -464,8 +473,6 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_navigation_screen_title">ნავიგაცია</string>
   <string name="morphe_privacy_screen_title">კონფიდენციალურობა &amp; ბმულები</string>
   <string name="morphe_morphe_settings_screen_title">პარამეტრები &amp; სარეზერვო ასლი</string>
-  <string name="morphe_settings_search_bar_title">პარამეტრებში საძიებო პანელის ჩვენება</string>
-  <string name="morphe_settings_search_bar_summary">პარამეტრების ეკრანზე ჩანს საძიებო პანელი \"ენა\" და \"შესახებ\" ღილაკებით, პარამეტრების სახელისა და საძიებო ღილაკის ნაცვლად</string>
   <string name="morphe_video_quality_category_title">ხარისხი</string>
   <string name="morphe_video_audio_category_title">აუდიო</string>
   <string name="morphe_video_picture_category_title">გამოსახულება</string>
@@ -493,6 +500,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_flyout_menu_screen_title">გასაშლელი მენიუ</string>
   <string name="morphe_miniplayer_screen_title">მინიპლეიერი</string>
   <string name="morphe_appearance_title">გარეგნობა</string>
+  <string name="morphe_buttons_category_title">ღილაკები</string>
+  <string name="morphe_glass_category_title">შუშა</string>
   <string name="morphe_cancel">გაუქმება</string>
   <string name="morphe_comments_screen_summary">აირჩიეთ, რომელი კომპონენტები გამოჩნდეს კომენტარების სექციაში</string>
   <string name="morphe_copy_code">კოდის კოპირება</string>
@@ -528,6 +537,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_navigation_bar_glass_size_height">სიმაღლე</string>
   <string name="morphe_navigation_bar_glass_size_width">მაქსიმალური სიგანე</string>
   <string name="morphe_navigation_bar_glass_title">ჩართეთ შუშის ნავიგაციის პანელი</string>
+  <string name="morphe_navigation_buttons_order_title">ნავიგაციის ღილაკების თანმიმდევრობა</string>
+  <string name="morphe_navigation_buttons_order_summary">გადააადგილეთ ღილაკები ნავიგაციის პანელზე მათი თანმიმდევრობის შესაცვლელად</string>
   <string name="morphe_positive_number_invalid">მნიშვნელობა უნდა იყოს დადებითი რიცხვი</string>
   <string name="morphe_private_user_id_invalid">კერძო მომხმარებლის ID უნდა იყოს სულ მცირე 30 სიმბოლო</string>
   <string name="morphe_private_user_id_title">თქვენი კერძო მომხმარებლის ID</string>
@@ -548,4 +559,27 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_videos">ვიდეოები</string>
   <string name="morphe_vote_downvote">დაბოროტება</string>
   <string name="morphe_vote_upvote">გაბოროტება</string>
+  <!-- interaction.discordrpc.discordRpcPatch -->
+  <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+  <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_enabled_title">ჩართეთ Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_account_title">Discord-ის ანგარიში</string>
+  <string name="morphe_discord_rpc_account_login_failed">Discord-ში ავტორიზაცია ვერ მოხერხდა: %s</string>
+  <string name="morphe_discord_rpc_account_no_browser">Discord-ში ავტორიზაცია ვერ მოხერხდა, ვებბრაუზერი არ არის დაინსტალირებული</string>
+  <string name="morphe_discord_rpc_account_summary_discord_app">არ არის საჭირო, ამ მოწყობილობაზე Discord-ის აპლიკაცია აჩვენებს თქვენს აქტივობას. ავტორიზაციისთვის დააჭირეთ აქ</string>
+  <string name="morphe_discord_rpc_account_summary_logged_in">ავტორიზებულია როგორც %s</string>
+  <string name="morphe_discord_rpc_account_summary_logged_out">არ არის ავტორიზებული. ავტორიზაციისთვის დააჭირეთ აქ</string>
+  <string name="morphe_discord_rpc_account_log_out">გასვლა</string>
+  <string name="morphe_discord_rpc_account_logged_out_toast">გასვლა შესრულდა</string>
+  <string name="morphe_discord_rpc_activity_name_title">აქტივობის სახელი</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">საკუთარი thanked</string>
+  <string name="morphe_discord_rpc_button_label_title">ღილაკის წარწერა</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">აქტივობის საკუთარი სახელი</string>
+  <string name="morphe_discord_rpc_details_template_title">პირველი ხაზი</string>
+  <string name="morphe_discord_rpc_display_category_title">ჩვენება</string>
+  <string name="morphe_discord_rpc_hide_when_paused_title">დამალე პაუზის დროს</string>
+  <string name="morphe_discord_rpc_show_buttons_title">ღილაკის ჩვენება</string>
+  <string name="morphe_discord_rpc_show_timestamps_title">დროის აღნიშვნების ჩვენება</string>
+  <string name="morphe_discord_rpc_state_template_title">მეორე ხაზი</string>
+  <string name="morphe_discord_rpc_templates_category_title">ტექსტი</string>
 </resources>

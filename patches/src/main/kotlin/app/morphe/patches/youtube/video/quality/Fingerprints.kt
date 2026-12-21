@@ -24,6 +24,7 @@ import app.morphe.patcher.string
 import app.morphe.patches.shared.CurrentAudioVideoFormatToStringFingerprint
 import app.morphe.patches.shared.initialResolutionField
 import app.morphe.patches.shared.misc.videoinformation.VideoQualityFingerprint
+import app.morphe.patches.shared.misc.videoquality.VideoQualityPickerCommandFingerprint
 import app.morphe.patches.youtube.video.information.PlaybackStartDescriptorToStringFingerprint
 import app.morphe.patches.youtube.video.information.SetVideoQualityFingerprint
 import app.morphe.patches.youtube.video.information.VideoQualitySetterFingerprint
@@ -516,12 +517,13 @@ internal fun mediaSegmentHolderSetFirstSegmentEndTimeFingerprint(mediaSegmentHol
  */
 internal fun mediaPushMediaSourceDiscardBufferFingerprint(bufferManagerClass: String) = Fingerprint(
     returnType = "V",
-    parameters = listOf("J"),
+    // The playback time, and in 21.50+ another parameter before it.
     filters = listOf(
         // Time of a live stream that is not set.
         fieldAccess(opcode = Opcode.SGET_WIDE, type = "J"),
+        // 21.50+ also reads the buffer manager before, for other checks.
         fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", type = bufferManagerClass),
-        methodCall(smali = "Ljava/lang/Math;->max(JJ)J")
+        methodCall(smali = "Ljava/lang/Math;->max(JJ)J", location = MatchAfterWithin(8))
     )
 )
 
@@ -534,7 +536,7 @@ internal fun getPlayingVideoCpnFingerprint(videoIdMethod: MethodReference) = obj
     definingClass = videoIdMethod.definingClass,
     name = videoIdMethod.name,
     returnType = "V",
-    parameters = videoIdMethod.parameterTypes.map { it.toString() },
+    parameters = videoIdMethod.parameterTypes,
     filters = listOf(
         fieldAccess( // CPN of the video of the event.
             opcode = Opcode.IGET_OBJECT,
@@ -648,15 +650,8 @@ internal object VideoQualityMenuQualitiesFingerprint : Fingerprint(
     )
 )
 
-private object VideoQualityItemOnClickParentFingerprint : Fingerprint(
-    returnType = "V",
-    filters = listOf(
-        string("VIDEO_QUALITIES_MENU_BOTTOM_SHEET_FRAGMENT")
-    )
-)
-
 internal object VideoQualityItemOnClickFingerprint : Fingerprint(
-    classFingerprint = VideoQualityItemOnClickParentFingerprint,
+    classFingerprint = VideoQualityPickerCommandFingerprint,
     name = "onItemClick",
     returnType = "V",
     parameters = listOf(

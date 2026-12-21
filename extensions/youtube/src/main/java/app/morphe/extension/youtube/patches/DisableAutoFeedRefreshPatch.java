@@ -23,6 +23,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.TimeUnit;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 
@@ -137,6 +138,28 @@ public class DisableAutoFeedRefreshPatch {
     }
 
     /**
+     * Page that gives the container of the pages the background color the server sends for it.
+     */
+    public interface ServerBackgroundColorPage {
+        /**
+         * Gives the container of the pages the background color the server sends for the page,
+         * as the page does when it resumes.
+         */
+        void patch_setServerBackgroundColor();
+    }
+
+    /**
+     * Search results, which give their search query to the search button of the toolbar.
+     */
+    public interface SearchQueryPage {
+        /**
+         * Gives the search query of the search results to the search button of the toolbar,
+         * as the search results do when they start.
+         */
+        void patch_setSearchQuery();
+    }
+
+    /**
      * Inline playback of the feeds, which plays above the pages.
      */
     public interface InlinePlaybackController {
@@ -187,6 +210,11 @@ public class DisableAutoFeedRefreshPatch {
     private static final String SUBSCRIPTIONS_BROWSE_ID = "FEsubscriptions";
 
     private static final String HISTORY_BROWSE_ID = "FEhistory";
+
+    /**
+     * Prefix of the browse ids of the playlists, also of Watch later and Liked videos.
+     */
+    private static final String PLAYLIST_BROWSE_ID_PREFIX = "VL";
 
     /**
      * Last page shown by the navigation, and its back stack entry.
@@ -297,14 +325,15 @@ public class DisableAutoFeedRefreshPatch {
     /**
      * Injection point.
      *
-     * @param page Browse fragment of the feed. Only the Home and Subscriptions feeds and the watch history
-     *             keep their content, other pages are loaded again as usual.
+     * @param page Browse fragment of the feed. Only the Home and Subscriptions feeds, the watch history
+     *             and the playlists keep their content, other pages are loaded again as usual.
      */
     public static long getFeedExpirationTime(long time, Object page) {
         if (Settings.DISABLE_AUTO_FEED_REFRESH.get() && page instanceof NavigationBar.BrowsePage browsePage) {
             String browseId = browsePage.patch_getBrowseId();
             if (HOME_BROWSE_ID.equals(browseId) || SUBSCRIPTIONS_BROWSE_ID.equals(browseId)
-                    || HISTORY_BROWSE_ID.equals(browseId)) {
+                    || HISTORY_BROWSE_ID.equals(browseId)
+                    || (browseId != null && browseId.startsWith(PLAYLIST_BROWSE_ID_PREFIX))) {
                 Logger.printDebug(() -> "Delaying the feed expiration of: " + browseId);
                 return time + DELAY_MILLIS;
             }
@@ -476,12 +505,22 @@ public class DisableAutoFeedRefreshPatch {
                 } else if (pageShown instanceof NavigationBar.SearchResultsPage searchResultsPage) {
                     transaction.patch_runOnCommit(searchResultsPage::patch_showSearchResults);
                 }
+                // Other search results that stopped cleared the search query of the search button.
+                if (pageShown instanceof SearchQueryPage searchQueryPage) {
+                    transaction.patch_runOnCommit(searchQueryPage::patch_setSearchQuery);
+                }
                 PaneFragment paneFragment = (PaneFragment) pageShown;
                 TabsBarState tabsBarState = hiddenPageShown.tabsBarState;
                 if (tabsBarState != null) {
                     transaction.patch_runOnCommit(() -> tabsBarState.restore(paneFragment));
                 }
                 transaction.patch_runOnCommit(paneFragment::patch_onShown);
+                // The page style sets the background of the theme while the page is shown, and the page sets
+                // the color of the server after it, as when it resumes.
+                if (pageShown instanceof ServerBackgroundColorPage serverBackgroundColorPage) {
+                    transaction.patch_runOnCommit(() -> Utils.runOnMainThread(
+                            serverBackgroundColorPage::patch_setServerBackgroundColor));
+                }
                 action = "Showing the hidden page again";
             } else if (keepShownPage) {
                 if (backStack == null) {
@@ -605,6 +644,28 @@ public class DisableAutoFeedRefreshPatch {
             }
         }
         return page.getClass().getSimpleName();
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * When the app comes back from the background, the hidden pages start again with the page shown.
+     * A hidden page that told the app it is the current page would take the place of the page shown,
+     * and for example the back button of the search would no longer work.
+     *
+     * @param original Whether the page does not tell the app that it is the current page.
+     */
+    public static boolean skipCurrentPageListeners(boolean original, Object page) {
+        if (original) {
+            return true;
+        }
+        for (HiddenPage hidden : hiddenPages) {
+            if (hidden.pageRef.get() == page) {
+                Logger.printDebug(() -> "Hidden page is not the current page: " + getPageName(page));
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

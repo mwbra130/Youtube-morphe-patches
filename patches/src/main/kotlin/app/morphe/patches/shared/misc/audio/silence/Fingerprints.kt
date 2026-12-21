@@ -27,6 +27,7 @@ internal object ApplySkipSilenceFingerprint : Fingerprint(
         ),
     ),
     returnType = "V",
+    // The parameters are the start time, and in newer app versions also a flag.
     filters = listOf(
         fieldAccess(
             opcode = Opcode.IGET_OBJECT,

@@ -17,6 +17,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
@@ -93,6 +94,32 @@ fun hookNavigationButtonCreated(extensionClassDescriptor: String) {
 }
 
 /**
+ * Calls the extension method with the tab protos of every browse response, before the tabs are
+ * converted to the tabs that are shown. The tabs that are removed from the list are not shown.
+ * Only for YouTube 21.35 and newer.
+ *
+ * @param descriptor Static extension method with a List parameter, that returns the List of tabs to show.
+ */
+fun addBrowseResponseTabsHook(descriptor: String) {
+    BrowseResponseTabsFingerprint.let {
+        // Other patches can add hooks to the same call, which shifts its index.
+        it.clearMatch()
+        it.method.apply {
+            val streamIndex = it.instructionMatches[1].index
+            val tabsRegister = getInstruction<FiveRegisterInstruction>(streamIndex).registerC
+
+            addInstructions(
+                streamIndex,
+                """
+                    invoke-static { v$tabsRegister }, $descriptor
+                    move-result-object v$tabsRegister
+                """
+            )
+        }
+    }
+}
+
+/**
  * Method of the browse page that calls the hooks of [addBrowseIdHook], with the browse id in v0.
  */
 private lateinit var browseIdMethodRef: WeakReference<MutableMethod>
@@ -113,7 +140,7 @@ internal const val EXTENSION_BROWSE_PAGE_INTERFACE =
  * Implemented by [browseIdHookPatch] on the fragment of the search results,
  * whose method calls the hooks of the search results.
  */
-private const val EXTENSION_SEARCH_RESULTS_PAGE_INTERFACE =
+internal const val EXTENSION_SEARCH_RESULTS_PAGE_INTERFACE =
     $$"Lapp/morphe/extension/youtube/shared/NavigationBar$SearchResultsPage;"
 
 /**
@@ -150,19 +177,22 @@ fun addBrowsePageHook(descriptor: String) {
  *                   and a View parameter. The View can be null.
  */
 fun addBrowseViewHook(descriptor: String) {
-    BrowseFragmentOnCreateViewFingerprint.method.apply {
-        findInstructionIndicesReversedOrThrow(Opcode.RETURN_OBJECT).forEach { index ->
-            val register = getInstruction<OneRegisterInstruction>(index).registerA
+    BrowseFragmentOnCreateViewFingerprint.method.addCreatedViewHook(descriptor)
+}
 
-            addInstructionsAtControlFlowLabel(
-                index,
-                """
-                    move-object/from16 t0, p0
-                    move-object/from16 t1, v$register
-                    invoke-static { t0, t1 }, $descriptor
-                """
-            )
-        }
+/**
+ * Calls the extension method with the fragment and the view it returns, at every return of its onCreateView.
+ */
+private fun MutableMethod.addCreatedViewHook(descriptor: String) {
+    findInstructionIndicesReversedOrThrow(Opcode.RETURN_OBJECT).forEach { index ->
+        val register = getInstruction<OneRegisterInstruction>(index).registerA
+
+        addInstructionsAtControlFlowLabel(
+            index,
+            """
+                invoke-static { p0, v$register }, $descriptor
+            """
+        )
     }
 }
 
@@ -177,6 +207,49 @@ fun addSearchResultsHook(descriptor: String) {
         0,
         "invoke-static { }, $descriptor"
     )
+}
+
+/**
+ * Same as [addSearchResultsHook], but the extension method is also given the page.
+ *
+ * @param descriptor Static extension method with a [EXTENSION_SEARCH_RESULTS_PAGE_INTERFACE] parameter.
+ */
+fun addSearchResultsPageHook(descriptor: String) {
+    searchResultsMethodRef.get()!!.addInstruction(
+        0,
+        "invoke-static { p0 }, $descriptor"
+    )
+}
+
+/**
+ * Calls the extension method with the page and the view it returns when the search results create their view.
+ *
+ * @param descriptor Static extension method with a [EXTENSION_SEARCH_RESULTS_PAGE_INTERFACE]
+ *                   and a View parameter. The View can be null.
+ */
+fun addSearchResultsViewHook(descriptor: String) {
+    SearchResultsFragmentOnCreateViewFingerprint.method.addCreatedViewHook(descriptor)
+}
+
+/**
+ * Calls the extension method with the page and the view it returns when the search page,
+ * where the query is typed, creates its view. The search page is made again every time it is opened.
+ *
+ * @param descriptor Static extension method with an Object parameter, the page,
+ *                   and a View parameter. The View can be null.
+ */
+fun addSearchViewHook(descriptor: String) {
+    SearchFragmentOnCreateViewFingerprint.method.addCreatedViewHook(descriptor)
+}
+
+/**
+ * Calls the extension method with the page and the view it returns when the downloads page creates its view.
+ *
+ * @param descriptor Static extension method with an Object parameter, the page,
+ *                   and a View parameter. The View can be null.
+ */
+fun addDownloadsViewHook(descriptor: String) {
+    DownloadsFragmentOnCreateViewFingerprint.method.addCreatedViewHook(descriptor)
 }
 
 internal val browseIdHookPatch = patch(description = "Hooks the browse id of the page that is shown.") {
@@ -263,7 +336,7 @@ internal val browseIdHookPatch = patch(description = "Hooks the browse id of the
 
                     addInstruction(
                         endpointPutIndex + 1,
-                        "invoke-virtual/range { v$pageRegister .. v$pageRegister }, $showBrowseIdMethod"
+                        "invoke-virtual { v$pageRegister }, $showBrowseIdMethod"
                     )
                 }
             }
@@ -279,7 +352,7 @@ internal val browseIdHookPatch = patch(description = "Hooks the browse id of the
             )
             searchResultsMethodRef = WeakReference(showSearchResultsMethod)
 
-            it.method.addInstruction(0, "invoke-virtual/range { p0 .. p0 }, $showSearchResultsMethod")
+            it.method.addInstruction(0, "invoke-virtual { p0 }, $showSearchResultsMethod")
         }
     }
 }
@@ -391,11 +464,41 @@ val navigationBarHookPatch = patch(description = "Hooks the active navigation or
         }
 
         // Hook onto navigation bar touches. Needed to detect a tap on the selected
-        // navigation button closes the search, as the button is not selected again.
+        // navigation button closes the search, as the button is not selected again,
+        // and to keep the navigation bar the replaced raw coordinates below are relative to.
         PivotBarDispatchTouchEventFingerprint.method.addInstruction(
             0,
-            "invoke-static { p1 }, $EXTENSION_CLASS->navigationBarTouched(Landroid/view/MotionEvent;)V",
+            "invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->navigationBarTouched(Landroid/view/View;Landroid/view/MotionEvent;)V",
         )
+
+        // The navigation bar finds the button under a touch from the raw coordinates of the touch,
+        // which are wrong in a scaled window, such as the floating window of some devices.
+        // Replace them with coordinates found from the touch relative to the navigation bar.
+        listOf(
+            PivotBarGestureSingleTapUpFingerprint,
+            PivotBarGestureShowPressFingerprint,
+            PivotBarLongPressButtonFingerprint,
+            PivotBarDispatchScrollFingerprint
+        ).forEach { fingerprint ->
+            fingerprint.method.apply {
+                findInstructionIndicesReversedOrThrow {
+                    val reference = getReference<MethodReference>()
+                    reference?.definingClass == "Landroid/view/MotionEvent;"
+                            && (reference.name == "getRawX" || reference.name == "getRawY")
+                }.forEach { index ->
+                    val instruction = getInstruction<FiveRegisterInstruction>(index)
+                    val register = instruction.registerC
+                    // X or Y.
+                    val axis = instruction.getReference<MethodReference>()!!.name.removePrefix("getRaw")
+
+                    replaceInstruction(
+                        index,
+                        "invoke-static/range { v$register .. v$register }, " +
+                                "$EXTENSION_CLASS->getTouchRaw$axis(Landroid/view/MotionEvent;)F"
+                    )
+                }
+            }
+        }
 
         // Hook onto back button pressed. Needed to fix race problem with
         // Litho filtering based on navigation tab before the tab is updated.

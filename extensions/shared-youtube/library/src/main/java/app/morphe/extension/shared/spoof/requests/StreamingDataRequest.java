@@ -1,6 +1,13 @@
 /*
  * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches
+ * https://github.com/MorpheApp/morphe-patches/pull/2088
+ * https://github.com/MorpheApp/morphe-patches/pull/4334
+ * https://github.com/MorpheApp/morphe-patches/pull/4373
+ * https://github.com/MorpheApp/morphe-patches/pull/4764
+ * https://github.com/MorpheApp/morphe-patches/pull/5108
+ * https://github.com/MorpheApp/morphe-patches/pull/5170
+ * https://github.com/MorpheApp/morphe-patches/pull/5644
+ * https://github.com/MorpheApp/morphe-patches/pull/6189
  *
  * Original hard forked code:
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
@@ -53,15 +60,17 @@ import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.Status;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.StreamingData;
 import app.morphe.extension.shared.innertube.ReelItemWatchResponseOuterClass.ReelItemWatchResponse;
 import app.morphe.extension.shared.innertube.utils.AuthUtils;
+import app.morphe.extension.shared.oauth2.microg.YouTubeVRAccountTokenProvider;
 import app.morphe.extension.shared.oauth2.requests.OAuth2Requester;
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.spoof.ClientType;
-import app.morphe.extension.shared.spoof.WebsiteSignIn;
-import app.morphe.extension.shared.spoof.WebsiteSession;
-import app.morphe.extension.shared.spoof.WebsiteStream;
 import app.morphe.extension.shared.spoof.PreferredClientCheck;
 import app.morphe.extension.shared.spoof.SpoofVideoStreamsPatch;
+import app.morphe.extension.shared.spoof.WebsiteSession;
+import app.morphe.extension.shared.spoof.WebsiteSignIn;
+import app.morphe.extension.shared.spoof.WebsiteStream;
 import app.morphe.extension.shared.spoof.js.JavaScriptEngineSupport;
 import app.morphe.extension.shared.spoof.js.JavaScriptManager;
 import app.morphe.extension.shared.spoof.potoken.PoTokenManager;
@@ -162,7 +171,9 @@ public class StreamingDataRequest {
                 // Without an access token, the client is skipped.
                 // A connection error is not shown here, because the network may not be ready yet
                 // when the app starts, and the fetch of a video gets the token again.
-                authorization = OAuth2Requester.getAndUpdateAccessTokenIfNeeded(false);
+                authorization = GmsCoreSupportPatch.isRemoteAuthEnabled()
+                        ? YouTubeVRAccountTokenProvider.getAuthorization()
+                        : OAuth2Requester.getAndUpdateAccessTokenIfNeeded(false);
                 if (!Utils.isNotEmpty(authorization)) {
                     continue;
                 }
@@ -377,44 +388,6 @@ public class StreamingDataRequest {
 
     private final Future<StreamData> future;
 
-    /**
-     * Substitutes the video the streams are fetched for, while the streams are still served to the
-     * app under the video id it asked for. Used to play a different recording of the same track
-     * without the app noticing that its queue holds another video.
-     */
-    public interface VideoIdResolver {
-        /**
-         * Called off the main thread, and may block while it resolves.
-         *
-         * @return The video to fetch streams from, or the same video id to leave it alone.
-         */
-        String resolveVideoIdToFetch(String videoId);
-    }
-
-    @Nullable
-    private static volatile VideoIdResolver videoIdResolver;
-
-    public static void setVideoIdResolver(@Nullable VideoIdResolver resolver) {
-        videoIdResolver = resolver;
-    }
-
-    private static String resolveVideoIdToFetch(String videoId) {
-        VideoIdResolver resolver = videoIdResolver;
-        if (resolver == null) {
-            return videoId;
-        }
-        try {
-            String resolved = resolver.resolveVideoIdToFetch(videoId);
-            if (resolved != null && !resolved.equals(videoId)) {
-                Logger.printDebug(() -> "Fetching streams of " + resolved + " for: " + videoId);
-                return resolved;
-            }
-        } catch (Exception ex) {
-            Logger.printException(() -> "resolveVideoIdToFetch failure", ex);
-        }
-        return videoId;
-    }
-
     public interface FetchGate {
         /**
          * Runs off the main thread before a video's streams are fetched for playback,
@@ -449,7 +422,7 @@ public class StreamingDataRequest {
         this.future = Utils.submitOnBackgroundThread(() -> {
             try {
                 if (!isDownload) passFetchGate(videoId);
-                return fetch(resolveVideoIdToFetch(videoId), playerHeaders, includeVideoDetails,
+                return fetch(videoId, playerHeaders, includeVideoDetails,
                         clientOrder, isDownload);
             } finally {
                 if (!isDownload) playbackFetchesInProgress.decrementAndGet();
@@ -738,7 +711,9 @@ public class StreamingDataRequest {
             // If oauth2 login is supported and the user is logged in via oauth2 flow, the header is set:
             // ANDROID_VR (ANDROID_XR).
             else if (clientType.supportsOAuth2 && clientType.requireLogin) {
-                String oauth2Authorization = OAuth2Requester.getAndUpdateAccessTokenIfNeeded(true);
+                String oauth2Authorization = GmsCoreSupportPatch.isRemoteAuthEnabled()
+                        ? YouTubeVRAccountTokenProvider.getAuthorization()
+                        : OAuth2Requester.getAndUpdateAccessTokenIfNeeded(true);
                 if (Utils.isNotEmpty(oauth2Authorization)) {
                     requestAuthorization = oauth2Authorization;
                     signedInOnThread.set(true);
@@ -754,7 +729,7 @@ public class StreamingDataRequest {
                 }
             }
             // These clients can play videos without the auth header:
-            // TV_SABR, TV_SIMPLY, VISIONOS_1_02 (VISIONOS_1_03), VISIONOS_1_06 (VISIONOS_1_06_AV1).
+            // TV_SABR, TV_SIMPLY, VISIONOS_1_02.
             else {
                 Logger.printDebug(() -> "Do not set auth header: " + clientType + ", videoId: " + videoId);
             }
@@ -1032,6 +1007,12 @@ public class StreamingDataRequest {
                 builder.setStickyQualitySelectionConfig(appConfig.getStickyQualitySelectionConfig());
             } else {
                 builder.clearStickyQualitySelectionConfig();
+            }
+
+            if (appConfig.hasPlaybackStartConfig()) {
+                builder.setPlaybackStartConfig(appConfig.getPlaybackStartConfig());
+            } else {
+                builder.clearPlaybackStartConfig();
             }
 
             if (appConfig.getAudioConfig().getMuteOnStart()) {

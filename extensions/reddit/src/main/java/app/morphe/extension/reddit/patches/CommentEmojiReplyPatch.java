@@ -20,7 +20,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.ActionMode;
 import android.view.Gravity;
@@ -39,7 +38,6 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -64,6 +62,7 @@ import app.morphe.extension.shared.settings.preference.SharedPrefCategory;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.SheetBottomDialog;
+import app.morphe.extension.shared.utils.ActivityLifecycleAdapter;
 import kotlin.coroutines.CoroutineContext;
 import kotlin.coroutines.EmptyCoroutineContext;
 import kotlin.jvm.functions.Function0;
@@ -169,7 +168,6 @@ public final class CommentEmojiReplyPatch {
     private static final int BAR_OFFSET_BELOW_TOUCH = Dim.dp(36);
     private static final long BAR_ANIMATION_DURATION_MS = 150;
     private static final float BAR_INITIAL_SCALE = 0.82f;
-    private static final int PICKER_ANIMATION_DURATION_MS = 200;
     private static final int RIPPLE_ALPHA = 38;
     private static final int BORDER_ALPHA = 30;
     private static final int MORE_BUTTON_FILL_ALPHA = 22;
@@ -201,7 +199,7 @@ public final class CommentEmojiReplyPatch {
             return;
         }
 
-        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+        application.registerActivityLifecycleCallbacks(new ActivityLifecycleAdapter() {
             @Override
             public void onActivityResumed(@NonNull Activity activity) {
                 try {
@@ -221,21 +219,6 @@ public final class CommentEmojiReplyPatch {
                     Logger.printException(() -> "onActivityPaused failure", ex);
                 }
             }
-
-            @Override
-            public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {}
-
-            @Override
-            public void onActivityStarted(@NonNull Activity activity) {}
-
-            @Override
-            public void onActivityStopped(@NonNull Activity activity) {}
-
-            @Override
-            public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) {}
-
-            @Override
-            public void onActivityDestroyed(@NonNull Activity activity) {}
         });
     }
 
@@ -439,9 +422,8 @@ public final class CommentEmojiReplyPatch {
     }
 
     private static void showEmojiPicker(Activity activity, int rippleColor, CommentAction action) {
-        SheetBottomDialog.DraggableLinearLayout layout = SheetBottomDialog.createMainLayout(activity, null);
-        layout.addView(SheetBottomDialog.createTitle(activity,
-                str("morphe_comment_emoji_reply_more"), ThemeUtils.getDialogTextColor()));
+        LinearLayout layout = SheetBottomDialog.createMainLayout(activity);
+        layout.addView(SheetBottomDialog.createTitle(activity, str("morphe_comment_emoji_reply_more")));
 
         LinearLayout grid = new LinearLayout(activity);
         grid.setOrientation(LinearLayout.VERTICAL);
@@ -456,12 +438,9 @@ public final class CommentEmojiReplyPatch {
                     new LinearLayout.LayoutParams(0, Dim.dp48, 1));
         }
 
-        ScrollView scrollView = SheetBottomDialog.createCappedScrollView(activity);
-        scrollView.addView(grid);
-        layout.addView(scrollView);
+        SheetBottomDialog.addScrollableContent(layout, grid);
 
-        SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(
-                activity, layout, PICKER_ANIMATION_DURATION_MS);
+        SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(activity, layout);
         dialog.setOnDismissListener(d -> {
             if (emojiPickerRef.get() == dialog) {
                 emojiPickerRef.clear();

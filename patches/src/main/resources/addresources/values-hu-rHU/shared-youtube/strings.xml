@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">Sötét narancssárga</string>
   <string name="morphe_theme_color_dark_entry_15">Sötét vörös</string>
   <string name="morphe_theme_color_dark_custom_title">Egyedi sötét háttér</string>
-  <string name="morphe_theme_color_dark_custom_summary">Sötét téma háttérszínének beállítása</string>
   <string name="morphe_theme_color_entry_1">Alkalmazás alapértelmezése</string>
   <string name="morphe_theme_color_entry_4">Material You (Semleges)</string>
   <string name="morphe_theme_color_entry_5">Material You (Elsődleges)</string>
@@ -61,6 +60,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">Alapértelmezett</string>
   <string name="morphe_download_mode_entry_in_app">Alkalmazáson belüli letöltés</string>
   <string name="morphe_download_mode_entry_external">Külső letöltőprogram</string>
+  <string name="morphe_download_mode_entry_export">Exportálás dokumentumokba</string>
+  <string name="morphe_export_video_download_quality">Minőség</string>
+  <string name="morphe_export_video_download_format">Formátum</string>
+  <string name="morphe_export_video_download_audio_language">Audio nyelv</string>
+  <string name="morphe_export_video_download_audio_only">Csak audio</string>
+  <string name="morphe_export_video_download_button">Letöltés</string>
   <string name="morphe_external_downloader_name_title">Letöltő csomagneve</string>
   <string name="morphe_external_downloader_name_summary">A telepített külső letöltőalkalmazás csomagneve</string>
   <string name="morphe_external_downloader_other_item_hint">Csomagnév megadása</string>
@@ -180,7 +185,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Az \'Android VR\' külön bejelentkezést igényel. Koppints ide a folytatáshoz</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Jelenleg az \'Android VR\' fiókba van bejelentkezve</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Ennek a funkciónak a használatához állítsa az \'Alapértelmezett kliens\' beállítást \'Android VR\'-re</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Ennek a funkciónak a használatához állítsa az \"Alapértelmezett kliens\" beállítást \"Android VR\"-re</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"A MicroG-RE vezérli
+
+A régi bejelentkezési folyamat használatához kapcsolja ki a \"Google alkalmazásokba való bejelentkezés\" opciót"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Bejelentkezés az \'Android VR\'-be</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Az 'Android VR'-be való bejelentkezés egyes felhasználóknál megoldhatja a lejátszási problémákat
 
@@ -273,7 +282,7 @@ A bejelentkezéshez nyomja meg alul a folytatás gombot"</string>
   <string name="morphe_video_effect_entry_none">Ki</string>
   <string name="morphe_video_effects_custom_title">Videóeffektek szerkesztése</string>
   <string name="morphe_video_effects_custom_summary">Videóeffektek módosítása, átnevezése, törlése vagy hozzáadása. Az effektek shader-kódok, így egy AI csevegőbot képes újakat írni</string>
-  <string name="morphe_video_effects_custom_empty">Nincsenek videóeffektek. Koppints az Effekt hozzáadása gombra egy létrehozásához.</string>
+  <string name="morphe_video_effects_custom_empty">Nincsenek videóeffektek. Koppintson az Effekt hozzáadása gombra egy létrehozásához</string>
   <string name="morphe_video_effects_custom_add">Effekt hozzáadása</string>
   <string name="morphe_video_effects_custom_restore">Alapértelmezések visszaállítása</string>
   <string name="morphe_video_effects_custom_add_title">Új effekt</string>
@@ -284,13 +293,13 @@ A bejelentkezéshez nyomja meg alul a folytatás gombot"</string>
   <string name="morphe_video_effects_custom_error_message">"A videók effekt nélkül jelennek meg, amíg a kód nem javul. Add át ezt a hibát annak az AI-nak, amely írta a kódot:
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"A kód egy függvényen vagy kommenten belül ér véget, így valószínűleg le lett vágva a másolás vagy a beillesztés során. A beillesztett szöveg %d karakternél le lehet vágódni.
+  <string name="morphe_video_effects_custom_cut_off_message">"A kód egy függvényen vagy kommenten belül ér véget, így valószínűleg le lett vágva a másolás vagy a beillesztés során. A beillesztett szöveg %s karakternél le lehet vágva.
 
-Kérj rövidebb kódot a MI-tól, vagy illeszd be a kódot részletben."</string>
+Kérjen rövidebb kódot a MI-tól, vagy illessze be a kódot részletekben."</string>
   <string name="morphe_video_effects_custom_copy_error">Hiba másolása</string>
   <string name="morphe_video_effects_custom_save_anyway">Mégis mentés</string>
   <string name="morphe_video_effects_custom_delete_title">Törle lje az effektet?</string>
-  <string name="morphe_video_effects_custom_delete_message">A(z) %s törölve lesz.</string>
+  <string name="morphe_video_effects_custom_delete_message">A(z) %s törlésre kerül</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">Hálózati proxy</string>
   <string name="morphe_proxy_screen_summary">A hálózati kérések proxy-n keresztül történő irányítása.</string>
@@ -464,8 +473,6 @@ A megtekintett videó azonosítóját elküldjük a Return YouTube Dislike API-n
   <string name="morphe_navigation_screen_title">Navigáció</string>
   <string name="morphe_privacy_screen_title">Adatvédelem &amp; linkek</string>
   <string name="morphe_morphe_settings_screen_title">Beállítások &amp; biztonsági másolat</string>
-  <string name="morphe_settings_search_bar_title">Keresősáv megjelenítése a beállításokban</string>
-  <string name="morphe_settings_search_bar_summary">A beállítások képernyőjén egy keresősáv jelenik meg a Nyelv és az Ról gombokkal a beállítások neve és a keresőgomb helyett</string>
   <string name="morphe_video_quality_category_title">Minőség</string>
   <string name="morphe_video_audio_category_title">Audio</string>
   <string name="morphe_video_picture_category_title">Kép</string>
@@ -493,6 +500,8 @@ A megtekintett videó azonosítóját elküldjük a Return YouTube Dislike API-n
   <string name="morphe_flyout_menu_screen_title">Előugró menü</string>
   <string name="morphe_miniplayer_screen_title">Minilejátszó</string>
   <string name="morphe_appearance_title">Megjelenés</string>
+  <string name="morphe_buttons_category_title">Gombok</string>
+  <string name="morphe_glass_category_title">Üveg</string>
   <string name="morphe_cancel">Mégse</string>
   <string name="morphe_comments_screen_summary">Válaszd ki, mely elemek jelenjenek meg a megjegyzéseknél</string>
   <string name="morphe_copy_code">Kód másolása</string>
@@ -528,6 +537,8 @@ A megtekintett videó azonosítóját elküldjük a Return YouTube Dislike API-n
   <string name="morphe_navigation_bar_glass_size_height">Magasság</string>
   <string name="morphe_navigation_bar_glass_size_width">Maximális szélesség</string>
   <string name="morphe_navigation_bar_glass_title">Üveg navigációs sáv engedélyezése</string>
+  <string name="morphe_navigation_buttons_order_title">Navigációs gombok sorrendje</string>
+  <string name="morphe_navigation_buttons_order_summary">Húzd a gombokat a navigációs sávban a sorrendjük módosításához</string>
   <string name="morphe_positive_number_invalid">Az értéknek pozitív számnak kell lennie</string>
   <string name="morphe_private_user_id_invalid">A privát felhasználói azonosítónak legalább 30 karakter hosszúnak kell lennie</string>
   <string name="morphe_private_user_id_title">Az Ön privát felhasználói azonosítója</string>
@@ -548,4 +559,27 @@ A megtekintett videó azonosítóját elküldjük a Return YouTube Dislike API-n
   <string name="morphe_videos">Videók</string>
   <string name="morphe_vote_downvote">Leszavazás</string>
   <string name="morphe_vote_upvote">Pozitív szavazás</string>
+  <!-- interaction.discordrpc.discordRpcPatch -->
+  <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+  <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_enabled_title">Discord Rich Presence engedélyezése</string>
+  <string name="morphe_discord_rpc_account_title">Discord-fiók</string>
+  <string name="morphe_discord_rpc_account_login_failed">Sikertetlen bejelentkezés a Discordba: %s</string>
+  <string name="morphe_discord_rpc_account_no_browser">Nem sikerült bejelentkezni a Discordba, mert nincs telepített webböngésző</string>
+  <string name="morphe_discord_rpc_account_summary_discord_app">Nincs szükség rá, a készüléken lévő Discord alkalmazás mutatja az aktivitását. Koppintson a bejelentkezéshez</string>
+  <string name="morphe_discord_rpc_account_summary_logged_in">Bejelentkezve mint %s</string>
+  <string name="morphe_discord_rpc_account_summary_logged_out">Nincs bejelentkezve. Koppintson a bejelentkezéshez</string>
+  <string name="morphe_discord_rpc_account_log_out">Kijelentkezés</string>
+  <string name="morphe_discord_rpc_account_logged_out_toast">Kijelentkezve</string>
+  <string name="morphe_discord_rpc_activity_name_title">Tevékenység neve</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">Egyéni</string>
+  <string name="morphe_discord_rpc_button_label_title">Gomb felirata</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">Egyedi tevékenység neve</string>
+  <string name="morphe_discord_rpc_details_template_title">Első sor</string>
+  <string name="morphe_discord_rpc_display_category_title">Megjelenítés</string>
+  <string name="morphe_discord_rpc_hide_when_paused_title">Elrejtés szüneteltetéskor</string>
+  <string name="morphe_discord_rpc_show_buttons_title">Gomb megjelenítése</string>
+  <string name="morphe_discord_rpc_show_timestamps_title">Időbélyegek megjelenítése</string>
+  <string name="morphe_discord_rpc_state_template_title">Második sor</string>
+  <string name="morphe_discord_rpc_templates_category_title">Szöveg</string>
 </resources>

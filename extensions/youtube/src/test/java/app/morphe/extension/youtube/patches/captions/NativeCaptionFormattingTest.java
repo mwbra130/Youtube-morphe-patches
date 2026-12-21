@@ -18,7 +18,7 @@ import org.xml.sax.helpers.AttributesImpl;
 import java.text.BreakIterator;
 import java.util.Locale;
 
-public class NativeCaptionFormattingTest {
+public class NativeCaptionFormattingTest extends CaptionsEnabledTest {
     @Test
     public void recognizesOnlyDotDelimitedMonospaceAnimationPadding() {
         String fragment = "\u200b\u200b\u200b \u200b.\u00a0\u00a0\u00a0\u00a0ABCDE"
@@ -70,15 +70,12 @@ public class NativeCaptionFormattingTest {
     @Test
     public void richOutlineForegroundKeepsSourceAlphaAndHonorsExplicitUserColor() {
         var defaults = CaptionAppearanceStyle.DEFAULT;
-        assertEquals(Integer.valueOf(0x0000FF00),
-                NativeCaptionFormatting.resolveOutlineForeground(0x00FF0000, 0xFF00FF00, defaults));
-        assertEquals(Integer.valueOf(0x2800FF00),
-                NativeCaptionFormatting.resolveOutlineForeground(0x28FF0000, 0x7F00FF00, defaults));
-        assertEquals(Integer.valueOf(0x7F00FF00),
-                NativeCaptionFormatting.resolveOutlineForeground(0xFEFF0000, 0x7F00FF00, defaults));
-        assertEquals(Integer.valueOf(0xFEFF0000),
-                NativeCaptionFormatting.resolveOutlineForeground(0xFEFF0000, null, defaults));
-        assertNull(NativeCaptionFormatting.resolveOutlineForeground(null, 0xFF00FF00, defaults));
+        var profile = defaults.with(CaptionAppearanceStyle.Field.TEXT_OPACITY, 5);
+        assertEquals(Integer.valueOf(0x00FF0000), resolveOutlineForeground(0x00FF0000, profile));
+        assertEquals(Integer.valueOf(0x28FF0000), resolveOutlineForeground(0x28FF0000, profile));
+        assertEquals(Integer.valueOf(0x80FF0000), resolveOutlineForeground(0xFEFF0000, profile));
+        assertEquals(Integer.valueOf(0xFEFF0000), resolveOutlineForeground(0xFEFF0000, defaults));
+        assertNull(resolveOutlineForeground(null, profile));
     }
 
     @Test
@@ -293,9 +290,8 @@ public class NativeCaptionFormattingTest {
         var before = new NativeCue(new Styles(null, null, visible), "same", "same");
         var after = new NativeCue(new Styles(null, null, faded), "same", "same");
 
-        assertEquals(0x7F000000, resolveWindowFill(visible, 0x44556677, false));
-        assertEquals(0x00000000, resolveWindowFill(faded, 0x44556677, false));
-        assertEquals(0x44556677, resolveWindowFill(faded, 0x44556677, true));
+        assertEquals(0x7F000000, resolveWindowFill(visible, 0x44556677));
+        assertEquals(0x00000000, resolveWindowFill(faded, 0x44556677));
         assertFalse(canReuseCue(true, showing(before), after));
         assertFalse(canReuseCue(true, showing(after), before));
         for (int type = 2; type <= 7; type++) {
@@ -367,7 +363,7 @@ public class NativeCaptionFormattingTest {
                 "wbt", "1", "wbc", "#000000"), null);
         assertEquals(Integer.valueOf(0x123ABC), base.fillColor());
         assertEquals(Integer.valueOf(0), base.borderColor());
-        assertEquals(0x7F123ABC, resolveWindowFill(base, 0, false));
+        assertEquals(0x7F123ABC, resolveWindowFill(base, 0));
         for (String invalid : new String[] {"#abc", "#+12345", "#12345678", "#GG1234", "-1"}) {
             WindowStyle inherited = readWindowStyle(attributes("wfc", invalid, "wbc", invalid), base);
             assertEquals(base.fillColor(), inherited.fillColor());
@@ -375,7 +371,7 @@ public class NativeCaptionFormattingTest {
         }
         assertNull(readWindowStyle(attributes("wfc", "#invalid"), null));
         WindowStyle override = readWindowStyle(attributes("wfc", "#000000", "wfo", "0"), base);
-        assertEquals(0, resolveWindowFill(override, 0, false));
+        assertEquals(0, resolveWindowFill(override, 0));
         assertEquals(Integer.valueOf(0x123ABC), readWindowStyle(
                 attributes("wfc", "1194684"), null).fillColor());
     }
@@ -555,31 +551,56 @@ public class NativeCaptionFormattingTest {
     }
 
     @Test
-    public void androidForegroundKeepsSourceTransparencyAndUsesExactSystemRgb() {
+    public void profileForegroundKeepsSourceTransparencyAndUsesRequestedRgb() {
         for (int alpha : new int[]{0, 40, 127, 254, 255}) {
             int authored = alpha << 24 | 0xCC3311;
-            assertEquals(alpha << 24 | 0x43B713, CaptionForegroundStyle.resolve(authored, 0xFF43B713));
+            assertEquals(alpha << 24 | 0x43B713, CaptionAppearanceStyle.preserveTransparency(authored, 0xFF43B713));
             assertEquals(Math.min(alpha, 127) << 24 | 0x43B713,
-                    CaptionForegroundStyle.resolve(authored, 0x7F43B713));
-            assertEquals(0x0043B713, CaptionForegroundStyle.resolve(authored, 0x0043B713));
+                    CaptionAppearanceStyle.preserveTransparency(authored, 0x7F43B713));
+            assertEquals(0x0043B713, CaptionAppearanceStyle.preserveTransparency(authored, 0x0043B713));
         }
     }
 
+
     @Test
-    public void captionBackgroundPreferenceDistinguishesUnsetPresetAndCustomField() {
-        assertFalse(CaptionAppearanceStyle.hasDeclaredStylePreference(Integer.MIN_VALUE, false));
-        assertFalse(CaptionAppearanceStyle.hasDeclaredStylePreference(Integer.MIN_VALUE, true));
-        assertTrue(CaptionAppearanceStyle.hasDeclaredStylePreference(0, false));
-        assertFalse(CaptionAppearanceStyle.hasDeclaredStylePreference(-1, false));
-        assertTrue(CaptionAppearanceStyle.hasDeclaredStylePreference(-1, true));
+    public void opacityAloneCannotExposeHiddenRgbOrOverrideAnExplicitFill() {
+        WindowStyle opacity = readWindowStyle(attributes("wfo", "254"), null);
+        assertEquals(0xFE000000, resolveWindowFill(opacity, 0x000000FF));
+        assertEquals(0xFE112233, resolveWindowFill(opacity, 0x80112233));
+        WindowStyle blue = readWindowStyle(attributes("wfc", "#0000FF", "wfo", "0"), null);
+        WindowStyle reveal = readWindowStyle(attributes("wfo", "254"), blue);
+        assertEquals(0xFE0000FF, resolveWindowFill(reveal, 0x000000FF));
+    }
+
+    @Test
+    public void backgroundsNeverPromoteUndeclaredTransparentRgb() {
+        var random = new java.util.Random(45763354L);
+        for (int i = 1; i <= 255; i++) {
+            int hidden = 1 + random.nextInt(0xFFFFFF);
+            int visible = hidden | 0x01000000;
+            var alpha = new NativeCue(new Styles(null, i, null));
+            int paint = hidden | (i << 24);
+            assertEquals(i << 24, resolveLineBackground(hidden, alpha));
+            assertEquals(i << 24, correctSolidLine(paint, hidden, alpha));
+            assertEquals(paint, correctSolidLine(paint, hidden, new NativeCue(new Styles(paint, i, null))));
+            assertEquals(paint, correctSolidLine(paint, hidden, new NativeCue(new Styles(null, i - 1, null))));
+            assertEquals(i << 24, new SegmentBackground(-1, i).resolve(hidden));
+            assertEquals(i << 24 | hidden, new SegmentBackground(hidden, i).resolve(0));
+            assertEquals(i << 24 | hidden, resolveLineBackground(visible, alpha));
+            var style = CaptionAppearanceStyle.DEFAULT.with(CaptionAppearanceStyle.Field.WINDOW_OPACITY, 5);
+            assertEquals(0x80000000, style.windowColor(hidden));
+            assertEquals(0x80000000 | hidden, style.windowColor(visible));
+            assertEquals(hidden, style.foregroundColor(hidden));
+        }
     }
 
     @Test
     public void explicitUserWindowFillTakesPrecedenceOverPublisherFill() {
         WindowStyle publisher = readWindowStyle(attributes("wfc", "1122867", "wfo", "96", "wbt", "1"), null);
-        assertEquals(0x60112233, resolveWindowFill(publisher, 0, false));
-        assertEquals(0x99224466, resolveWindowFill(publisher, 0x99224466, true));
-        assertEquals(0, resolveWindowFill(publisher, 0, true));
+        int authored = resolveWindowFill(publisher, 0);
+        assertEquals(0x60112233, authored);
+        var transparent = CaptionAppearanceStyle.DEFAULT.with(CaptionAppearanceStyle.Field.WINDOW_OPACITY, 0);
+        assertEquals(0x00112233, transparent.windowColor(authored));
     }
 
     @Test

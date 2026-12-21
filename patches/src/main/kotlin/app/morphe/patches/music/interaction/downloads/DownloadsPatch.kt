@@ -35,24 +35,20 @@ import app.morphe.patches.shared.misc.downloads.EXTENSION_STREAMING_DATA_INTERFA
 import app.morphe.patches.shared.misc.downloads.exportDownloadFolderPreference
 import app.morphe.patches.shared.misc.downloads.formatStreamInterfacePatch
 import app.morphe.patches.shared.misc.downloads.hookDownloadQualities
-import app.morphe.patches.shared.misc.fix.proto.GET_GENERATED_REGISTRY
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.fix.proto.parseByteArrayMethodRef
-import app.morphe.patches.shared.misc.fix.proto.parseByteArrayWithRegistryMethodRef
+import app.morphe.patches.shared.misc.fix.proto.parseProtoWithRegistry
 import app.morphe.patches.shared.misc.fix.proto.protoDefaultInstance
 import app.morphe.patches.shared.misc.litho.filter.addLithoFilter
 import app.morphe.patches.shared.misc.litho.relayout.lithoRelayoutPatch
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
-import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
-import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference.Sorting
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.TextPreference
 import app.morphe.patches.shared.misc.textcomponent.hookSpannableStringResult
 import app.morphe.patches.shared.misc.textcomponent.textComponentPatch
 import app.morphe.patches.youtube.interaction.downloads.ResolveCommandFingerprint
 import app.morphe.patches.youtube.interaction.downloads.UpdateOfflineVideoPolicyFingerprint
-import app.morphe.patches.youtube.interaction.downloads.playerResponseGetterFingerprint
-import app.morphe.patches.youtube.interaction.downloads.playerResponseModelFromBytesFingerprint
+import app.morphe.patches.youtube.interaction.downloads.replaceDeclinedOfflinePlayerResponse
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -64,8 +60,6 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val EXTENSION_CLASS =
     "Lapp/morphe/extension/music/patches/DownloadsPatch;"
-private const val EXTENSION_SPOOF_CLASS =
-    "Lapp/morphe/extension/shared/spoof/SpoofVideoStreamsPatch;"
 private const val SONG_MENU_FILTER =
     "Lapp/morphe/extension/music/patches/components/SongMenuFilter;"
 private const val PLAYLIST_PAGE_FILTER =
@@ -76,21 +70,15 @@ private val downloadsResourcePatch = patch {
     dependsOn(settingsPatch)
 
     execute {
-        PreferenceScreen.GENERAL.addPreferences(
-            PreferenceScreenPreference(
-                key = "morphe_external_downloader_screen",
-                sorting = Sorting.UNSORTED,
-                preferences = setOf(
-                    ListPreference("morphe_download_mode"),
-                    SwitchPreference("morphe_music_sync_in_app_downloads", summary = true),
-                    SwitchPreference("morphe_download_force_4k", summary = true),
-                    exportDownloadFolderPreference(),
-                    SwitchPreference("morphe_external_downloader_menu", summary = true),
-                    TextPreference(
-                        "morphe_external_downloader_name",
-                        tag = "app.morphe.extension.shared.settings.preference.ExternalDownloaderPreference"
-                    )
-                )
+        PreferenceScreen.DOWNLOADS.addPreferences(
+            ListPreference("morphe_download_mode"),
+            SwitchPreference("morphe_music_sync_in_app_downloads", summary = true),
+            SwitchPreference("morphe_download_force_4k", summary = true),
+            exportDownloadFolderPreference(),
+            SwitchPreference("morphe_external_downloader_menu", summary = true),
+            TextPreference(
+                "morphe_external_downloader_name",
+                tag = "app.morphe.extension.shared.settings.preference.ExternalDownloaderPreference"
             )
         )
     }
@@ -136,18 +124,14 @@ val downloadsPatch = patch(
             addInstructions(
                 0,
                 """
-                    invoke-static/range { p1 .. p2 }, $EXTENSION_CLASS->replaceDownloadCommand(Lcom/google/protobuf/MessageLite;Ljava/util/Map;)[B
+                    invoke-static { p1, p2 }, $EXTENSION_CLASS->replaceDownloadCommand(Lcom/google/protobuf/MessageLite;Ljava/util/Map;)[B
                     move-result-object v0
                     if-eqz v0, :keep_command
                     array-length v1, v0
                     if-nez v1, :parse_command
                     return-void
                     :parse_command
-                    sget-object v1, ${protoDefaultInstance(commandType)}
-                    invoke-static { }, $GET_GENERATED_REGISTRY
-                    move-result-object v2
-                    invoke-static { v1, v0, v2 }, ${parseByteArrayWithRegistryMethodRef.get()!!}
-                    move-result-object v0
+                    ${parseProtoWithRegistry(commandType, "v0", "v1", "v2")}
                     check-cast v0, $commandType
                     move-object/from16 p1, v0
                     :keep_command
@@ -174,11 +158,7 @@ val downloadsPatch = patch(
                     invoke-static { p0 }, $EXTENSION_CLASS->unlockOfflineability(Ljava/lang/Object;)[B
                     move-result-object v0
                     if-eqz v0, :keep_offlineability
-                    sget-object v1, ${protoDefaultInstance(offlineabilityType)}
-                    invoke-static { }, $GET_GENERATED_REGISTRY
-                    move-result-object v2
-                    invoke-static { v1, v0, v2 }, ${parseByteArrayWithRegistryMethodRef.get()!!}
-                    move-result-object v0
+                    ${parseProtoWithRegistry(offlineabilityType, "v0", "v1", "v2")}
                     check-cast v0, $offlineabilityType
                     return-object v0
                     :keep_offlineability
@@ -196,7 +176,7 @@ val downloadsPatch = patch(
             fingerprint.method.addInstructionsAtControlFlowLabel(
                 saveCall.index,
                 """
-                    invoke-static/range { v$offlineabilityRegister .. v$offlineabilityRegister }, $unlockMethod
+                    invoke-static { v$offlineabilityRegister }, $unlockMethod
                     move-result-object v$offlineabilityRegister
                 """
             )
@@ -217,11 +197,7 @@ val downloadsPatch = patch(
                     move-result-object v0
                     if-eqz v0, :keep_upsell_response
 
-                    sget-object v1, ${protoDefaultInstance(responseType)}
-                    invoke-static { }, $GET_GENERATED_REGISTRY
-                    move-result-object v2
-                    invoke-static { v1, v0, v2 }, ${parseByteArrayWithRegistryMethodRef.get()!!}
-                    move-result-object v0
+                    ${parseProtoWithRegistry(responseType, "v0", "v1", "v2")}
                     move-object/from16 p1, v0
                     :keep_upsell_response
                     nop
@@ -234,68 +210,14 @@ val downloadsPatch = patch(
             if (is_9_49_or_greater) MusicOfflinePlayerResponseFingerprint
             else MusicOfflinePlayerResponseLegacyFingerprint
         ).let {
-            val playerResponseModelType = it.method.returnType
-
-            val fromBytesFingerprint = playerResponseModelFromBytesFingerprint(playerResponseModelType)
-            val fromBytesMethod = fromBytesFingerprint.method
-            val playerResponseType = fromBytesFingerprint.instructionMatches.last()
-                .instruction.getReference<TypeReference>()!!.type
-            val playerResponseGetter = playerResponseGetterFingerprint(
-                fromBytesMethod.definingClass,
-                playerResponseType
-            ).method
-
-            val helperMethod = it.classDef.addMethod(
-                name = "patch_replaceDeclinedOfflinePlayerResponse",
-                accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-                returnType = playerResponseModelType,
-                parameters = listOf(playerResponseModelType),
-                smali = """
-                    if-eqz p0, :keep_player_response
-                    invoke-interface { p0 }, $playerResponseModelType->${playerResponseGetter.name}()$playerResponseType
-                    move-result-object v0
-                    const/4 v1, 0x0
-                    invoke-static { v0, v1 }, $EXTENSION_CLASS->replaceDeclinedOfflinePlayerResponse(Ljava/lang/Object;Z)[B
-                    move-result-object v0
-                    if-eqz v0, :keep_player_response
-
-                    const/4 v1, 0x1
-                    invoke-static { v1 }, $EXTENSION_SPOOF_CLASS->setKeepStreamsOnThread(Z)V
-
-                    invoke-static { }, Ljava/lang/System;->currentTimeMillis()J
-                    move-result-wide v1
-                    invoke-static { v0, v1, v2 }, $fromBytesMethod
-                    move-result-object v0
-
-                    invoke-static { v0 }, $EXTENSION_CLASS->onOfflinePlayerResponseReplaced(Ljava/lang/Object;)V
-                    if-eqz v0, :keep_player_response
-                    return-object v0
-
-                    :keep_player_response
-                    return-object p0
-                """
-            )
-
             // Hook every call of the player response fetch, 9.49+ calls it twice.
             val fetchMethod = it.instructionMatches[it.instructionMatches.size - 2]
                 .instruction.getReference<MethodReference>()!!
-            it.method.apply {
-                findInstructionIndicesReversedOrThrow(
-                    methodCall(reference = fetchMethod)
-                ).forEach { index ->
-                    val moveResultIndex = index + 1
-                    val playerResponseModelRegister =
-                        getInstruction<OneRegisterInstruction>(moveResultIndex).registerA
-
-                    addInstructions(
-                        moveResultIndex + 1,
-                        """
-                            invoke-static/range { v$playerResponseModelRegister .. v$playerResponseModelRegister }, $helperMethod
-                            move-result-object v$playerResponseModelRegister
-                        """
-                    )
-                }
-            }
+            it.replaceDeclinedOfflinePlayerResponse(
+                EXTENSION_CLASS,
+                saveStoryboards = false,
+                methodCall(reference = fetchMethod)
+            )
         }
 
         // Keep saved tracks playable if the server disables them during background policy refreshes.
@@ -306,15 +228,11 @@ val downloadsPatch = patch(
                 addInstructions(
                     0,
                     """
-                        invoke-static/range { p4 .. p4 }, $EXTENSION_CLASS->replaceDisabledOfflineState(Lcom/google/protobuf/MessageLite;)[B
+                        invoke-static { p4 }, $EXTENSION_CLASS->replaceDisabledOfflineState(Lcom/google/protobuf/MessageLite;)[B
                         move-result-object t0
                         if-eqz t0, :keep_offline_state
 
-                        sget-object t1, ${protoDefaultInstance(offlineStateType)}
-                        invoke-static { }, $GET_GENERATED_REGISTRY
-                        move-result-object t2
-                        invoke-static { t1, t0, t2 }, ${parseByteArrayWithRegistryMethodRef.get()!!}
-                        move-result-object t0
+                        ${parseProtoWithRegistry(offlineStateType, "t0", "t1", "t2")}
                         check-cast t0, $offlineStateType
                         move-object/from16 p4, t0
                         :keep_offline_state
@@ -338,7 +256,7 @@ val downloadsPatch = patch(
             it.method.addInstructionsAtControlFlowLabel(
                 sizeMatch.index,
                 """
-                    invoke-static/range { v$listRegister .. v$listRegister }, $EXTENSION_CLASS->getDownloadQualityFormatTypes(Ljava/util/List;)Ljava/util/List;
+                    invoke-static { v$listRegister }, $EXTENSION_CLASS->getDownloadQualityFormatTypes(Ljava/util/List;)Ljava/util/List;
                     move-result-object v$listRegister
                 """
             )
@@ -368,13 +286,13 @@ val downloadsPatch = patch(
                         move-object/from16 p6, p1
                         move/from16 p5, p3
                         move-object/from16 p4, v$videoStreamRegister
-                        invoke-static/range { p4 .. p7 }, $EXTENSION_CLASS->selectDownloadVideoStream(${EXTENSION_FORMAT_STREAM_INTERFACE}I${EXTENSION_STREAMING_DATA_INTERFACE}Z)${EXTENSION_FORMAT_STREAM_INTERFACE}
+                        invoke-static { p4, p5, p6, p7 }, $EXTENSION_CLASS->selectDownloadVideoStream(${EXTENSION_FORMAT_STREAM_INTERFACE}I${EXTENSION_STREAMING_DATA_INTERFACE}Z)${EXTENSION_FORMAT_STREAM_INTERFACE}
                         move-result-object v$videoStreamRegister
                         check-cast v$videoStreamRegister, $streamType
 
                         move-object/from16 p4, v$audioStreamRegister
                         move-object/from16 p5, v$videoStreamRegister
-                        invoke-static/range { p4 .. p6 }, $EXTENSION_CLASS->selectDownloadAudioStream(${EXTENSION_FORMAT_STREAM_INTERFACE}${EXTENSION_FORMAT_STREAM_INTERFACE}${EXTENSION_STREAMING_DATA_INTERFACE})${EXTENSION_FORMAT_STREAM_INTERFACE}
+                        invoke-static { p4, p5, p6 }, $EXTENSION_CLASS->selectDownloadAudioStream(${EXTENSION_FORMAT_STREAM_INTERFACE}${EXTENSION_FORMAT_STREAM_INTERFACE}${EXTENSION_STREAMING_DATA_INTERFACE})${EXTENSION_FORMAT_STREAM_INTERFACE}
                         move-result-object v$audioStreamRegister
                         check-cast v$audioStreamRegister, $streamType
                     """

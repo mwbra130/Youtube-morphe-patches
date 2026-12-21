@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.validate
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -26,7 +27,7 @@ import app.morphe.patches.music.misc.playservice.versionCheckPatch
 import app.morphe.patches.music.misc.settings.PreferenceScreen
 import app.morphe.patches.music.misc.settings.settingsPatch
 import app.morphe.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
-import app.morphe.patches.music.shared.MdxMediaRouteButtonPerformClickFingerprint
+import app.morphe.patches.shared.MdxMediaRouteButtonPerformClickFingerprint
 import app.morphe.patches.music.shared.MedialibPlayerSeekToFingerprint
 import app.morphe.patches.music.video.mode.AudioVideoToggleFingerprint
 import app.morphe.patches.music.video.mode.audioVideoModePatch
@@ -158,20 +159,19 @@ val crossfadePatch = patch(
         // app updates its own state as usual.
         MedialibPlayerSeekToFingerprint.method.addInstruction(
             0,
-            "invoke-static/range { p0 .. p2 }, $EXTENSION_CLASS->onBeforeSeekTo(Ljava/lang/Object;J)V"
+            "invoke-static { p0, p1, p2 }, $EXTENSION_CLASS->onBeforeSeekTo(Ljava/lang/Object;J)V"
         )
         TimeBarTouchFingerprint.method.addInstruction(
             0,
-            "invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->" +
+            "invoke-static { p0, p1 }, $EXTENSION_CLASS->" +
                     "onTimeBarTouch(Landroid/view/View;Landroid/view/MotionEvent;)V"
         )
 
         // Shows the casting disclaimer before the device picker. Returns true, the click is handled.
-        // Range form because performClick has enough locals to push p0 past v15.
         MdxMediaRouteButtonPerformClickFingerprint.method.addInstructions(
             0,
             """
-                invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onCastButtonClick(Landroid/view/View;)Z
+                invoke-static { p0 }, $EXTENSION_CLASS->onCastButtonClick(Landroid/view/View;)Z
                 move-result v0
                 if-eqz v0, :continue
                 return v0
@@ -201,25 +201,24 @@ val crossfadePatch = patch(
             "invoke-static { p0 }, $EXTENSION_CLASS->onPlayVideo(Ljava/lang/Object;)V"
         )
 
-        // Range form because loadVideo has enough locals to push p0 past v15.
         // The descriptor is cached so repeat-one can reload the same track.
         LoadVideoFingerprint.method.addInstruction(
             0,
-            "invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->" +
+            "invoke-static { p0, p1 }, $EXTENSION_CLASS->" +
                     "onBeforeLoadVideo(Ljava/lang/Object;Ljava/lang/Object;)V"
         )
 
         // Detects repeat-one.
         LoopStateAdapterFingerprint.method.addInstruction(
             0,
-            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onLoopStateChanged(Ljava/lang/Object;)V"
+            "invoke-static { p1 }, $EXTENSION_CLASS->onLoopStateChanged(Ljava/lang/Object;)V"
         )
 
         // The end of song sleep timer waits for the track to end naturally, which a crossfade
         // never lets happen (#2017).
         SleepTimerStateSetterFingerprint.method.addInstruction(
             0,
-            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onSleepTimerStateChanged(Ljava/lang/Object;)V"
+            "invoke-static { p1 }, $EXTENSION_CLASS->onSleepTimerStateChanged(Ljava/lang/Object;)V"
         )
 
         CloseAudioEffectSessionFingerprint.let {
@@ -302,11 +301,15 @@ val crossfadePatch = patch(
         }
         val analyticsAddListenerMethod = AnalyticsCollectorAddListenerFingerprint.method
         val analyticsListenerType = analyticsAddListenerMethod.parameterTypes.first().toString()
-        val coordinatorAnalyticsListenerField = coordinatorClass.fields.first { field ->
+        // 9.51 and newer also have an optional display listener, which is null when disabled.
+        val coordinatorAnalyticsListenerFields = coordinatorClass.fields.filter { field ->
             !field.isStatic()
                     && field.type != coordinatorExoPlayerField.type
                     && field.type != analyticsCollectorType
                     && classDefByOrNull(field.type)?.interfaces?.contains(analyticsListenerType) == true
+        }
+        if (validate) {
+            check(coordinatorAnalyticsListenerFields.isNotEmpty()) { "No coordinator analytics listener field" }
         }
 
         // The audio offload listener of the coordinator, which moves to the new player on a swap.
@@ -414,14 +417,21 @@ val crossfadePatch = patch(
                 } else {
                     "invoke-virtual"
                 }
+            val addListeners = coordinatorAnalyticsListenerFields.withIndex().joinToString("\n") { (i, field) ->
+                """
+                    iget-object v1, p0, $field
+                    if-eqz v1, :skip_listener_$i
+                    $addListenerOpcode { v0, v1 }, $analyticsCollectorType->${analyticsAddListenerMethod.name}($analyticsListenerType)V
+                    :skip_listener_$i
+                """
+            }
             addPatchInterface(
                 COORDINATOR_INTERFACE,
                 "patch_setPlayerWithBindings",
                 """
                     check-cast p1, ${exoPlayerImplClass.type}
                     iget-object v0, p1, $exoPlayerAnalyticsField
-                    iget-object v1, p0, $coordinatorAnalyticsListenerField
-                    $addListenerOpcode { v0, v1 }, $analyticsCollectorType->${analyticsAddListenerMethod.name}($analyticsListenerType)V
+                    $addListeners
                     iput-object p1, p0, $coordinatorExoPlayerField
                     return-void
                 """
@@ -511,7 +521,7 @@ val crossfadePatch = patch(
                 it.method.addInstructions(
                     postMatch.index,
                     """
-                        invoke-static/range { v$runnableRegister .. v$runnableRegister }, $EXTENSION_CLASS->filterAnalyticsRelease(Ljava/lang/Runnable;)Ljava/lang/Runnable;
+                        invoke-static { v$runnableRegister }, $EXTENSION_CLASS->filterAnalyticsRelease(Ljava/lang/Runnable;)Ljava/lang/Runnable;
                         move-result-object v$runnableRegister
                     """
                 )
@@ -593,8 +603,7 @@ val crossfadePatch = patch(
         // Every decorator in the player chain needs DelegateAccess, or the runtime walk to the
         // coordinator stops at the first one without it (9.23+ has several decorators).
         val playerChainType = playerChainField.type
-        PlayerChainDelegateFingerprint.matchAll().map { it.classDef.type }.distinct().forEach { type ->
-            val delegateClass = mutableClassDefBy(type)
+        PlayerChainDelegateFingerprint.matchAllClasses().forEach { delegateClass ->
             delegateClass.addPatchInterface(
                 DELEGATE_INTERFACE,
                 "patch_getDelegate",

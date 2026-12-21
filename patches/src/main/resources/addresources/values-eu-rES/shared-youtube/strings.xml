@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">Laranja iluna</string>
   <string name="morphe_theme_color_dark_entry_15">Gorri iluna</string>
   <string name="morphe_theme_color_dark_custom_title">Atzeko plano iluna pertsonalizatua</string>
-  <string name="morphe_theme_color_dark_custom_summary">Ezarri gai ilunaren atzeko planoaren kolorea</string>
   <string name="morphe_theme_color_entry_1">Aplikazioaren lehenestekoa</string>
   <string name="morphe_theme_color_entry_4">Material You (Neutroa)</string>
   <string name="morphe_theme_color_entry_5">Material You (Primaria)</string>
@@ -61,6 +60,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">Lehenetsia</string>
   <string name="morphe_download_mode_entry_in_app">Deskargatu aplikazioan</string>
   <string name="morphe_download_mode_entry_external">Kanpoko deskargatzailea</string>
+  <string name="morphe_download_mode_entry_export">Dokumentuetara esportatu</string>
+  <string name="morphe_export_video_download_quality">Kalitatea</string>
+  <string name="morphe_export_video_download_format">Formatua</string>
+  <string name="morphe_export_video_download_audio_language">Audio-hizkuntza</string>
+  <string name="morphe_export_video_download_audio_only">Audioa bakarrik</string>
+  <string name="morphe_export_video_download_button">Deskargatu</string>
   <string name="morphe_external_downloader_name_title">Deskargatzaile paketearen izena</string>
   <string name="morphe_external_downloader_name_summary">Instalatu duzun kanpoko deskargatzaile aplikazioaren pakete-izena</string>
   <string name="morphe_external_downloader_other_item_hint">Sartu paketearen izena</string>
@@ -180,7 +185,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\'-k saio bakarra eta berezia eskatzen du. Sakatu hemen jarraitzeko</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Une honetan \'Android VR\'-en saioa hasita dago</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Ezaugarri hau erabiltzeko, aldatu \'Bezero lehenetsia\' \'Android VR\'-era</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Ezaugarri hau erabiltzeko, aldatu \'Bezero lehenetsia\' \'Android VR\'-era</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"MicroG-RE-k kontrolatzen du
+
+Sartze-fluxu zaharra erabiltzeko, desaktibu 'Google aplikazioetan saioa hasi'"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">\'Android VR\'-n saioa hasi bizi izan da</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"'Android VR'-n saioa hastea konpondu ditzake erreprodukzio arazoak erabiltzaile batzuentzat
 
@@ -273,7 +282,7 @@ Saioa hasteko, sakatu beheko jarraipena"</string>
   <string name="morphe_video_effect_entry_none">Itzalita</string>
   <string name="morphe_video_effects_custom_title">Editatu bideo efektuak</string>
   <string name="morphe_video_effects_custom_summary">Aldatu, bizizatu, ezbatu edo gehitu bideo efektuak. Efektuak shader kodeak dira, beraz, AI chatbot batek berriak idatzi ditzake</string>
-  <string name="morphe_video_effects_custom_empty">Ez da bideo efekturik. Sakatu Efektua gehitu bat egiteko.</string>
+  <string name="morphe_video_effects_custom_empty">Ez dago bideo-efekturik. Sakatu Efektua gehitu bat egiteko</string>
   <string name="morphe_video_effects_custom_add">Efektua gehitu</string>
   <string name="morphe_video_effects_custom_restore">Lehenetsiak berreskuratu</string>
   <string name="morphe_video_effects_custom_add_title">Efektu berria</string>
@@ -284,13 +293,13 @@ Saioa hasteko, sakatu beheko jarraipena"</string>
   <string name="morphe_video_effects_custom_error_message">"Bideoak efekturik gabe erakutsiko dira kodea konpondu arte. Eman errore hau kodea idatzi duen AI-ari:
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"Kodea funtzio baten edo komentario baten barruan amaitzen da, beraz, kopiatu edoitsatu zeinean mozketu egin zen ziurren. Itsatsi itzulia %d karakteretan mozketu daiteke.
+  <string name="morphe_video_effects_custom_cut_off_message">"Kodea funtzio baten edo komentario baten barruan amaitzen da, beraz, kopiatu edo pasting beiman moztu egin zen probabilitate handia dago. Pastatutako testua %s karakteretan moztu daiteke.
 
-AIari kode laburragoa eskatu edo kodea zatietan itsatsi."</string>
+AIari kode laburragoa eskatu, edo kodea zatietan pasteatu."</string>
   <string name="morphe_video_effects_custom_copy_error">Kopiatze errorea</string>
   <string name="morphe_video_effects_custom_save_anyway">Gorde hala ere</string>
   <string name="morphe_video_effects_custom_delete_title">Efektua ezabatu?</string>
-  <string name="morphe_video_effects_custom_delete_message">%s ezabatuko da.</string>
+  <string name="morphe_video_effects_custom_delete_message">%s ezabatuko da</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">Sare proxya</string>
   <string name="morphe_proxy_screen_summary">Bideratu onartutako sare-eskariak proxy baten bidez</string>
@@ -464,8 +473,6 @@ Ikusten ari zaren bideoaren IDa Return YouTube Dislike APIra bidaltzen da, eta z
   <string name="morphe_navigation_screen_title">Nabigazioa</string>
   <string name="morphe_privacy_screen_title">Pribatutasuna &amp; estekak</string>
   <string name="morphe_morphe_settings_screen_title">Konfigurazioa &amp; kopia</string>
-  <string name="morphe_settings_search_bar_title">Erakutsi bilaketa barra konfigurazioan</string>
-  <string name="morphe_settings_search_bar_summary">Konfigurazio pantailak bilaketa barra bat erakutsi Hizkuntza eta Guterez botoekin, konfigurazio izenaren eta bilaketa botoiaren ordez</string>
   <string name="morphe_video_quality_category_title">Kalitatea</string>
   <string name="morphe_video_audio_category_title">Audikoa</string>
   <string name="morphe_video_picture_category_title">Irudia</string>
@@ -493,6 +500,8 @@ Ikusten ari zaren bideoaren IDa Return YouTube Dislike APIra bidaltzen da, eta z
   <string name="morphe_flyout_menu_screen_title">Hegaleko menua</string>
   <string name="morphe_miniplayer_screen_title">Miniplayer-a</string>
   <string name="morphe_appearance_title">Itxura</string>
+  <string name="morphe_buttons_category_title">Botoiak</string>
+  <string name="morphe_glass_category_title">Beira</string>
   <string name="morphe_cancel">Utzi</string>
   <string name="morphe_comments_screen_summary">Aukeratu zein osagai agertu behar diren iruzkinen atalean</string>
   <string name="morphe_copy_code">Kopiatu kodea</string>
@@ -528,6 +537,8 @@ Ikusten ari zaren bideoaren IDa Return YouTube Dislike APIra bidaltzen da, eta z
   <string name="morphe_navigation_bar_glass_size_height">Altura</string>
   <string name="morphe_navigation_bar_glass_size_width">Gehienezko zabalera</string>
   <string name="morphe_navigation_bar_glass_title">Gaitu nabigazio barra beirazkoa</string>
+  <string name="morphe_navigation_buttons_order_title">Nabigazio-botoien ordena</string>
+  <string name="morphe_navigation_buttons_order_summary">Arrastatu botoiak nabigazio barrako ordena aldatzeko</string>
   <string name="morphe_positive_number_invalid">Balioa zenbaki positibo bat izan behar da</string>
   <string name="morphe_private_user_id_invalid">Hiztegi pribatuko erabiltzaile-IDak gutxienez 30 karaktereko luzera izan behar du</string>
   <string name="morphe_private_user_id_title">Zure pribatuko erabiltzaile-IDa</string>
@@ -548,4 +559,27 @@ Ikusten ari zaren bideoaren IDa Return YouTube Dislike APIra bidaltzen da, eta z
   <string name="morphe_videos">Bideoak</string>
   <string name="morphe_vote_downvote">Behera bozkatu</string>
   <string name="morphe_vote_upvote">Gora bozkatu</string>
+  <!-- interaction.discordrpc.discordRpcPatch -->
+  <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+  <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_enabled_title">Gaitu Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_account_title">Discord kontua</string>
+  <string name="morphe_discord_rpc_account_login_failed">Ez izan ordna Discordean sartu: %s</string>
+  <string name="morphe_discord_rpc_account_no_browser">Ez izan ordna Discordean sartu, web aialaik etaik ez dago instalatuta</string>
+  <string name="morphe_discord_rpc_account_summary_discord_app">Ez da beharrezkoa, gailu honetako Discord aplikazioak zure jarduera erakusten du. Sakatu berriz ere sartzeko</string>
+  <string name="morphe_discord_rpc_account_summary_logged_in">Sartuta %s gisa</string>
+  <string name="morphe_discord_rpc_account_summary_logged_out">Sartuta ez dago. Sakatu sartzeko</string>
+  <string name="morphe_discord_rpc_account_log_out">Atera</string>
+  <string name="morphe_discord_rpc_account_logged_out_toast">Sesioa amaituta</string>
+  <string name="morphe_discord_rpc_activity_name_title">Jardueraren izena</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">Pertsonalizatua</string>
+  <string name="morphe_discord_rpc_button_label_title">Botoiaren etiketa</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">Ekintza pertsonalizatuaren izena</string>
+  <string name="morphe_discord_rpc_details_template_title">Lehen lerroa</string>
+  <string name="morphe_discord_rpc_display_category_title">Bistaratzea</string>
+  <string name="morphe_discord_rpc_hide_when_paused_title">Ezkututu pausedean dagoenean</string>
+  <string name="morphe_discord_rpc_show_buttons_title">Botoia erakutsi</string>
+  <string name="morphe_discord_rpc_show_timestamps_title">Denbora-zigilak erakutsi</string>
+  <string name="morphe_discord_rpc_state_template_title">Bigarren lerroa</string>
+  <string name="morphe_discord_rpc_templates_category_title">Testua</string>
 </resources>

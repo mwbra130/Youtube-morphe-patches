@@ -40,17 +40,20 @@ Second \"item\" text"</string>
   <!--- "TV Simply" and "visionOS" must be kept untranslated -->
   <!-- interaction.remember.repeatstate.rememberRepeatStatePatch-->
   <!-- interaction.remember.shufflestate.rememberShuffleStatePatch -->
+  <!-- interaction.remember.shufflestate.albumShufflePatch -->
   <!-- interaction.pausewhenmuted.pauseWhenMutedPatch -->
-  <!-- interaction.sonos.sonosCastPatch -->
+  <!-- interaction.casting.castingPatch -->
   <!-- video.speed.playbackSpeedPatch -->
   <!-- video.effects.videoEffectsPatch -->
   <!-- video.quality.modernVideoQualityMenuPatch -->
   <!-- layout.captions.disableAutoCaptionsPatch -->
+  <!-- layout.gradienteffects.gradientEffectsPatch -->
   <!-- interaction.audioducking.disableAudioDuckingPatch -->
   <!-- interaction.likefilter.queueLikeFilterPatch -->
   <!-- interaction.dislikeredirection.disableDislikeRedirectionPatch -->
   <!-- interaction.trackswipe.disableSwipeToChangeTrackPatch -->
   <!-- interaction.loop.loopVideoPatch -->
+  <!-- interaction.starttime.saveStartTimePatch -->
   <!-- interaction.automaticmix.noAutomaticMixPatch -->
   <!-- interaction.playlisttracktap.playlistTrackTapPatch -->
   <!-- 'Added to queue' should be translated using the same localized wording YouTube Music displays for the toast. -->
@@ -67,6 +70,7 @@ Second \"item\" text"</string>
   <!-- 'Save' should be translated using the same localized wording YouTube Music displays for the button. -->
   <!-- 'Download' should be translated using the same localized wording YouTube Music displays for the button. -->
   <!-- 'Start radio' should be translated using the same localized wording YouTube Music displays for the button. -->
+  <!-- layout.viewcount.playerViewCountPatch -->
   <!-- flyoutmenu.components.hideFlyoutMenuComponentsPatch -->
   <!-- layout.startpage.changeStartPagePatch -->
   <!-- layout.orientation.forcePortraitOrientationPatch -->
@@ -80,6 +84,8 @@ Second \"item\" text"</string>
   <!-- 'Explore' should be translated using the same localized wording YouTube Music displays for the tab. -->
   <!-- 'Library' should be translated using the same localized wording YouTube Music displays for the tab. -->
   <!-- 'Upgrade' should be translated using the same localized wording YouTube Music displays for the tab. -->
+  <!-- 'Samples' should be translated using the same localized wording YouTube Music displayed for the tab. -->
+  <!-- 'Downloads' should be translated using the same localized wording YouTube Music displays for the tab. -->
   <!-- Labels of the preview, shown before the navigation bar was seen. Use the same localized wording YouTube Music displays for the tabs. -->
   <!-- 'Activity' should be translated using the same localized wording YouTube Music displays for the tab. -->
   <!-- 'Ask Music' should be translated using the same localized wording YouTube Music displays for the tab. -->
@@ -91,7 +97,9 @@ Second \"item\" text"</string>
   <!-- 'scrobble' must be kept untranslated -->
   <!-- 'scrobble' must be kept untranslated -->
   <!-- 'scrobbling' must be kept untranslated -->
+  <!-- 'scrobble' must be kept untranslated -->
   <!-- 'scrobbling' must be kept untranslated -->
+  <!-- interaction.discordrpc.discordRpcPatch -->
   <!-- interaction.soundproof.soundProofPatch -->
   <!-- 'SoundProof' must be kept untranslated -->
   <!-- %1$s is the artist name, %2$s the share of AI votes. Example: Skipped 10mm (AI, 100%) -->
@@ -103,6 +111,7 @@ Second \"item\" text"</string>
   <!-- 'SoundProof' must be kept untranslated -->
   <!-- 'SoundProof' and 'SoundProof-Dumps' must be kept untranslated -->
   <!-- layout.animatedartwork.animatedArtworkPatch -->
+  <!-- layout.applemusicplayer.appleMusicPlayerPatch -->
   <!-- layout.lyrics.lyricsPatch -->
   <string name="morphe_music_cookie_login_continue">Continue</string>
   <!-- Shown under the lyrics. The placeholder is a service name such as LRCLIB. -->
@@ -112,8 +121,17 @@ Second \"item\" text"</string>
   <!-- Title of the row added to playlist menus, the filter button, and the Tags header. -->
   <!-- misc.musiclinks.openMusicLinksPatch -->
   <!-- Name of the share target in the system share sheet. -->
+  <!-- Shown when the service lists only the first songs of a playlist. %1$s is the service, such as Spotify. For example: Spotify shares only the first 100 of the 138 songs of the playlist -->
+  <!-- Shown when the playlist has more than 500 songs. -->
+  <!-- Number of playlist songs in the queue so far, out of all songs. Shown when the queue opens and every 25 songs, while the others are still searched. -->
+  <!-- Number of playlist songs found on YouTube Music and added to the queue, out of all songs. -->
+  <!-- misc.musiclinks.shareMusicServiceLinksPatch -->
+  <!-- Button of the system share sheet that copies the link of the song on another music service. Keep it short. -->
+  <!-- %s is the name of a music service, such as Spotify. -->
+  <!-- %s is the name of a music service, such as Spotify. -->
   <!-- video.audio.loudness.smartLoudnessPatch -->
   <!-- LKFS is a unit of loudness. %s is a negative number. -->
   <!-- interaction.downloads.smartDownloadsPatch -->
   <!-- misc.assistant.settingsAssistantPatch -->
+  <!-- interaction.askmusic.askMusicPatch -->
 </resources>

@@ -20,11 +20,11 @@ import android.util.DisplayMetrics;
 import android.util.TypedValue;
 
 import androidx.annotation.ColorInt;
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.Locale;
 
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.theme.ThemeUtils;
 
 /**
@@ -59,7 +59,6 @@ public class NotificationIconListPreference extends IconListPreference {
         super(context);
     }
 
-    @NonNull
     @Override
     protected Drawable[] resolveIconDrawables() {
         CharSequence[] values = getEntryValues();
@@ -78,7 +77,9 @@ public class NotificationIconListPreference extends IconListPreference {
         try {
             String val = getSharedPreferences().getString("morphe_custom_branding_icon", null);
             if (val != null) currentAppIconSuffix = val.toLowerCase(Locale.US);
-        } catch (Exception ignored) {}
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "resolveIconDrawables failure", ex);
+        }
 
         Drawable[] drawables = new Drawable[values.length];
         for (int i = 0; i < values.length; i++) {
@@ -100,33 +101,16 @@ public class NotificationIconListPreference extends IconListPreference {
             Context context, String suffix, int sizePx, float cornerRadius,
             @ColorInt int fgColor, @ColorInt int bgColor) {
         try {
-            // ORIGINAL - use the app's dedicated notification icon resource (injected at patch time).
+            String resourceName;
             if ("original".equals(suffix)) {
-                String originalNotifName = IconListPreference.getOriginalNotificationIconName();
-                if (originalNotifName != null && !originalNotifName.isEmpty()) {
-                    int resId = resolveResId(originalNotifName);
-                    if (resId != 0) {
-                        Drawable notif = context.getDrawable(resId);
-                        if (notif != null) {
-                            Bitmap bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
-                            Canvas canvas = new Canvas(bmp);
-                            Path clip = new Path();
-                            clip.addRoundRect(0, 0, sizePx, sizePx, cornerRadius, cornerRadius, Path.Direction.CW);
-                            canvas.clipPath(clip);
-                            canvas.drawColor(bgColor);
-                            int notifSize = Math.round(sizePx * NOTIF_ICON_SIZE_FRACTION);
-                            int notifOffset = (sizePx - notifSize) / 2;
-                            notif.mutate().setColorFilter(new PorterDuffColorFilter(fgColor, PorterDuff.Mode.SRC_IN));
-                            notif.setBounds(notifOffset, notifOffset, notifOffset + notifSize, notifOffset + notifSize);
-                            notif.draw(canvas);
-                            return new BitmapDrawable(context.getResources(), bmp);
-                        }
-                    }
-                }
-                return null;
+                // ORIGINAL - use the app's dedicated notification icon resource (injected at patch time).
+                resourceName = IconListPreference.getOriginalNotificationIconName();
+                if (resourceName == null || resourceName.isEmpty()) return null;
+            } else {
+                resourceName = "morphe_notification_icon_" + suffix;
             }
 
-            int notifResId = resolveResId("morphe_notification_icon_" + suffix);
+            int notifResId = resolveResId(resourceName);
             if (notifResId == 0) return null;
 
             Drawable notif = context.getDrawable(notifResId);

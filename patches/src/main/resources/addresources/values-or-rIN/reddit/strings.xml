@@ -31,11 +31,14 @@ Second \"item\" text"</string>
   <!-- layout.automod.autoModeratorCommentsPatch -->
   <!-- layout.autoscroll.feedAutoScrollPatch -->
   <!-- layout.snapscroll.snapFeedScrollPatch -->
+  <!-- layout.feedcards.roundedPostCardsPatch -->
   <!-- layout.avatars.highQualityAvatarsPatch -->
   <!-- layout.backtoexit.disableRefreshOnBackPatch -->
   <!-- layout.exithint.hideExitHintPatch -->
+  <!-- layout.navigation.changeStartPagePatch -->
   <!-- layout.bottombar.disableBottomBarAutoHidePatch -->
   <!-- layout.bottombar.highContrastNavigationButtonsPatch -->
+  <!-- layout.bottombar.navigationLabelSizePatch -->
   <!-- layout.collapseall.collapseAllCommentsPatch -->
   <!-- layout.commentflair.hideCommentFlairsAndBadgesPatch -->
   <!-- layout.commentlines.colorizeCommentIndentLinesPatch -->
@@ -55,6 +58,7 @@ Second \"item\" text"</string>
   <!-- layout.hidepost.alwaysShowHidePatch -->
   <!-- layout.interactive.hideInteractivePostsPatch -->
   <!-- layout.keywordfilter.keywordFiltersPatch -->
+  <!-- layout.subredditfilter.subredditFiltersPatch -->
   <!-- layout.mediaheight.feedMediaMaxHeightPatch -->
   <!-- layout.mediaviewer.hideMediaViewerComponentsPatch -->
   <!-- layout.mediaviewer.keepMediaViewerInSubredditPatch -->
@@ -63,6 +67,7 @@ Second \"item\" text"</string>
   <!-- layout.mediaviewer.swipeUpForCommentsPatch -->
   <!-- layout.modern.disableModernHomePatch -->
   <!-- layout.modern.hideHomeTabsPatch -->
+  <!-- layout.modern.savedHomeTabPatch -->
   <!-- layout.modern.homeFeedTabsPatch -->
   <!-- layout.navigation.hideNavigationButtonsPatch -->
   <!-- layout.peoplealsosearchfor.hidePeopleAlsoSearchForSectionPatch -->
@@ -70,7 +75,9 @@ Second \"item\" text"</string>
   <!-- layout.post.customizePostLayoutPatch -->
   <!-- layout.postbuttons.hidePostButtonsPatch -->
   <string name="morphe_hide_post_share_button_title">ଶେୟାର ଲୁଚାନ୍ତୁ ବଟନ୍</string>
+  <!-- layout.notifications.disableNotificationSwipeDeletePatch -->
   <!-- layout.postswipe.disablePostDetailSwipePatch -->
+  <!-- layout.posttext.showPostTextInFeedPatch -->
   <!-- layout.profile.searchHiddenProfilesPatch -->
   <!-- layout.relatedposts.hideRelatedPostsSectionPatch -->
   <!-- layout.reply.fullScreenReplyPatch -->
@@ -83,18 +90,21 @@ Second \"item\" text"</string>
   <!-- layout.statusbar.immersiveModePatch -->
   <!-- layout.statusbar.seeThroughStatusBarPatch -->
   <!-- layout.subredditdialog.removeSubRedditDialogPatch -->
+  <!-- layout.toasts.hideInAppToastsPatch -->
   <!-- layout.suspensionbanner.hideSuspensionBannerPatch -->
   <!-- layout.tabletgrid.tabletGridFeedPatch -->
   <!-- layout.theme.themePatch -->
   <!-- layout.trending.hideTrendingShelvesPatch -->
   <!-- layout.videopip.videoPipPatch -->
   <!-- layout.videosforyou.hideVideosForYouShelfPatch -->
+  <!-- layout.viewedposts.hideViewedPostsPatch -->
+  <!-- layout.swipeposts.swipePostsPatch -->
   <!-- layout.volumekeys.volumeKeyNavigationPatch -->
   <!-- misc.appicon.appIconPatch -->
   <!-- misc.autorefresh.disableHomeFeedAutoRefreshPatch -->
+  <!-- misc.chatbubbles.chatBubblesPatch -->
   <!-- misc.collapsedcomments.rememberCollapsedCommentsPatch -->
-  <!-- misc.downloadall.downloadAllFromGalleryPatch -->
-  <!-- misc.downloadlocation.downloadLocationPatch -->
+  <!-- misc.downloads.downloadsPatch -->
   <!-- misc.openlink.openLinksDirectlyPatch -->
   <!-- misc.openlink.openLinksExternallyPatch -->
   <!-- misc.privacy.sanitizeSharingLinksPatch -->

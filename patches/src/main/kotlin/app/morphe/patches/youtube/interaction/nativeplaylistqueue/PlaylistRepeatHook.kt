@@ -8,6 +8,7 @@
 package app.morphe.patches.youtube.interaction.nativeplaylistqueue
 
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.validate
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.cloneParameters
@@ -34,21 +35,21 @@ internal fun installPlaylistRepeat(
         .instructionMatches.last().fieldReference
     val shuffleMatch = PlaylistShuffleViewFingerprint
     val shuffleView = shuffleMatch.instructionMatches.last().fieldReference
-    check(shuffleView.definingClass == headerType) {
-        "Native playlist queue: shuffle and repeat must share the native header"
-    }
-
     val capabilities = PlaylistRepeatCapabilitiesFingerprint
-    check(capabilities.originalMethod == binding.originalMethod) {
-        "Native playlist queue: repeat capabilities and state must share their native binder"
-    }
-
     val repeatFlags = capabilities.instructionMatches.mapNotNull {
         it.instruction.getReference<FieldReference>()?.takeIf { field -> field.type == "Z" }
     }
-    check(repeatFlags.size == 2 && repeatFlags.distinct().size == 2 &&
-            repeatFlags.all { it.definingClass == headerType }) {
-        "Native playlist queue: repeat capabilities must be distinct fields on the bound header"
+    if (validate) {
+        check(shuffleView.definingClass == headerType) {
+            "Native playlist queue: shuffle and repeat must share the native header"
+        }
+        check(capabilities.originalMethod == binding.originalMethod) {
+            "Native playlist queue: repeat capabilities and state must share their native binder"
+        }
+        check(repeatFlags.size == 2 && repeatFlags.distinct().size == 2 &&
+                repeatFlags.all { it.definingClass == headerType }) {
+            "Native playlist queue: repeat capabilities must be distinct fields on the bound header"
+        }
     }
     val (repeatAll, repeatOne) = repeatFlags
     // 21.16 installs the listener in the constructor. The supported 21.20+
@@ -123,7 +124,7 @@ internal fun installPlaylistRepeat(
     press.addInstructionsAtControlFlowLabel(
         pressIndex,
         """
-            invoke-static/range {v$headerRegister .. v$headerRegister}, $EXTENSION_CLASS->onQueueShuffle($REPEAT_HEADER_INTERFACE)Z
+            invoke-static { v$headerRegister }, $EXTENSION_CLASS->onQueueShuffle($REPEAT_HEADER_INTERFACE)Z
             move-result t0
             if-eqz t0, :native_shuffle
             return-void
@@ -138,7 +139,7 @@ internal fun installPlaylistRepeat(
         findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
             addInstructionsAtControlFlowLabel(
                 index,
-                "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS->onRepeatHeaderBound($REPEAT_HEADER_INTERFACE)V"
+                "invoke-static { p0 }, $EXTENSION_CLASS->onRepeatHeaderBound($REPEAT_HEADER_INTERFACE)V"
             )
         }
     }

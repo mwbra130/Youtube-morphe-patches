@@ -10,17 +10,20 @@
 
 package app.morphe.extension.music.settings.preference;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Intent;
 import android.preference.PreferenceScreen;
+import android.view.View;
 import android.widget.Toolbar;
 
+import androidx.annotation.Nullable;
+
 import app.morphe.extension.music.settings.MusicActivityHook;
+import app.morphe.extension.music.settings.search.MusicSearchViewController;
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
-import app.morphe.extension.shared.settings.SharedYouTubeSettings;
-import app.morphe.extension.shared.settings.preference.NewSettingsIndicator;
 import app.morphe.extension.shared.settings.preference.ToolbarPreferenceFragment;
+import app.morphe.extension.shared.settings.search.BaseSearchViewController;
 
 /**
  * Preference fragment for Morphe settings.
@@ -31,6 +34,12 @@ public class MusicPreferenceFragment extends ToolbarPreferenceFragment {
      * The main PreferenceScreen used to display the current set of preferences.
      */
     private PreferenceScreen preferenceScreen;
+    @Nullable
+    private static String pendingPreferenceKey;
+
+    public static void requestPreferenceNavigation(String preferenceKey) {
+        pendingPreferenceKey = preferenceKey;
+    }
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -51,27 +60,7 @@ public class MusicPreferenceFragment extends ToolbarPreferenceFragment {
 
         try {
             preferenceScreen = getPreferenceScreen();
-            sortPreferenceGroups(preferenceScreen);
-            setPreferenceScreenToolbar(preferenceScreen);
-
-            // Clunky work around until preferences are custom classes that manage themselves.
-            // A mount (root) install has its branding applied while patching and cannot change
-            // it at runtime. But the preferences must be added during patching because of
-            // difficulties detecting during patching if it's a root installation. So instead
-            // the non-functional preferences are removed during runtime.
-            if (GmsCoreSupportPatch.isPackageNameOriginal()) {
-                removePreferences(
-                        SharedYouTubeSettings.CUSTOM_BRANDING_ICON.key,
-                        SharedYouTubeSettings.CUSTOM_BRANDING_NOTIFICATION_ICON.key,
-                        SharedYouTubeSettings.CUSTOM_BRANDING_NAME.key);
-            }
-
-            // The search bar of the main screen has an About button instead.
-            if (SharedYouTubeSettings.SETTINGS_SEARCH_BAR.get()) {
-                removePreferences("morphe_about");
-            }
-
-            NewSettingsIndicator.markNewPreferences(preferenceScreen);
+            initializeMainScreen(preferenceScreen);
         } catch (Exception ex) {
             Logger.printException(() -> "initialize failure", ex);
         }
@@ -92,14 +81,22 @@ public class MusicPreferenceFragment extends ToolbarPreferenceFragment {
         } catch (Exception ex) {
             Logger.printException(() -> "onStart failure", ex);
         }
+        schedulePendingPreferenceNavigation();
     }
 
-    /**
-     * Sets toolbar for all nested preference screens.
-     */
-    @Override
-    protected void customizeToolbar(Toolbar toolbar) {
-        MusicActivityHook.setToolbarLayoutParams(toolbar);
+    private void schedulePendingPreferenceNavigation() {
+        String preferenceKey = pendingPreferenceKey;
+        if (preferenceKey == null) return;
+        View view = getView();
+        if (view == null) return;
+        pendingPreferenceKey = null;
+        view.post(() -> navigateToPreference(preferenceKey));
+    }
+
+    private void navigateToPreference(String preferenceKey) {
+        if (MusicActivityHook.searchViewController != null) {
+            MusicActivityHook.searchViewController.navigateAndScrollToPreferenceByKey(preferenceKey);
+        }
     }
 
     /**
@@ -111,6 +108,12 @@ public class MusicPreferenceFragment extends ToolbarPreferenceFragment {
                 && MusicActivityHook.searchViewController.isSearchActive()) {
             toolbar.post(() -> MusicActivityHook.searchViewController.closeSearch());
         }
+    }
+
+    @Override
+    protected BaseSearchViewController createSubPageSearchController(
+            Activity activity, Toolbar toolbar, PreferenceScreen subPage) {
+        return new MusicSearchViewController(activity, toolbar, subPage, this);
     }
 
     /**

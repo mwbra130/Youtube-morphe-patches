@@ -59,9 +59,19 @@ public final class ComposeUtils {
         Object patch_padding(float start, float top, float end, float bottom);
 
         /**
+         * @return This modifier followed by the other modifier.
+         */
+        Object patch_then(Object other);
+
+        /**
          * Available only with 2026.43.0+
          */
         Object patch_windowInsetsPadding(WindowInsets insets);
+
+        /**
+         * graphicsLayer(block), where the block gets a GraphicsLayerScope. Available only with 2026.40.0+
+         */
+        Object patch_graphicsLayer(Function1<?, ?> block);
 
         /**
          * graphicsLayer(shape = shape, clip = true). Available only with 2026.45.0+
@@ -132,7 +142,16 @@ public final class ComposeUtils {
     }
 
     /**
-     * @return mutableStateOf(value), as a {@link MutableState}. Available only with 2026.47.0+
+     * @return RoundedCornerShape(dp). Available only with 2026.45.0+
+     */
+    @SuppressWarnings("SameReturnValue")
+    @Nullable
+    public static Object newRoundedCornerShape(float dp) {
+        return null; // Modified during patching.
+    }
+
+    /**
+     * @return mutableStateOf(value), as a {@link MutableState}. Available only with 2026.40.0+
      */
     @SuppressWarnings("SameReturnValue")
     @Nullable

@@ -407,11 +407,6 @@ internal object QueueItemConstructorFingerprint : Fingerprint(
     name = "<init>",
     interfaces = { listOf(queueItemType(), queueMetadataType()) },
     parameters = listOf("J", "L", "L"),
-    custom = { method, _ ->
-        QueueEnqueueFingerprint.originalClassDef.fields.any {
-            it.type == method.parameterTypes[2].toString()
-        }
-    }
 )
 
 /** The watch page binds the title twice and then the artist of the current queue item. */
@@ -682,9 +677,13 @@ internal object PlaybackControlsFieldClickFingerprint : Fingerprint(
     name = "onClick",
     returnType = "V",
     parameters = listOf(VIEW),
-    custom = { _, owner ->
-        owner.fields.any { it.type == PlaybackControlViewsFingerprint.originalClassDef.type }
-    }
+    filters = listOf(
+        fieldAccess(
+            definingClass = "this",
+            type = { PlaybackControlViewsFingerprint.originalClassDef.type },
+            opcode = Opcode.IGET_OBJECT
+        )
+    )
 )
 
 /** Before 9.35, click listeners hold the player presenter in a field. */
@@ -692,9 +691,13 @@ internal object PlayerMetadataFieldClickFingerprint : Fingerprint(
     name = "onClick",
     returnType = "V",
     parameters = listOf(VIEW),
-    custom = { _, owner ->
-        owner.fields.any { it.type == PlayerMetadataViewsFingerprint.originalClassDef.type }
-    }
+    filters = listOf(
+        fieldAccess(
+            definingClass = "this",
+            type = { PlayerMetadataViewsFingerprint.originalClassDef.type },
+            opcode = Opcode.IGET_OBJECT
+        )
+    )
 )
 
 /** Merged click listeners store their target as Object and cast it in the click branch. */
@@ -754,7 +757,7 @@ internal fun queueBindingRefreshFingerprint(binderTypes: Set<String>, adapterTyp
 internal fun queueBindingLookupFingerprint(entry: MethodReference, lookup: MethodReference) = Fingerprint(
     definingClass = entry.definingClass,
     name = entry.name,
-    parameters = entry.parameterTypes.map { it.toString() },
+    parameters = entry.parameterTypes,
     returnType = entry.returnType,
     filters = listOf(methodCall(reference = lookup))
 )
@@ -835,6 +838,9 @@ internal object PlaybackControlViewsFingerprint : Fingerprint(
  * Reads the bottomSheetPeekHeight attribute, styleable index 3, right after styleable index 1.
  * Each measure pass adds it to the drag handle and tab strip heights to get the collapsed player
  * bottom sheet peek height. 9.49+ reads index 3 from a register set at the start of the method.
+ *
+ * The calls are matched by name only, because the Animated artwork patch replaces them with
+ * static extension calls of the same name.
  */
 internal object BottomSheetPeekHeightFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;",
@@ -843,15 +849,31 @@ internal object BottomSheetPeekHeightFingerprint : Fingerprint(
     filters = listOf(
         literal(1),
         methodCall(
-            definingClass = "Landroid/content/res/TypedArray;",
             name = "getDimensionPixelSize",
             location = MatchAfterImmediately(),
         ),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
         methodCall(
-            definingClass = "Landroid/content/res/TypedArray;",
             name = "getDimensionPixelSize",
             location = MatchAfterWithin(5),
+        ),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    )
+)
+
+/**
+ * 9.50+ version of [BottomSheetPeekHeightFingerprint]. The attribute before bottomSheetPeekHeight
+ * was removed, so it is now styleable index 2 and is no longer read right after another dimension.
+ */
+internal object BottomSheetPeekHeight950Fingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;",
+    name = "<init>",
+    parameters = listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;"),
+    filters = listOf(
+        literal(2),
+        methodCall(
+            name = "getDimensionPixelSize",
+            location = MatchAfterImmediately(),
         ),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
     )
@@ -862,9 +884,9 @@ internal object ClockModelSetterFingerprint : Fingerprint(
     definingClass = { PlaybackTimeBarFingerprint.originalClassDef.superclass!! },
     parameters = listOf("L"),
     returnType = "V",
-    custom = { method, owner ->
-        owner.fields.any { it.type == method.parameterTypes[0].toString() }
-    }
+    filters = listOf(
+        fieldAccess(definingClass = "this", opcode = Opcode.IPUT_OBJECT)
+    )
 )
 
 internal object ClockDraggingFingerprint : Fingerprint(
@@ -995,9 +1017,6 @@ internal object PlaybackIconFingerprint : Fingerprint(
         resourceLiteral(ResourceType.STRING, "accessibility_pause"),
         resourceLiteral(ResourceType.STRING, "accessibility_replay"),
     ),
-    custom = { _, owner ->
-        PlaybackControlViewsFingerprint.originalClassDef.fields.any { it.type == owner.type }
-    }
 )
 
 internal object PlaybackIconModelConstructorFingerprint : Fingerprint(

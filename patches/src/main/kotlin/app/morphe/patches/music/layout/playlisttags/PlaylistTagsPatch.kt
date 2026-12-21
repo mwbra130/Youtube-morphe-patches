@@ -46,6 +46,19 @@ private const val FILTER_LIBRARY_ITEMS =
 private const val FILTER_GRID_ITEMS =
     "$EXTENSION_CLASS->filterGridItems(Ljava/util/List;)Ljava/util/List;"
 
+/**
+ * Hooks the Library list and grid presenters so their items can be filtered by patches.
+ */
+internal val libraryItemsHookPatch = patch {
+    dependsOn(sharedExtensionPatch)
+
+    execute {
+        // The list view and the grid view of the Library each have their own presenter.
+        hookLibraryListPresenter()
+        hookLibraryGridPresenter()
+    }
+}
+
 val playlistTagsPatch = patch(
     name = "Playlist tags",
     description = "Adds an option to tag playlists from their menu, and to filter the Library playlists by tag.",
@@ -53,6 +66,7 @@ val playlistTagsPatch = patch(
     dependsOn(
         sharedExtensionPatch,
         settingsPatch,
+        libraryItemsHookPatch,
     )
 
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
@@ -73,14 +87,6 @@ val playlistTagsPatch = patch(
                 )
             )
         )
-
-        // region Library: hide the playlists of hidden tags.
-
-        // The list view and the grid view of the Library each have their own presenter.
-        hookLibraryListPresenter()
-        hookLibraryGridPresenter()
-
-        // endregion
 
         // region Library: forget the tags of deleted playlists.
 
@@ -122,7 +128,7 @@ val playlistTagsPatch = patch(
 
                 addInstruction(
                     viewIndex + 1,
-                    "invoke-static/range { v$viewRegister .. v$viewRegister }, " +
+                    "invoke-static { v$viewRegister }, " +
                             "$EXTENSION_CLASS->onSortFilterButtonCreated(Landroid/view/View;)V"
                 )
             }
@@ -142,7 +148,7 @@ private fun MutableMethod.filterReturnedItems(filterMethod: String) {
         addInstructionsAtControlFlowLabel(
             index,
             """
-                invoke-static/range { v$listRegister .. v$listRegister }, $filterMethod
+                invoke-static { v$listRegister }, $filterMethod
                 move-result-object v$listRegister
             """
         )
@@ -170,7 +176,7 @@ private fun registerLibraryPresenter(
                     addInstructions(
                         index,
                         """
-                            invoke-static/range { v$listRegister .. v$listRegister }, $FILTER_LIBRARY_ITEMS
+                            invoke-static { v$listRegister }, $FILTER_LIBRARY_ITEMS
                             move-result-object v$listRegister
                         """
                     )
@@ -183,7 +189,7 @@ private fun registerLibraryPresenter(
             val thisRegister = superInitMatch.instruction.registersUsed.first()
             addInstruction(
                 superInitMatch.index + 1,
-                "invoke-static/range { v$thisRegister .. v$thisRegister }, " +
+                "invoke-static { v$thisRegister }, " +
                         "$EXTENSION_CLASS->registerLibraryPresenter(Ljava/lang/Object;)V"
             )
         }
@@ -232,7 +238,7 @@ private fun hookLibraryGridPresenter() {
         filterReturnedItems(FILTER_GRID_ITEMS)
         addInstruction(
             0,
-            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onGridItemsBuilding(Ljava/lang/Object;)V"
+            "invoke-static { p0 }, $EXTENSION_CLASS->onGridItemsBuilding(Ljava/lang/Object;)V"
         )
     }
 
@@ -254,11 +260,11 @@ private fun hookLibraryGridPresenter() {
     // Items built after the rows are cleared replace the kept items, and later pages are added to them.
     clearRowsMatch.getMethodCalled().addInstruction(
         0,
-        "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onGridItemsReset(Ljava/lang/Object;)V"
+        "invoke-static { p0 }, $EXTENSION_CLASS->onGridItemsReset(Ljava/lang/Object;)V"
     )
     layOutRowsMatch.getMethodCalled().addInstruction(
         0,
-        "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onGridItemsBound(Ljava/lang/Object;)V"
+        "invoke-static { p0 }, $EXTENSION_CLASS->onGridItemsBound(Ljava/lang/Object;)V"
     )
 
     val presenterClass = LibraryGridItemsFingerprint.classDef

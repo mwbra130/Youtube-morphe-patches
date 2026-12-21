@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">Tumši oranža</string>
   <string name="morphe_theme_color_dark_entry_15">Tumši sarkanā</string>
   <string name="morphe_theme_color_dark_custom_title">Pielāgots tumšs fons</string>
-  <string name="morphe_theme_color_dark_custom_summary">Iestatīt tumšās tēmas fona krāsu</string>
   <string name="morphe_theme_color_entry_1">Lietotnes noklusējums</string>
   <string name="morphe_theme_color_entry_4">Material You (Neitrāls)</string>
   <string name="morphe_theme_color_entry_5">Material You (Primārā)</string>
@@ -61,6 +60,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">Noklusējums</string>
   <string name="morphe_download_mode_entry_in_app">Lejupielādēt lietotnē</string>
   <string name="morphe_download_mode_entry_external">Ārējais lejupielādētājs</string>
+  <string name="morphe_download_mode_entry_export">Eksportēt dokumentos</string>
+  <string name="morphe_export_video_download_quality">Kvalitāte</string>
+  <string name="morphe_export_video_download_format">Formāts</string>
+  <string name="morphe_export_video_download_audio_language">Audio valoda</string>
+  <string name="morphe_export_video_download_audio_only">Tikai audio</string>
+  <string name="morphe_export_video_download_button">Lejupielādēt</string>
   <string name="morphe_external_downloader_name_title">Lejupielādētāja paketes nosaukums</string>
   <string name="morphe_external_downloader_name_summary">Jūsu instalētās ārējās lejupielādētāja lietotnes paketes nosaukums</string>
   <string name="morphe_external_downloader_other_item_hint">Ievadiet paketes nosaukumu</string>
@@ -180,7 +185,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' prasīta atsevišķa pierakstīšanās. Pieskarieties šeit, lai turpinātu</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Šobrīd pierakstīts \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Lai izmantotu šo funkciju, mainiet \'Noklusējuma klients\' uz \'Android VR\'</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Lai izmantotu šo funkciju, mainiet \'Noklusējuma klients\' uz \'Android VR\'</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Kontrolē MicroG-RE
+
+Lai izmantotu novecināto pierakstīšanās procesu, izslēdziet 'Pierakstīties Google lietotnēs'"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Pierakstīties \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Pieslēgšanās 'Android VR' var novērst atskaņošanas problēmas dažiem lietotājiem
 
@@ -273,7 +282,7 @@ Lai pierakstītos, nospiediet turpmākālīgo pogu \"Turpināt\""</string>
   <string name="morphe_video_effect_entry_none">Izslēgts</string>
   <string name="morphe_video_effects_custom_title">Rediģēt video efektus</string>
   <string name="morphe_video_effects_custom_summary">Mainīt, pāvērdēt, dzēst vai pievienot video efektus. Efekti ir shader koda, tāpēc AI tērzētājs var rakstīt jaunus</string>
-  <string name="morphe_video_effects_custom_empty">Nav video efektu. Pieskarieties pie Pievienot efektu, lai izveidotu kādu.</string>
+  <string name="morphe_video_effects_custom_empty">Nav videoefektu. Pieskarieties pie Pievienot efektu, lai izveidotu jaunu</string>
   <string name="morphe_video_effects_custom_add">Pievienot efektu</string>
   <string name="morphe_video_effects_custom_restore">Atiestatīt uz noklusējumu</string>
   <string name="morphe_video_effects_custom_add_title">Jauns efekts</string>
@@ -284,13 +293,13 @@ Lai pierakstītos, nospiediet turpmākālīgo pogu \"Turpināt\""</string>
   <string name="morphe_video_effects_custom_error_message">"Video tiek rādīti bez efekta, līdz kods tiek labots. Nosūtiet šo kļūdu AI, kas rakstīja kodu:
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"Kods beidzas funkcijas vai komentāra vidū, tāpēc tas, iespējams, tika apgriezts kopēšanas vai ielīmēšanas laikā. Ielīmēts teksts var tikt apgriezts pie %d rakstzīmēm.
+  <string name="morphe_video_effects_custom_cut_off_message">"Kods beidzas funkcijas vai komentāra vidū, tāpēc tas, visticamāk, tika apgriezts kopēšanas vai ievietošanas laikā. Ievietotais teksts var tikt apgriezts pie %s rakstzīmēm.
 
-Lūdziet AI īsāku kodu vai ielīmējiet kodu daļām."</string>
+Lūdziet AI īsāku kodu vai ievietojiet kodu daļām."</string>
   <string name="morphe_video_effects_custom_copy_error">Kopēšanas kļūda</string>
   <string name="morphe_video_effects_custom_save_anyway">Saglabāt jebkurā gadījumā</string>
   <string name="morphe_video_effects_custom_delete_title">Dzēst efektu?</string>
-  <string name="morphe_video_effects_custom_delete_message">%s tiks dzēsts.</string>
+  <string name="morphe_video_effects_custom_delete_message">%s tiks izdzēsts</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">Tīkla proksi</string>
   <string name="morphe_proxy_screen_summary">Maršrutēt atbalstītus tīkla pieprasījumus caur proksi</string>
@@ -464,8 +473,6 @@ Video ID, kuru jūs skatāties, tiek nosūtīts Return YouTube Dislike API, bet 
   <string name="morphe_navigation_screen_title">Navigācija</string>
   <string name="morphe_privacy_screen_title">Privātums &amp; saites</string>
   <string name="morphe_morphe_settings_screen_title">Iestatījumi &amp; rezervkopija</string>
-  <string name="morphe_settings_search_bar_title">Rādīt meklēšanas joslu iestatījumos</string>
-  <string name="morphe_settings_search_bar_summary">Iestatījumu ekrānā tiek rādīta meklēšanas josla ar pogām \"Valoda\" un \"Par\", vietā par iestatījumu nosaukumu un meklēšanas pogu</string>
   <string name="morphe_video_quality_category_title">Kvalitāte</string>
   <string name="morphe_video_audio_category_title">Audio</string>
   <string name="morphe_video_picture_category_title">Attēls</string>
@@ -493,6 +500,8 @@ Video ID, kuru jūs skatāties, tiek nosūtīts Return YouTube Dislike API, bet 
   <string name="morphe_flyout_menu_screen_title">Uznirstošā izvēlne</string>
   <string name="morphe_miniplayer_screen_title">Miniatūrais atskaņotājs</string>
   <string name="morphe_appearance_title">Izskats</string>
+  <string name="morphe_buttons_category_title">Pogas</string>
+  <string name="morphe_glass_category_title">Stikls</string>
   <string name="morphe_cancel">Atcelt</string>
   <string name="morphe_comments_screen_summary">Izvēlieties, kuras komponentes parādās komentāru sadaļā</string>
   <string name="morphe_copy_code">Kopēt kodu</string>
@@ -528,6 +537,8 @@ Video ID, kuru jūs skatāties, tiek nosūtīts Return YouTube Dislike API, bet 
   <string name="morphe_navigation_bar_glass_size_height">Augstums</string>
   <string name="morphe_navigation_bar_glass_size_width">Maksimālais platums</string>
   <string name="morphe_navigation_bar_glass_title">Iespējot stikla navigācijas joslu</string>
+  <string name="morphe_navigation_buttons_order_title">Navigācijas pogu secība</string>
+  <string name="morphe_navigation_buttons_order_summary">Velciet pogas, lai mainītu to secību navigācijas joslā</string>
   <string name="morphe_positive_number_invalid">Vērtībai jābūt pozitīvam skaitlim</string>
   <string name="morphe_private_user_id_invalid">Privātam lietotāja ID garumam jābūt vismaz 30 rakstzīmēm</string>
   <string name="morphe_private_user_id_title">Jūsu privātais lietotāja ID</string>
@@ -548,4 +559,27 @@ Video ID, kuru jūs skatāties, tiek nosūtīts Return YouTube Dislike API, bet 
   <string name="morphe_videos">Video</string>
   <string name="morphe_vote_downvote">Balsot pret</string>
   <string name="morphe_vote_upvote">Balsot par</string>
+  <!-- interaction.discordrpc.discordRpcPatch -->
+  <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+  <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_enabled_title">Ienablet Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_account_title">Discord konts</string>
+  <string name="morphe_discord_rpc_account_login_failed">Neizdevās pieslēgties Discord: %s</string>
+  <string name="morphe_discord_rpc_account_no_browser">Neizdevās pieslēgties Discord, jo nav instalēts tīmekļa pārlūks</string>
+  <string name="morphe_discord_rpc_account_summary_discord_app">Tas nav nepieciešams, šīs ierīces Discord lietotne rāda jūsu darbību. Pieskarieties, lai pieslēgtos jebkurā gadījumā</string>
+  <string name="morphe_discord_rpc_account_summary_logged_in">Pieslēgts kā %s</string>
+  <string name="morphe_discord_rpc_account_summary_logged_out">Nav pieslēgts. Pieskarieties, lai pieslēgtos</string>
+  <string name="morphe_discord_rpc_account_log_out">Izrakstīties</string>
+  <string name="morphe_discord_rpc_account_logged_out_toast">Izrakstīts</string>
+  <string name="morphe_discord_rpc_activity_name_title">Aktivitātes nosaukums</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">Pielāgots</string>
+  <string name="morphe_discord_rpc_button_label_title">Pogas apraksts</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">Pielagots darbības nosaukums</string>
+  <string name="morphe_discord_rpc_details_template_title">Pirmā rinda</string>
+  <string name="morphe_discord_rpc_display_category_title">Rādīšana</string>
+  <string name="morphe_discord_rpc_hide_when_paused_title">Slēpt, kad apturēts</string>
+  <string name="morphe_discord_rpc_show_buttons_title">Rādīt pogu</string>
+  <string name="morphe_discord_rpc_show_timestamps_title">Rādīt laika zīmējumus</string>
+  <string name="morphe_discord_rpc_state_template_title">Otrā rinda</string>
+  <string name="morphe_discord_rpc_templates_category_title">Teksts</string>
 </resources>

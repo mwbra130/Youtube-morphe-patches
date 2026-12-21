@@ -10,6 +10,7 @@ package app.morphe.patches.reddit.layout.mediaviewer
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
@@ -22,11 +23,23 @@ import com.android.tools.smali.dexlib2.Opcode
 /**
  * Media viewer (full bleed player) activity.
  */
+private const val MEDIA_VIEWER_ACTIVITY = "Lcom/reddit/fullbleedplayer/common/FbpActivity;"
+
 internal object MediaViewerOnResumeFingerprint : Fingerprint(
-    definingClass = "Lcom/reddit/fullbleedplayer/common/FbpActivity;",
+    definingClass = MEDIA_VIEWER_ACTIVITY,
     name = "onResume",
     returnType = "V",
     parameters = emptyList()
+)
+
+internal object MediaViewerFinishAfterTransitionFingerprint : Fingerprint(
+    definingClass = MEDIA_VIEWER_ACTIVITY,
+    name = "finishAfterTransition",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_SUPER, name = "finishAfterTransition")
+    )
 )
 
 /**
@@ -321,7 +334,15 @@ private const val MEDIA_CONTEXT_CLASS = "Lcom/reddit/domain/model/media/MediaCon
 
 private fun recommendedPostsRequestFilters(endpointClass: String) = listOf(
     methodCall(definingClass = MEDIA_CONTEXT_CLASS, name = "getSeedSubredditIds"),
-    methodCall(definingClass = MEDIA_CONTEXT_CLASS, name = "getListingType"),
+    anyInstruction(
+        methodCall(definingClass = MEDIA_CONTEXT_CLASS, name = "getListingType"),
+        // 2026.50.0+ gets the listing type with a method of the data source.
+        methodCall(
+            definingClass = "this",
+            parameters = listOf(MEDIA_CONTEXT_CLASS),
+            returnType = "Lcom/reddit/listing/common/ListingType;"
+        )
+    ),
     fieldAccess(definingClass = endpointClass, name = "COMMUNITY"),
     methodCall(definingClass = "Lcom/reddit/domain/model/listing/Listing;", name = "<init>")
 )

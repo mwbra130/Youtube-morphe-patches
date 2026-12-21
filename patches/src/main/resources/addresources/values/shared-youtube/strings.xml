@@ -51,7 +51,6 @@ Second \"item\" text"</string>
     <string name="morphe_theme_color_dark_entry_14">Dark orange</string>
     <string name="morphe_theme_color_dark_entry_15">Dark red</string>
     <string name="morphe_theme_color_dark_custom_title">Custom dark background</string>
-    <string name="morphe_theme_color_dark_custom_summary">Set the background color of the dark theme</string>
 
     <string name="morphe_theme_color_entry_1">App default</string>
     <string name="morphe_theme_color_entry_4">Material You (Neutral)</string>
@@ -66,6 +65,12 @@ Second \"item\" text"</string>
     <string name="morphe_download_mode_entry_default">Default</string>
     <string name="morphe_download_mode_entry_in_app">Download in-app</string>
     <string name="morphe_download_mode_entry_external">External downloader</string>
+    <string name="morphe_download_mode_entry_export">Export to documents</string>
+    <string name="morphe_export_video_download_quality">Quality</string>
+    <string name="morphe_export_video_download_format">Format</string>
+    <string name="morphe_export_video_download_audio_language">Audio language</string>
+    <string name="morphe_export_video_download_audio_only">Audio only</string>
+    <string name="morphe_export_video_download_button">Download</string>
     <string name="morphe_external_downloader_name_title">Downloader package name</string>
     <string name="morphe_external_downloader_name_summary">Package name of your installed external downloader app</string>
     <string name="morphe_external_downloader_other_item_hint">Enter package name</string>
@@ -205,7 +210,11 @@ document.addEventListener('DOMContentLoaded', () => {
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' requires a separate sign-in. Tap here to continue</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Currently signed in to \'Android VR\'</string>
     <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">To use this feature, change \'Default client\' to \'Android VR\'</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">To use this feature, change \'Default client\' to \'Android VR\'</string>
+    <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Controlled by MicroG-RE
+
+To use the legacy sign-in flow, disable \'Sign in to Google apps\'"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Sign in to \'Android VR\'</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Signing in to \'Android VR\' can fix playback issues for some users
 
@@ -305,7 +314,7 @@ To sign in, press continue below"</string>
     <string name="morphe_video_effect_entry_none">Off</string>
     <string name="morphe_video_effects_custom_title">Edit video effects</string>
     <string name="morphe_video_effects_custom_summary">Change, rename, delete or add video effects. Effects are shader code, so an AI chatbot can write new ones</string>
-    <string name="morphe_video_effects_custom_empty">No video effects. Tap Add effect to make one.</string>
+    <string name="morphe_video_effects_custom_empty">No video effects. Tap Add effect to make one</string>
     <string name="morphe_video_effects_custom_add">Add effect</string>
     <string name="morphe_video_effects_custom_restore">Restore defaults</string>
     <string name="morphe_video_effects_custom_add_title">New effect</string>
@@ -316,13 +325,13 @@ To sign in, press continue below"</string>
     <string name="morphe_video_effects_custom_error_message">"Videos are shown without the effect until the code is fixed. Give this error to the AI that wrote the code:
 
 %s"</string>
-    <string name="morphe_video_effects_custom_cut_off_message">"The code ends inside a function or comment, so it was probably cut off while it was copied or pasted. Pasted text can be cut off at %d characters.
+    <string name="morphe_video_effects_custom_cut_off_message">"The code ends inside a function or comment, so it was probably cut off while it was copied or pasted. Pasted text can be cut off at %s characters.
 
 Ask the AI for shorter code, or paste the code in parts."</string>
     <string name="morphe_video_effects_custom_copy_error">Copy error</string>
     <string name="morphe_video_effects_custom_save_anyway">Save anyway</string>
     <string name="morphe_video_effects_custom_delete_title">Delete effect?</string>
-    <string name="morphe_video_effects_custom_delete_message">%s will be deleted.</string>
+    <string name="morphe_video_effects_custom_delete_message">%s will be deleted</string>
 
     <!-- misc.proxy.networkProxyPatch -->
     <string name="morphe_proxy_screen_title">Network proxy</string>
@@ -517,8 +526,6 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <string name="morphe_navigation_screen_title">Navigation</string>
     <string name="morphe_privacy_screen_title">Privacy &amp; links</string>
     <string name="morphe_morphe_settings_screen_title">Settings &amp; backup</string>
-    <string name="morphe_settings_search_bar_title">Show search bar in settings</string>
-    <string name="morphe_settings_search_bar_summary">Settings screen shows a search bar with Language and About buttons, instead of the settings name and a search button</string>
     <string name="morphe_video_quality_category_title">Quality</string>
     <string name="morphe_video_audio_category_title">Audio</string>
     <string name="morphe_video_picture_category_title">Picture</string>
@@ -547,6 +554,8 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <string name="morphe_flyout_menu_screen_title">Flyout menu</string>
     <string name="morphe_miniplayer_screen_title">Miniplayer</string>
     <string name="morphe_appearance_title">Appearance</string>
+    <string name="morphe_buttons_category_title">Buttons</string>
+    <string name="morphe_glass_category_title">Glass</string>
     <string name="morphe_cancel">Cancel</string>
     <string name="morphe_comments_screen_summary">Choose which components appear in the comments section</string>
     <string name="morphe_copy_code">Copy code</string>
@@ -582,6 +591,8 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <string name="morphe_navigation_bar_glass_size_height">Height</string>
     <string name="morphe_navigation_bar_glass_size_width">Maximum width</string>
     <string name="morphe_navigation_bar_glass_title">Enable glass navigation bar</string>
+    <string name="morphe_navigation_buttons_order_title">Navigation buttons order</string>
+    <string name="morphe_navigation_buttons_order_summary">Drag the buttons to change their order in the navigation bar</string>
     <string name="morphe_positive_number_invalid">Value must be a positive number</string>
     <string name="morphe_private_user_id_invalid">Private user ID must be at least 30 characters long</string>
     <string name="morphe_private_user_id_title">Your private user ID</string>
@@ -602,4 +613,28 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <string name="morphe_videos">Videos</string>
     <string name="morphe_vote_downvote">Downvote</string>
     <string name="morphe_vote_upvote">Upvote</string>
+
+    <!-- interaction.discordrpc.discordRpcPatch -->
+    <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+    <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+    <string name="morphe_discord_rpc_enabled_title">Enable Discord Rich Presence</string>
+    <string name="morphe_discord_rpc_account_title">Discord account</string>
+    <string name="morphe_discord_rpc_account_login_failed">Could not log in to Discord: %s</string>
+    <string name="morphe_discord_rpc_account_no_browser">Could not log in to Discord, no web browser is installed</string>
+    <string name="morphe_discord_rpc_account_summary_discord_app">Not needed, the Discord app on this device shows your activity. Tap to log in anyway</string>
+    <string name="morphe_discord_rpc_account_summary_logged_in">Logged in as %s</string>
+    <string name="morphe_discord_rpc_account_summary_logged_out">Not logged in. Tap to log in</string>
+    <string name="morphe_discord_rpc_account_log_out">Log out</string>
+    <string name="morphe_discord_rpc_account_logged_out_toast">Logged out</string>
+    <string name="morphe_discord_rpc_activity_name_title">Activity name</string>
+    <string name="morphe_discord_rpc_activity_name_entry_custom">Custom</string>
+    <string name="morphe_discord_rpc_button_label_title">Button label</string>
+    <string name="morphe_discord_rpc_custom_activity_name_title">Custom activity name</string>
+    <string name="morphe_discord_rpc_details_template_title">First line</string>
+    <string name="morphe_discord_rpc_display_category_title">Display</string>
+    <string name="morphe_discord_rpc_hide_when_paused_title">Hide when paused</string>
+    <string name="morphe_discord_rpc_show_buttons_title">Show button</string>
+    <string name="morphe_discord_rpc_show_timestamps_title">Show timestamps</string>
+    <string name="morphe_discord_rpc_state_template_title">Second line</string>
+    <string name="morphe_discord_rpc_templates_category_title">Text</string>
 </resources>

@@ -26,6 +26,7 @@ import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
 import app.morphe.patches.youtube.misc.navigation.ImageEnumConstructorFingerprint
+import app.morphe.patches.youtube.misc.navigation.SearchFragmentOnCreateViewFingerprint
 import app.morphe.patches.youtube.shared.ToolBarButtonFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -166,6 +167,7 @@ internal object SetBottomUiHeightFingerprint : Fingerprint(
  * Moves the navigation bar out of the screen while the miniplayer is dragged to be dismissed.
  * Other listeners of the same drag cancel autoplay, so only the navigation bar listener is hooked.
  * Before 21.23 the method of the navigation bar for this drag is empty.
+ * 21.51+ has two of these methods, and a feature flag decides which one moves the navigation bar.
  */
 internal object AutoHideNavigationBarOnDismissMiniplayerFingerprint : Fingerprint(
     classFingerprint = Fingerprint(
@@ -342,6 +344,36 @@ internal fun navigationBarBlurSourceDrawFingerprint(blurClass: ClassDef) = Finge
 )
 
 /**
+ * The draw method of [NavigationBarBlurDrawFingerprint] that keeps the recorded blur, 21.45+.
+ * The last filter sets the field that tells the blur is recorded, right after the view is drawn into it.
+ */
+internal fun navigationBarBlurRecordedSetFingerprint(blurClass: ClassDef) = Fingerprint(
+    definingClass = blurClass.type,
+    name = "draw",
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Canvas;"),
+    filters = listOf(
+        methodCall(smali = "Landroid/view/View;->draw(Landroid/graphics/Canvas;)V"),
+        fieldAccess(opcode = Opcode.IPUT_BOOLEAN, definingClass = "this", type = "Z")
+    )
+)
+
+/**
+ * The read of the field set by [navigationBarBlurRecordedSetFingerprint], which decides if the recorded blur
+ * is drawn again instead of drawing the view into it.
+ */
+internal fun navigationBarBlurRecordedGetFingerprint(blurClass: ClassDef, recordedField: String) = Fingerprint(
+    definingClass = blurClass.type,
+    name = "draw",
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Canvas;"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_BOOLEAN, definingClass = "this", name = recordedField, type = "Z"),
+        methodCall(smali = "Landroid/view/View;->draw(Landroid/graphics/Canvas;)V")
+    )
+)
+
+/**
  * Gives the blurred background of the navigation bar its tint color, read from the theme.
  * The last filter calls the method that makes the tint paint, [NavigationBarBlurTintFingerprint].
  */
@@ -427,16 +459,8 @@ internal object SearchResultButtonVisibilityFingerprint : Fingerprint(
     )
 )
 
-private object SearchFragmentFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Landroid/view/View;",
-    filters = listOf(
-        string("search-lens-button")
-    )
-)
-
 internal object SearchButtonsVisibilityFingerprint : Fingerprint(
-    classFingerprint = SearchFragmentFingerprint,
+    classFingerprint = SearchFragmentOnCreateViewFingerprint,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Ljava/lang/String;"),
@@ -655,17 +679,6 @@ internal object MediaRouteButtonSetVisibilityFingerprint : Fingerprint(
     parameters = listOf("I")
 )
 
-/**
- * With the cast icon awareness, the media route button opens the companion of the watch page
- * instead of the cast devices. 21.30+, and its second flag 21.45+.
- */
-internal object MediaRouteButtonClickFingerprint : Fingerprint(
-    definingClass = "Lcom/google/android/libraries/youtube/mdx/mediaroute/MdxMediaRouteButton;",
-    name = "performClick",
-    returnType = "Z",
-    parameters = listOf()
-)
-
 internal object PivotBarRendererListFingerprint : Fingerprint(
     parameters = listOf("L"),
     returnType = "V",
@@ -678,34 +691,17 @@ internal object PivotBarRendererListFingerprint : Fingerprint(
         methodCall(
             opcode = Opcode.INVOKE_STATIC,
             parameters = listOf("L"),
-            returnType = "L"
+            returnType = "L",
+            location = MatchAfterWithin(5)
         ),
         fieldAccess(
             opcode = Opcode.IPUT_OBJECT,
             definingClass = "this",
-            type = "L"
+            type = "L",
+            location = MatchAfterWithin(5)
         ),
         // The new list is compared to the previous list.
         methodCall(smali = "Ljava/lang/Class;->isInstance(Ljava/lang/Object;)Z")
-    )
-)
-
-/**
- * Tabs of the browse response (singleColumnBrowseResultsRenderer).
- * The tab protos are converted to tab items, that are cached in a field of the class.
- */
-internal object BrowseResponseTabsFingerprint : Fingerprint(
-    interfaces = listOf("Landroid/os/Parcelable;"),
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.DECLARED_SYNCHRONIZED),
-    returnType = "L",
-    parameters = listOf(),
-    filters = listOf(
-        literal(58173949L),
-        methodCall(name = "stream"),
-        fieldAccess(
-            opcode = Opcode.IPUT_OBJECT,
-            definingClass = "this"
-        )
     )
 )
 
@@ -821,22 +817,6 @@ internal object SettingIntentFingerprint : Fingerprint(
             listOf()
         )
     }
-)
-
-internal object GetGeneratedRegistryFingerprint : Fingerprint(
-    definingClass = EXTENSION_CLASS,
-    name = "getGeneratedRegistry",
-    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.STATIC),
-    returnType = "Lcom/google/protobuf/ExtensionRegistryLite;",
-    parameters = listOf()
-)
-
-internal object ParseWithRegistryFingerprint : Fingerprint(
-    definingClass = EXTENSION_CLASS,
-    name = "parseWithRegistry",
-    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.STATIC),
-    returnType = "Lcom/google/protobuf/MessageLite;",
-    parameters = listOf("Lcom/google/protobuf/MessageLite;", "[B", "Lcom/google/protobuf/ExtensionRegistryLite;")
 )
 
 /**

@@ -34,7 +34,7 @@ internal object YouTubeOfflineVideoEndpointFingerprint : Fingerprint(
         "Ljava/util/Map;",
         "L",
         "Ljava/lang/String", // Video ID
-        "L",
+        "L", // Action
     ),
     filters = listOf(
         anyInstruction(
@@ -272,6 +272,33 @@ internal object YouTubeOfflinePlaylistEndpointFingerprint : Fingerprint(
         anyInstruction(
             string("Unsupported Offline Playlist Action: "), // 20.x
             string("Unsupported Offline Playlist Action: %d") // 21.x
+        )
+    )
+)
+
+/**
+ * Matches the offline playlist endpoint method, to find the call that saves a playlist with its offlineability
+ * renderer. The quality picker of the playlist is shown by the called method.
+ */
+internal object SaveOfflinePlaylistCallFingerprint : Fingerprint(
+    classFingerprint = YouTubeOfflinePlaylistEndpointFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf(
+        "L",
+        "Ljava/util/Map;",
+        "Ljava/lang/String;",
+        "L",
+    ),
+    filters = listOf(
+        methodCall(
+            parameters = listOf(
+                "Ljava/lang/String;", // Playlist ID
+                "L", // Offlineability renderer
+                "L",
+                "L"
+            ),
+            returnType = "V"
         )
     )
 )

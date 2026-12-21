@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
+ * https://github.com/MorpheApp/morphe-patches/pull/6375
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -230,14 +231,15 @@ internal fun hookSpannableStringResult(
         addInstructionsAtControlFlowLabel(
             returnIndex,
             """
-                move-object/from16 t0, p0
-                invoke-static { t0, v$textRegister }, $classDescriptor->$methodName(${EXTENSION_CONTEXT_INTERFACE}Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                invoke-static { p0, v$textRegister }, $classDescriptor->$methodName(${EXTENSION_CONTEXT_INTERFACE}Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
                 move-result-object v$textRegister
             """
         )
     }
 }
 
+// RenderNext does not build its texts here: a patch that also changes the texts of RenderNext
+// calls hookRenderNextSpannableString() too, and handles the context of a whole element it gives.
 internal fun hookLithoSpannableString(
     classDescriptor: String,
     methodName: String = "onLithoTextLoaded",

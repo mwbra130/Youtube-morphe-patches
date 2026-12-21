@@ -429,7 +429,9 @@ public final class InAppDownloadsPatch extends BaseInAppDownloadsPatch {
      */
     public static byte[] addPlaylistDownloadButton(byte[] bytes) {
         try {
-            if (Settings.DOWNLOAD_MODE.get() == DownloadMode.DEFAULT
+            // Playlists can't be downloaded to documents.
+            DownloadMode mode = Settings.DOWNLOAD_MODE.get();
+            if ((mode != DownloadMode.IN_APP && mode != DownloadMode.EXTERNAL)
                     || !FeedVideoCardsPatch.contains(bytes, PAGE_HEADER_TEMPLATE)) {
                 return bytes;
             }
@@ -494,10 +496,11 @@ public final class InAppDownloadsPatch extends BaseInAppDownloadsPatch {
     private static FlexibleAction playlistDownloadButton(String playlistId) {
         Logger.printDebug(() -> "Adding download button to playlist: " + playlistId);
 
+        List<OfflineFormat> formats = mergeMissingFormatTypes(List.of(), FORMAT_TYPES, FORMAT_LABELS);
         OfflinePlaylistEndpoint endpoint = OfflinePlaylistEndpoint.newBuilder()
                 .setPlaylistId(playlistId)
                 .setAction(OfflinePlaylistAction.OFFLINE_PLAYLIST_ACTION_INFER_AUTOMATICALLY)
-                .setOfflineability(offlineability(List.of()))
+                .setOfflineability(offlineability(formats == null ? List.of() : formats))
                 .build();
         // Texts of the app, which all supported app versions have.
         String downloadableText = ResourceUtils.getString("accessibility_playlist_download");

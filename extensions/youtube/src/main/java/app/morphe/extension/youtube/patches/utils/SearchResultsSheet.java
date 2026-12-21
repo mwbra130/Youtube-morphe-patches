@@ -7,6 +7,8 @@
 
 package app.morphe.extension.youtube.patches.utils;
 
+import static app.morphe.extension.shared.StringRef.str;
+
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
@@ -21,6 +23,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -44,6 +47,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.settings.search.BaseSearchViewController;
 import app.morphe.extension.shared.theme.ThemeUtils;
+import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.youtube.patches.LoadVideoPatch;
@@ -57,13 +61,18 @@ import app.morphe.extension.youtube.patches.utils.requests.ChannelSearchRequest.
  */
 public final class SearchResultsSheet {
 
+    /**
+     * Number of videos shown at first, and added each time "Show more" is tapped.
+     * Every row has its own views and thumbnail, and the list is not recycled,
+     * so thousands of results at once freeze the app.
+     */
+    private static final int VIDEO_BATCH_SIZE = 50;
+
     private static final int THUMBNAIL_CORNER_RADIUS = Dim.dp(8);
 
     private static final int THUMBNAIL_WIDTH = Dim.dp(120);
     private static final int THUMBNAIL_HEIGHT = Dim.dp(68);
     private static final int THUMBNAIL_TIMEOUT_MILLISECONDS = 10 * 1000;
-
-    private static final int DIALOG_ANIMATION_DURATION_MILLISECONDS = 300;
 
     /**
      * Share of the screen height the results take up at most.
@@ -84,6 +93,8 @@ public final class SearchResultsSheet {
     private final ScrollView scrollView;
     private boolean isScopeNameSet;
 
+    private int visibleVideoCount = VIDEO_BATCH_SIZE;
+
     /**
      * Shows the sheet.
      *
@@ -97,11 +108,10 @@ public final class SearchResultsSheet {
         this.activity = activity;
         this.scopeText = scopeText;
 
-        SheetBottomDialog.DraggableLinearLayout mainLayout = SheetBottomDialog
-                .createMainLayout(activity, null);
+        LinearLayout mainLayout = SheetBottomDialog.createMainLayout(activity);
         scopeView = new TextView(activity);
         mainLayout.addView(createHeader(query));
-        mainLayout.addView(createDivider());
+        mainLayout.addView(SheetBottomDialog.createDivider(activity));
         if (bar != null) {
             mainLayout.addView(bar);
         }
@@ -110,14 +120,10 @@ public final class SearchResultsSheet {
         listContainer.setOrientation(LinearLayout.VERTICAL);
         listContainer.setPadding(0, 0, 0, Dim.dp16);
 
-        scrollView = SheetBottomDialog.createCappedScrollView(activity, LIST_MAX_HEIGHT_PERCENT);
-        scrollView.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f));
-        scrollView.addView(listContainer);
-        mainLayout.addView(scrollView);
+        scrollView = SheetBottomDialog.addScrollableContent(mainLayout, listContainer, LIST_MAX_HEIGHT_PERCENT);
         showState(null);
 
-        dialog = SheetBottomDialog.createSlideDialog(activity, mainLayout, DIALOG_ANIMATION_DURATION_MILLISECONDS);
+        dialog = SheetBottomDialog.createSlideDialog(activity, mainLayout);
         dialog.setOnDismissListener(dismissed -> {
             onDismiss.run();
             clearThumbnails();
@@ -175,17 +181,19 @@ public final class SearchResultsSheet {
     }
 
     /**
-     * Scrolls to the first result, such as when the results are sorted differently.
+     * Scrolls to the first result, and shows only the first videos again,
+     * such as when the results are sorted differently.
      */
     public void scrollToTop() {
         scrollView.scrollTo(0, 0);
+        visibleVideoCount = VIDEO_BATCH_SIZE;
     }
 
     /**
      * Removes the results and scrolls to the top, such as when other results are shown.
      */
     public void clear() {
-        scrollView.scrollTo(0, 0);
+        scrollToTop();
         listContainer.removeAllViews();
     }
 
@@ -224,7 +232,8 @@ public final class SearchResultsSheet {
     }
 
     /**
-     * Shows the videos instead of the results that are shown.
+     * Shows the videos instead of the results that are shown. Only the first videos are shown,
+     * followed by a button that shows more of them.
      *
      * @param playlistId    Playlist the picked video plays in, or null to play the video alone.
      * @param isLoadingMore Whether more results are still searched for, which shows a loading
@@ -232,10 +241,12 @@ public final class SearchResultsSheet {
      */
     public void showVideos(List<ChannelSearchResult> results, @Nullable String playlistId, boolean isLoadingMore) {
         final String listParameter = playlistId == null ? "" : "&list=" + playlistId;
+        final int visibleCount = Math.min(visibleVideoCount, results.size());
         Map<String, View> existingRows = getRows();
-        List<View> rows = new ArrayList<>(results.size() + 1);
+        List<View> rows = new ArrayList<>(visibleCount + 2);
 
-        for (ChannelSearchResult result : results) {
+        for (int i = 0; i < visibleCount; i++) {
+            ChannelSearchResult result = results.get(i);
             View row = existingRows.remove(result.videoId);
             if (row == null) {
                 row = createVideoRow(result);
@@ -244,6 +255,19 @@ public final class SearchResultsSheet {
                 row.setOnClickListener(view -> open(url));
             }
             rows.add(row);
+        }
+
+        if (visibleCount < results.size()) {
+            // Recreated with every update, so it always shows more of the latest results.
+            LinearLayout footer = new LinearLayout(activity);
+            footer.setGravity(Gravity.CENTER);
+            footer.setPadding(0, Dim.dp8, 0, Dim.dp8);
+            Button showMore = CustomDialog.createButton(activity, str("morphe_search_results_show_more"), () -> {
+                visibleVideoCount += VIDEO_BATCH_SIZE;
+                showVideos(results, playlistId, isLoadingMore);
+            });
+            footer.addView(showMore);
+            rows.add(footer);
         }
 
         if (isLoadingMore) {
@@ -262,7 +286,7 @@ public final class SearchResultsSheet {
     public void open(String url) {
         dialog.dismiss();
         Utils.runOnMainThreadDelayed(() -> LoadVideoPatch.openUrl(url, false),
-                DIALOG_ANIMATION_DURATION_MILLISECONDS);
+                SheetBottomDialog.ANIMATION_DURATION);
     }
 
     /**
@@ -307,17 +331,6 @@ public final class SearchResultsSheet {
 
         header.addView(text);
         return header;
-    }
-
-    private View createDivider() {
-        View divider = new View(activity);
-        divider.setBackgroundColor(ThemeUtils.getAppForegroundColor());
-        divider.setAlpha(0.12f);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Dim.dp1);
-        params.setMargins(0, 0, 0, Dim.dp4);
-        divider.setLayoutParams(params);
-        return divider;
     }
 
     private View createVideoRow(ChannelSearchResult result) {

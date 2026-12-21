@@ -151,7 +151,11 @@ final class LyricsReadingCalc {
         }
         String cleanMain = LyricsTextUtils.stripBidiControls(mainText).trim();
         if (!lineHasRuby) {
+            // Syllable-wise romanization cannot be shifted apart on joining scripts: their
+            // clusters stay at the main syllables' x positions and overlap when wider. Such
+            // lines keep the whole-line romanization instead, which flows naturally.
             if (cleanMain.isEmpty() || ScriptDetector.containsRtl(cleanMain)
+                    || LyricsTextUtils.containsJoiningScript(cleanMain)
                     || (ScriptDetector.detect(cleanMain) == ScriptDetector.Script.OTHER
                     && !ScriptDetector.containsCjk(cleanMain))
                     || LyricsRomanizer.isPurelyLatinScript(cleanMain)) {
@@ -1153,19 +1157,6 @@ final class LyricsReadingCalc {
     public static String romanizationForOnlyMode(LyricsLine line, int index,
                                                  @Nullable List<LyricsLine> romanizedLines) {
         return romanizedWithTimings(line, index, romanizedLines, null).text();
-    }
-
-    /**
-     * The reading a line shows, laid out beside the line rather than over its words.
-     *
-     * <p>Only a lyric the user asked to be romanized reports per-word readings, so joining
-     * those up cannot put a reading on a line the user never asked for one on.
-     */
-    @SuppressWarnings("unused")
-    @Nullable
-    static String lineReading(LyricsLine line, int index,
-                              @Nullable List<LyricsLine> romanizedLines, boolean perWordRomaji) {
-        return readingFor(line, index, romanizedLines, perWordRomaji, null).text();
     }
 
     /**

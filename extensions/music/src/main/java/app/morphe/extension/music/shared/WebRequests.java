@@ -11,7 +11,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -40,6 +39,12 @@ public final class WebRequests {
 
     /** Limits a search to the Artists tab. */
     public static final String ARTISTS_FILTER = "EgWKAQIgAWoKEAkQAxAEEAkQBQ==";
+
+    /**
+     * Google servers only compress the response for a user agent with "gzip".
+     * A search is then about 40 KB instead of 690 KB.
+     */
+    private static final String USER_AGENT = "Mozilla/5.0 (gzip)";
 
     private static final long DAY_MILLISECONDS = 86_400_000L;
     private static final int CONNECT_TIMEOUT_MILLISECONDS = 5_000;
@@ -82,11 +87,9 @@ public final class WebRequests {
             connection.setReadTimeout(READ_TIMEOUT_MILLISECONDS);
             connection.setRequestMethod("POST");
             connection.setDoOutput(true);
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0");
+            connection.setRequestProperty("User-Agent", USER_AGENT);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            try (OutputStream output = connection.getOutputStream()) {
-                output.write(payload);
-            }
+            Requester.writeBody(connection, payload);
 
             status = connection.getResponseCode();
             if (status == Requester.HTTP_STATUS_CODE_SUCCESS) {

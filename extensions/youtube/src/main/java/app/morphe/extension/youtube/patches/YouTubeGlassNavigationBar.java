@@ -12,14 +12,17 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.text.Layout;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -68,8 +71,19 @@ public final class YouTubeGlassNavigationBar {
     private static final Map<NavigationButton, WeakReference<View>> tabViews =
             new EnumMap<>(NavigationButton.class);
 
+    /**
+     * Without the You button, the Settings button can be the only way to the Morphe settings,
+     * so it is not hidden if the buttons do not fit.
+     */
+    private static final boolean KEEP_SETTINGS_BUTTON = Settings.HIDE_YOU_BUTTON.get();
+
     @Nullable
     private static volatile NavigationButton selectedButton;
+
+    /**
+     * The backgrounds the app gave the buttons, put back if the glass is not drawn.
+     */
+    private static final Map<View, Drawable> appButtonBackgrounds = new WeakHashMap<>();
 
     /**
      * The drawable of the navigation bar currently on screen.
@@ -491,8 +505,11 @@ public final class YouTubeGlassNavigationBar {
     @Nullable
     private static View getSelectedTabView() {
         NavigationButton button = selectedButton;
-        if (button == null) return null;
+        return button == null ? null : getTabView(button);
+    }
 
+    @Nullable
+    private static View getTabView(NavigationButton button) {
         WeakReference<View> reference;
         synchronized (tabViews) {
             reference = tabViews.get(button);
@@ -509,6 +526,33 @@ public final class YouTubeGlassNavigationBar {
         return pivotBar instanceof NavigationBarPatch.PivotBarAccess access
                 ? Math.max(0, access.patch_getSystemButtonsRoom())
                 : appRoom;
+    }
+
+    /**
+     * Gives the buttons touch feedback inside their selected button indicator, see
+     * {@link GlassCapsuleDrawable.ButtonRipple}.
+     */
+    private static void setButtonRipples(List<View> buttons, GlassCapsuleDrawable glass) {
+        final boolean dark = glass.isDark();
+        for (View button : buttons) {
+            Drawable background = button.getBackground();
+            if (background instanceof GlassCapsuleDrawable.ButtonRipple ripple) {
+                if (ripple.matches(dark)) continue;
+            } else {
+                appButtonBackgrounds.put(button, background);
+            }
+            button.setBackground(new GlassCapsuleDrawable.ButtonRipple(button, glass::getButtonIndicator, dark));
+        }
+    }
+
+    private static void restoreButtonBackgrounds() {
+        for (Map.Entry<View, Drawable> entry : appButtonBackgrounds.entrySet()) {
+            View button = entry.getKey();
+            if (button.getBackground() instanceof GlassCapsuleDrawable.ButtonRipple) {
+                button.setBackground(entry.getValue());
+            }
+        }
+        appButtonBackgrounds.clear();
     }
 
     static void apply(View bottomBarContainer) {
@@ -609,14 +653,16 @@ public final class YouTubeGlassNavigationBar {
                         final int contentTop = buttons.contentTop;
 
                         if (buttons.isValid()) {
+                            final int selected = buttons.views.indexOf(getSelectedTabView());
+                            final int kept = KEEP_SETTINGS_BUTTON
+                                    ? buttons.views.indexOf(getTabView(NavigationButton.SETTINGS)) : -1;
                             final int[] layout = GlassNavigationBarLayout.getButtonsLayout(pivotBar.getWidth(),
-                                    buttons.views.size(), contentWidth, buttons.minWidth, WIDTH_PERCENT, BUTTON_SPACING,
-                                    MARGIN_HORIZONTAL);
+                                    buttons.views.size(), selected, kept, contentWidth, buttons.minWidth,
+                                    WIDTH_PERCENT, BUTTON_SPACING, MARGIN_HORIZONTAL, false);
                             final int shown = layout[0];
 
-                            // The buttons that do not fit are hidden from the end, but never the selected one.
-                            if (GlassNavigationBarLayout.fitButtons(buttons.views, shown,
-                                    getSelectedTabView(), hiddenButtons)) {
+                            if (GlassNavigationBarLayout.fitButtons(buttons.views, shown, selected, kept,
+                                    hiddenButtons)) {
                                 layoutChanged = true;
                             }
                             if (buttons.views.size() > shown && !logged[1]) {
@@ -656,7 +702,9 @@ public final class YouTubeGlassNavigationBar {
                             GlassNavigationBarLayout.lastMinButtonWidth = buttons.minWidth;
                             GlassNavigationBarLayout.lastContentHeight = contentHeight;
                             GlassNavigationBarLayout.lastBaseHeight = baseHeight;
-                            GlassNavigationBarLayout.setLastButtons(buttons.views);
+                            GlassNavigationBarLayout.setLastButtons(buttons.views, kept);
+
+                            setButtonRipples(buttons.views, glass);
                         }
                     }
                 } else if (background == glass) {
@@ -665,6 +713,7 @@ public final class YouTubeGlassNavigationBar {
                     pivotBar.setPadding(appPadding[0], appPadding[1],
                             appPadding[2], pivotBar.getPaddingBottom());
                     GlassNavigationBarLayout.showHiddenButtons(hiddenButtons);
+                    restoreButtonBackgrounds();
                     heightDelta = 0;
                     capsuleHost.capsuleTop = 0;
                 }
@@ -760,6 +809,27 @@ public final class YouTubeGlassNavigationBar {
         @Override
         public float getCornerRadius(RectF capsule) {
             return capsule.height() * CORNER_RADIUS_FRACTION;
+        }
+
+        @Override
+        public boolean getTabLabelBounds(View tab, RectF out) {
+            if (!(tab.findViewById(BUTTON_LABEL) instanceof TextView label)) return false;
+            Layout layout = label.getLayout();
+            final float labelLeft = GlassNavigationBarLayout.getLeftIn(label, tab);
+            if (layout == null || layout.getLineCount() == 0 || Float.isNaN(labelLeft)) return false;
+
+            // The lines as the label draws them, also if the app cuts a long label.
+            float left = Float.MAX_VALUE;
+            float right = -Float.MAX_VALUE;
+            final int lines = layout.getLineCount();
+            for (int line = 0; line < lines; line++) {
+                left = Math.min(left, layout.getLineLeft(line));
+                right = Math.max(right, layout.getLineRight(line));
+            }
+            final float x = labelLeft + label.getTotalPaddingLeft() - label.getScrollX();
+            final float y = GlassNavigationBarLayout.getTopIn(label, tab) + label.getTotalPaddingTop();
+            out.set(x + left, y + layout.getLineTop(0), x + right, y + layout.getLineBottom(lines - 1));
+            return true;
         }
     }
 

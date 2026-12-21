@@ -24,7 +24,6 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -35,6 +34,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import app.morphe.extension.reddit.patches.CustomFeedShortcut;
+import app.morphe.extension.reddit.patches.GlassNavigationBarPreview;
 import app.morphe.extension.reddit.patches.HideNavigationButtonsPatch;
 import app.morphe.extension.reddit.patches.NavigationProfileButtonPatch;
 import app.morphe.extension.reddit.patches.NavigationShortcuts;
@@ -52,6 +52,11 @@ import app.morphe.extension.shared.ui.Dim;
  */
 @SuppressWarnings("deprecation")
 public final class NavigationBarTabsPreference extends Preference implements SettingPreference {
+
+    /**
+     * Shorter windows need the space for the list of tabs.
+     */
+    private static final int PREVIEW_MIN_HEIGHT_DP = 600;
 
     public NavigationBarTabsPreference(Context context) {
         super(context);
@@ -73,6 +78,9 @@ public final class NavigationBarTabsPreference extends Preference implements Set
         if (findPreferenceInHierarchy(NavigationProfileButtonPreference.KEY)
                 instanceof NavigationProfileButtonPreference profileButton) {
             profileButton.updateFromSetting();
+        }
+        if (findPreferenceInHierarchy(Settings.CHANGE_START_PAGE.key) instanceof StartPagePreference startPage) {
+            startPage.updateFromSetting();
         }
     }
 
@@ -102,8 +110,12 @@ public final class NavigationBarTabsPreference extends Preference implements Set
         List<String> initialVisible = new ArrayList<>(visibleTabs);
         List<String> initialRemoved = new ArrayList<>(removedTabs);
         final int textColor = ThemeUtils.getDialogTextColor();
+        GlassNavigationBarPreview preview = GlassNavigationBarPreview.isSupported()
+                && context.getResources().getConfiguration().screenHeightDp >= PREVIEW_MIN_HEIGHT_DP
+                ? new GlassNavigationBarPreview(context)
+                : null;
 
-        Editor editor = new Editor(context, textColor);
+        Editor editor = new Editor(context, textColor, preview);
         String initialFavorite = editor.pendingFavorite;
         String initialCustomFeedPath = editor.pendingCustomFeedPath;
         String initialCustomFeedName = editor.pendingCustomFeedName;
@@ -162,6 +174,13 @@ public final class NavigationBarTabsPreference extends Preference implements Set
                 })
                 .build();
 
+        if (preview != null) {
+            LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            previewParams.bottomMargin = Dim.dp12;
+            customDialog.addContent(preview, previewParams);
+        }
 
         TextView messageView = new TextView(context);
         messageView.setText(str(NavigationProfileButtonPatch.isPatchIncluded()
@@ -175,12 +194,7 @@ public final class NavigationBarTabsPreference extends Preference implements Set
         messageParams.bottomMargin = Dim.dp12;
         customDialog.addContent(messageView, messageParams);
 
-        ScrollView scrollView = new ScrollView(context);
-        scrollView.setVerticalScrollBarEnabled(false);
-        scrollView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        scrollView.addView(editor.content);
-        customDialog.addContent(scrollView,
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f));
+        customDialog.addScrollableContent(editor.content);
 
         customDialog.show();
     }
@@ -199,6 +213,8 @@ public final class NavigationBarTabsPreference extends Preference implements Set
         final TextView removedHeading;
         final LinearLayout removedContainer;
         final List<View> plusButtons = new ArrayList<>();
+        @Nullable
+        final GlassNavigationBarPreview preview;
 
         @Nullable
         View draggingRow;
@@ -211,9 +227,10 @@ public final class NavigationBarTabsPreference extends Preference implements Set
         @Nullable
         String pendingCustomFeedName = CustomFeedShortcut.getChosenName();
 
-        Editor(Context context, int textColor) {
+        Editor(Context context, int textColor, @Nullable GlassNavigationBarPreview preview) {
             this.context = context;
             this.textColor = textColor;
+            this.preview = preview;
 
             content = new LinearLayout(context);
             content.setOrientation(LinearLayout.VERTICAL);
@@ -289,12 +306,29 @@ public final class NavigationBarTabsPreference extends Preference implements Set
             return HideNavigationButtonsPatch.getMaxVisibleTabs(searchInBar);
         }
 
+        private int countVisibleForLimit() {
+            int count = 0;
+            for (int i = 0, n = visibleContainer.getChildCount(); i < n; i++) {
+                if (!NavigationShortcuts.AUTO_SCROLL_ID.equals(visibleContainer.getChildAt(i).getTag())) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        private void updatePreview() {
+            if (preview != null) {
+                preview.setTabs(collectTags(visibleContainer), pendingFavorite, pendingCustomFeedName);
+            }
+        }
+
         void updateEditorState() {
+            updatePreview();
             removedHeading.setVisibility(
                     removedContainer.getChildCount() == 0 ? View.GONE : View.VISIBLE);
 
             int max = currentMaxVisibleTabs();
-            boolean full = visibleContainer.getChildCount() >= max;
+            boolean full = countVisibleForLimit() >= max;
             for (View plusButton : plusButtons) {
                 plusButton.setEnabled(!full);
                 plusButton.setClickable(!full);
@@ -357,8 +391,10 @@ public final class NavigationBarTabsPreference extends Preference implements Set
                     getEditorTabLabel(tabName),
                     textColor, showHandle ? 0 : Dim.dp8);
             if (NavigationShortcuts.isConfigurable(tabName)) {
-                label.setOnClickListener(v -> promptShortcutConfig(tabName, () ->
-                        label.setText(getEditorTabLabel(tabName))));
+                label.setOnClickListener(v -> promptShortcutConfig(tabName, () -> {
+                    label.setText(getEditorTabLabel(tabName));
+                    updatePreview();
+                }));
             }
             row.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
 
@@ -400,7 +436,7 @@ public final class NavigationBarTabsPreference extends Preference implements Set
             Runnable addBack = () -> {
                 // The row may already be added back while the shortcut dialog was open.
                 if (row.getParent() != removedContainer
-                        || visibleContainer.getChildCount() >= currentMaxVisibleTabs()) {
+                        || countVisibleForLimit() >= currentMaxVisibleTabs()) {
                     return;
                 }
                 plusButtons.remove(plusButton);
@@ -467,6 +503,7 @@ public final class NavigationBarTabsPreference extends Preference implements Set
                         if (offset > next.getHeight() / 2f) {
                             container.removeView(next);
                             container.addView(next, index);
+                            updatePreview();
                             dragStartY += next.getHeight();
                             offset -= next.getHeight();
                         }
@@ -475,6 +512,7 @@ public final class NavigationBarTabsPreference extends Preference implements Set
                         if (-offset > previous.getHeight() / 2f) {
                             container.removeView(previous);
                             container.addView(previous, index);
+                            updatePreview();
                             dragStartY -= previous.getHeight();
                             offset += previous.getHeight();
                         }
@@ -572,20 +610,6 @@ public final class NavigationBarTabsPreference extends Preference implements Set
         if (shortcutLabel != null) {
             return shortcutLabel;
         }
-        if (labelResId != 0) {
-            return context.getString(labelResId);
-        }
-        return switch (tabName) {
-            case HideNavigationButtonsPatch.TAB_HOME -> str("morphe_navigation_bar_tab_home");
-            case "Communities", "MyCommunities" -> str("morphe_navigation_bar_tab_communities");
-            case "Answers" -> str("morphe_navigation_bar_tab_answers");
-            case HideNavigationButtonsPatch.TAB_POST -> str("morphe_navigation_bar_tab_create");
-            case "Chat" -> str("morphe_navigation_bar_tab_chat");
-            case "Inbox", "UnifiedInbox" -> str("morphe_navigation_bar_tab_inbox");
-            case "Games" -> str("morphe_navigation_bar_tab_games");
-            case HideNavigationButtonsPatch.TAB_PROFILE -> str("morphe_navigation_bar_tab_profile");
-            case HideNavigationButtonsPatch.TAB_SEARCH -> str("morphe_navigation_bar_tab_search");
-            default -> tabName;
-        };
+        return HideNavigationButtonsPatch.getTabLabel(context, tabName, labelResId);
     }
 }

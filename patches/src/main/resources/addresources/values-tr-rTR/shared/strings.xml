@@ -39,6 +39,9 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">İçe aktarılamadı: %s</string>
   <string name="morphe_settings_navigate_up">Yukarı git</string>
   <string name="morphe_settings_search_hint">Ayarları ara</string>
+  <!-- How many switches of a group are on, such as '2 of 5 on' -->
+  <string name="morphe_switches_dialog_summary">%2$s adetten %1$s tanesi açık</string>
+  <string name="morphe_settings_search_bar_hint">%s Ara</string>
   <string name="morphe_settings_search_idle_description">Morphe ayarlarında ara</string>
   <string name="morphe_settings_screen_info_title">Hakkında</string>
   <string name="morphe_settings_search_no_results_title">\'%s\' için sonuç bulunamadı</string>
@@ -58,6 +61,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">Arama geçmişi boş</string>
   <string name="morphe_settings_search_empty_history_summary">Arama geçmişini kaydetmek için bir arama sorgusu yazın ve Enter\'a basın</string>
   <string name="morphe_settings_search_history_title">Ayarlar arama geçmişini göster</string>
+  <string name="morphe_settings_search_bar_title">Ayarlarda arama çubuğunu göster</string>
+  <string name="morphe_settings_search_bar_summary">Ayarlar ekranı, ayarlar adı ve arama düğmesi yerine Dil ve Hakkında düğmelerinin bulunduğu bir arama çubuğu gösteriyor</string>
   <string name="morphe_settings_name_title">Morphe ayarları adı</string>
   <string name="morphe_settings_name_default_item">Varsayılan</string>
   <string name="morphe_settings_name_entry_2">Ek özellikler</string>
@@ -72,7 +77,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_new_indicator_clear_title">Tüm ayarları görüldü olarak işaretle</string>
   <string name="morphe_settings_new_indicator_clear_summary">Tüm yeni ayarlar ve seçeneklerdeki noktayı kaldır</string>
   <string name="morphe_settings_new_indicator_clear_dialog_title">Tüm ayarlar görüldü olarak işaretlensin mi?</string>
-  <string name="morphe_settings_new_indicator_clear_dialog_message">Nokta tüm yeni ayarlar ve seçeneklerden kaldırılır. Gelecekteki güncellemelerle eklenen ayarlar hala vurgulanmaya devam eder.</string>
+  <string name="morphe_settings_new_indicator_clear_dialog_message">Nokta tüm yeni ayar ve seçeneklerden kaldırılır. Gelecek güncellemelerle eklenen ayarlar hala vurgulanmaya devam eder</string>
   <string name="morphe_show_menu_icons_title">Morphe ayar simgelerini göster</string>
   <string name="morphe_settings_menu_copy_path">Kopyalandı: %s</string>
   <string name="morphe_language_title">Morphe dili</string>
@@ -89,6 +94,9 @@ Yeni dilleri çevirmek veya mevcut çevirileri iyileştirmek için morphe.softwa
   <string name="morphe_settings_export_file">Dosyaya aktar</string>
   <string name="morphe_settings_export_file_success">Ayarlar başarıyla dışa aktarıldı</string>
   <string name="morphe_settings_export_file_failed">Ayarlar dışa aktarılamadı</string>
+  <string name="morphe_settings_export_private_data_warning">"Ayarlarınız API anahtarı, çerez veya hesap belirteci gibi özel veriler içeriyor.
+
+Özel veriler parola gibidir ve asla paylaşılmamalıdır"</string>
   <string name="morphe_settings_copy_too_large_title">Kopyalamak için ayarlar çok büyük</string>
   <string name="morphe_settings_copy_too_large_message">"Ayarlarınız bazı klavyelerin kopyalaması için çok büyük ve ayarların bir kısmı kaybolabilir.
 
@@ -96,6 +104,20 @@ Tümünü kaydetmek için ayarları bir dosyaya dışa aktarın veya en büyük 
   <string name="morphe_settings_copy_without_large">En büyükler olmadan kopyala</string>
   <!-- %s is a comma separated list of the setting keys that were not copied -->
   <string name="morphe_settings_copy_without_large_success">Şunlar hariç ayarlar kopyalandı: %s</string>
+  <string name="morphe_auto_export_title">Ayarları otomatik dışa aktar</string>
+  <string name="morphe_auto_export_summary_off">Kapalı</string>
+  <!-- %s is the path of the folder the settings file is saved to -->
+  <string name="morphe_auto_export_summary_location">%s konumuna kaydeder</string>
+  <string name="morphe_auto_export_change_folder">Klasörü değiştir</string>
+  <string name="morphe_auto_export_turn_off">Kapat</string>
+  <string name="morphe_auto_export_existing_title">Bir ayarlar dosyası zaten mevcut</string>
+  <!-- %s is the name of the settings file -->
+  <string name="morphe_auto_export_existing_message">%s içindeki ayarlar aktarılsın mı, yoksa dosya mevcut ayarlarla değiştirilsin mi?</string>
+  <!-- %s is the name of the settings file -->
+  <string name="morphe_auto_export_unreadable_message">%s dosyası aktarılamıyor. Mevcut ayarlarla değiştirilsin mi?</string>
+  <string name="morphe_auto_export_import">İçe aktar</string>
+  <string name="morphe_auto_export_overwrite">Üzerine yaz</string>
+  <string name="morphe_auto_export_write_failed">Ayarlar dosyası kaydedilemedi</string>
   <!-- Names which part of Morphe the About dialog is about, under the name "Morphe". The Morphe app says "Manager" in the same place -->
   <string name="morphe_settings_about_component">Yamalar</string>
   <string name="morphe_settings_about_version">Sürüm</string>
@@ -116,6 +138,11 @@ Tümünü kaydetmek için ayarları bir dosyaya dışa aktarın veya en büyük 
   <string name="morphe_settings_about_contributors_period_menu">Zaman aralığı</string>
   <!-- Under the title of the contributors, how many are listed for the period picked. %s is the number -->
   <string name="morphe_settings_about_contributors_count">%s kullanıcı</string>
+  <!-- Card that opens when a contributor is tapped, with what they committed in the period picked -->
+  <!-- Beside the name on the card, how many commits they made in the period. %s is the number: the first string is for one, the second for any other number -->
+  <string name="morphe_settings_about_contributor_commits_one">+%s commit</string>
+  <string name="morphe_settings_about_contributor_commits">+%s commit</string>
+  <string name="morphe_settings_about_contributor_profile">GitHub profili</string>
   <!-- People who donate to Morphe -->
   <string name="morphe_settings_about_supporters">Destekçiler</string>
   <string name="morphe_settings_about_supporters_summary">Open Collective\'deki destekçiler</string>
@@ -206,6 +233,7 @@ Uygulamanın davranışı bir özellik bayrağı tarafından kontrol edilmiyor g
 Davranış, aramanın daha önceki bir adımında ortadan kalktı; bu nedenle birden fazla bayrak söz konusu olabilir veya yanıtlardan biri yanlış olabilir."</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">MicroG seçeneklerini yapılandır</string>
   <string name="microg_settings_ai_hint">Google hesabı oturum açma, GmsCore ve arka plan anlık bildirim ayarlarını yönetin</string>
   <string name="microg_settings_summary">MicroG ayarlarını açın</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -227,7 +255,7 @@ Kaldırmak için dokunun, ardından bu uygulamayı yeniden açın ve MicroG RE'y
 Telefonunuz için \"Don't kill my app\" kılavuzunu takip edin ve talimatları MicroG kurulumunuza uygulayın.
 
 Bu, uygulamanın çalışması için gereklidir"</string>
-  <string name="gms_core_dialog_open_website_text">Websitesini aç</string>
+  <string name="gms_core_dialog_open_website_text">Web sitesini aç</string>
   <string name="gms_core_dialog_not_whitelisted_using_battery_optimizations_message">"Sorunları önlemek için MicroG pil optimizasyonu devre dışı bırakılmalıdır.
 
 MicroG için pil optimizasyonunu devre dışı bırakmak pil kullanımını olumsuz etkilemeyecektir.
@@ -240,6 +268,9 @@ Pil optimizasyonu değiştirilmezse şu durumlarla karşılaşabilirsiniz:
 • Uygulama rastgele kapanabilir
 • Bildirimler çalışmayabilir
 • Arka planda oynatma çalışmayabilir"</string>
+  <string name="morphe_gms_core_remote_auth_title">Google uygulamalarında oturum açın</string>
+  <string name="morphe_gms_core_remote_auth_summary">MicroG üzerinden diğer Google uygulamalarında oturum açılmasına izin verir</string>
+  <string name="morphe_gms_core_remote_auth_not_available">En yeni MicroG-RE sürümüne güncellenmesi gerekir</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">Sistem paylaşım sayfasını aç</string>
   <string name="morphe_open_system_share_sheet_summary">İçerik paylaşılırken uygulama içi paylaşım ekranı yerine sistem paylaşım ekranı açılır</string>
@@ -249,7 +280,7 @@ Pil optimizasyonu değiştirilmezse şu durumlarla karşılaşabilirsiniz:
   <string name="morphe_link_handling_step1_title">Adım 1: Orijinal uygulama bağlantılarını devre dışı bırakın</string>
   <string name="morphe_link_handling_step1_message">Orijinal uygulamanın ayarlarını açın ve tüm alan adı bağlantılarını devre dışı bırakın</string>
   <string name="morphe_link_handling_step2_title">Adım 2: Yamalanmış uygulama bağlantılarını etkinleştirin</string>
-  <string name="morphe_link_handling_step2_message">Yamalanmış uygulamanın ayarlarına açın ve tüm alan adı bağlantılarını etkinleştirin</string>
+  <string name="morphe_link_handling_step2_message">Yamalanmış uygulamanın ayarlarını açın ve tüm alan adı bağlantılarını etkinleştirin</string>
   <string name="morphe_link_handling_open">Ayarları aç</string>
   <!-- misc.checks.experimentalAppNoticePatch -->
   <string name="morphe_experimental_app_version_dialog_title">🚨 Deneysel Uyarı 🚨</string>
@@ -275,6 +306,8 @@ En sorunsuz deneyimi istiyorsanız, bunu &lt;b&gt;kaldırın&lt;/b&gt; ve öneri
   <!-- misc.crashlog.crashLogPatch -->
   <string name="morphe_crash_log_saved_documents">Çökme günlüğü kullanıcı belgelerine kaydedildi: %s</string>
   <string name="morphe_crash_log_saved">Çökme günlüğü kaydedildi: %s</string>
+  <string name="morphe_crash_log_native_saved_documents">Yerel çökme günlüğü kullanıcı belgelerine kaydedildi: %s</string>
+  <string name="morphe_crash_log_native_saved">Yerel çökme günlüğü kaydedildi: %s</string>
   <!-- Default video quality of YouTube, YouTube Music and Reddit -->
   <!-- Translations should match the language used in 'morphe_custom_playback_speeds_auto'. -->
   <string name="morphe_video_quality_default_entry_1">Oto</string>
@@ -309,39 +342,39 @@ En sorunsuz deneyimi istiyorsanız, bunu &lt;b&gt;kaldırın&lt;/b&gt; ve öneri
   <string name="morphe_settings_assistant_suggestions">YZ önerileri</string>
   <string name="morphe_settings_assistant_best_matches">En iyi eşleşmeler</string>
   <string name="morphe_settings_ai_search_type_title">Yapay zeka araması</string>
-  <string name="morphe_settings_ai_search_type_entry_none">Yapay zeka dışı arama</string>
+  <string name="morphe_settings_ai_search_type_entry_none">Yapay zekasız arama</string>
   <string name="morphe_settings_ai_search_type_entry_gemini_nano">Gemini Nano</string>
   <string name="morphe_settings_ai_search_type_entry_gemma_embeddings">Gemma Embeddings</string>
   <string name="morphe_settings_ai_search_gemini_nano_unavailable">Gemini Nano bu cihazda desteklenmiyor</string>
-  <string name="morphe_settings_ai_search_summary_gemini_nano">İstediğiniz şeyi açıklayarak ayarları bulun. Cihaz üzerindeki Gemini Nano\'yu kullanır</string>
-  <string name="morphe_settings_ai_search_summary_embedding_gemma">İstediğiniz şeyi açıklayarak ayarları bulun. Cihaz üzerindeki Gemma AI\'yı kullanır</string>
+  <string name="morphe_settings_ai_search_summary_gemini_nano">İstediğiniz şeyi açıklayarak ayarları bulun. Cihaz içi Gemini Nano\'yu kullanır</string>
+  <string name="morphe_settings_ai_search_summary_embedding_gemma">İstediğiniz şeyi açıklayarak ayarları bulun. Cihaz içi Gemma AI\'yı kullanır</string>
   <string name="morphe_settings_ai_search_summary_unavailable">Yapay zeka araması daha yeni telefonlarda mevcuttur</string>
   <string name="morphe_settings_ai_search_delete_title">Yapay zeka araması indirmesi silinsin mi?</string>
-  <string name="morphe_settings_ai_search_delete_message">%s yer açar. Gemma Embeddings\'i tekrar seçerseniz, Wi-Fi üzerinden yeniden indirilir.</string>
+  <string name="morphe_settings_ai_search_delete_message">%s alan açar. Gemma Embeddings\'i tekrar seçerseniz, Wi-Fi üzerinden yeniden indirilir</string>
   <string name="morphe_settings_ai_search_delete_confirm">Sil</string>
   <string name="morphe_settings_ai_search_delete_keep">Koru</string>
-  <string name="morphe_settings_assistant_downloading">Gemini hazırlanıyor… %d%%</string>
+  <string name="morphe_settings_assistant_downloading">Gemini hazırlanıyor… %s%%</string>
   <string name="morphe_settings_assistant_downloading_starting">Gemini hazırlanıyor…</string>
-  <string name="morphe_settings_assistant_looking">%1$s içinde aranıyor…</string>
+  <string name="morphe_settings_assistant_looking">%s içinde aranıyor…</string>
   <string name="morphe_settings_assistant_unavailable">Akıllı yanıtlar için Gemini Nano yüklü bir telefon gereklidir. Bunun yerine arama kullanılıyor</string>
   <string name="morphe_settings_assistant_unavailable_download">Bu telefonda Gemini Nano yok. Ne demek istediğinize göre ayarları bulmak için yapay zeka aramasını indirin veya kelime aramasını kullanmaya devam edin</string>
   <string name="morphe_settings_assistant_model_failed">Bu telefonda AI araması başlatılamadı. Bunun yerine kelime araması kullanılıyor</string>
   <string name="morphe_settings_assistant_model_download">AI aramasını indir</string>
   <string name="morphe_settings_assistant_model_download_title">AI araması indirilsin mi?</string>
-  <string name="morphe_settings_assistant_model_download_message">AI araması, ayarları sadece yazdığınız kelimelere göre değil, ne demek istediğinize göre bulur. %s bir kez indirilir ve telefonunuzda çalışır, böylece yazdıklarınız asla cihazdan çıkmaz.</string>
+  <string name="morphe_settings_assistant_model_download_message">Yapay zeka araması, ayarları yalnızca yazdığınız kelimelere göre değil, ne demek istediğinize göre bulur. %s dosyasını bir kez indirir ve telefonunuzda çalıştırır, böylece yazdıklarınız cihazdan asla çıkmaz</string>
   <string name="morphe_settings_assistant_model_download_confirm">İndir</string>
   <string name="morphe_settings_assistant_model_cancel">İndirmeyi iptal et</string>
-  <string name="morphe_settings_assistant_model_downloading">AI araması indiriliyor… %d%%</string>
+  <string name="morphe_settings_assistant_model_downloading">Yapay zeka araması indiriliyor… %s%%</string>
   <string name="morphe_settings_assistant_model_verifying">İndirme kontrol ediliyor…</string>
   <string name="morphe_settings_assistant_model_loading">AI araması başlatılıyor…</string>
-  <string name="morphe_settings_assistant_model_indexing">Yapay zeka araması hazırlanıyor… %d%%</string>
-  <string name="morphe_settings_assistant_model_download_failed">İndirme başarısız oldu. Bağlantınızı kontrol edin ve tekrar deneyin.</string>
-  <string name="morphe_settings_assistant_model_no_space">Yetersiz depolama alanı. İndirme için %s boş alan gerekiyor.</string>
+  <string name="morphe_settings_assistant_model_indexing">Yapay zeka araması hazırlanıyor… %s%%</string>
+  <string name="morphe_settings_assistant_model_download_failed">İndirme başarısız oldu. Bağlantınızı kontrol edin ve tekrar deneyin</string>
+  <string name="morphe_settings_assistant_model_no_space">Yetersiz depolama alanı. İndirme işlemi için %s boş alan gerekiyor</string>
   <string name="morphe_settings_assistant_no_match">Morphe bunu henüz yapamıyor</string>
   <string name="morphe_settings_assistant_reason_match">“%s” ile eşleşiyor</string>
-  <string name="morphe_settings_assistant_linked_reason">Yukarıda %1$s tarafından belirtildi</string>
+  <string name="morphe_settings_assistant_linked_reason">Yukarıda %s tarafından belirtildi</string>
   <string name="morphe_settings_assistant_more">Yardımcı olabilecek diğer ayarlar</string>
-  <string name="morphe_settings_assistant_builtin_header">%1$s\'in kendi ayarlarında</string>
-  <string name="morphe_settings_assistant_builtin_help">%1$s ayarlarını açmak için dokunun, ardından yolu takip edin.</string>
+  <string name="morphe_settings_assistant_builtin_header">%s\'nin kendi ayarlarında</string>
+  <string name="morphe_settings_assistant_builtin_help">%s ayarlarını açmak için dokunun, ardından yolu takip edin</string>
   <string name="morphe_settings_assistant_builtin_open_cd">%1$s, %2$s ayarlarını aç</string>
 </resources>

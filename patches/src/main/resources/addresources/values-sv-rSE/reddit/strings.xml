@@ -53,7 +53,7 @@ Second \"item\" text"</string>
   <string name="morphe_automoderator_comments_entry_hide">Dölj</string>
   <!-- layout.autoscroll.feedAutoScrollPatch -->
   <string name="morphe_feed_auto_scroll_title">Automatisk rullning av flöde</string>
-  <string name="morphe_feed_auto_scroll_summary_on">Flöden visar en uppspelningsknapp som långsamt rullar flödet. Om man rör vid flödet stoppas rullningen</string>
+  <string name="morphe_feed_auto_scroll_summary_on">Flöden visar en uppspelningsknapp som långsamt skrollar flödet. Med Dölj navigeringsknappar visar telefoner knappen i navigeringsfältet. Om du rör vid flödet pausas skrollningen</string>
   <string name="morphe_feed_auto_scroll_summary_off">Flöden visar ingen uppspelningsknapp</string>
   <string name="morphe_feed_auto_scroll_speed_title">Hastighet för automatisk rullning</string>
   <string name="morphe_feed_auto_scroll_speed_entry_slow">Långsam</string>
@@ -61,11 +61,29 @@ Second \"item\" text"</string>
   <string name="morphe_feed_auto_scroll_speed_entry_fast">Snabbt</string>
   <string name="morphe_feed_auto_scroll_speed_entry_very_fast">Mycket snabb</string>
   <string name="morphe_feed_auto_scroll_start">Starta automatisk rullning</string>
-  <string name="morphe_feed_auto_scroll_stop">Stoppa automatisk rullning</string>
+  <string name="morphe_feed_auto_scroll_pause">Pausa automatisk skrollning</string>
   <!-- layout.snapscroll.snapFeedScrollPatch -->
   <string name="morphe_snap_feed_scroll_title">Snap-scrollning av flödet</string>
   <string name="morphe_snap_feed_scroll_summary_on">Varje svep glider till toppen av nästa eller föregående inlägg. Långsamma dragningar scrollar som vanligt</string>
   <string name="morphe_snap_feed_scroll_summary_off">Svep scrollar flödet fritt</string>
+  <!-- layout.feedcards.roundedPostCardsPatch -->
+  <string name="morphe_feed_cards_title">Avrundade inläggskort</string>
+  <string name="morphe_feed_cards_summary_on">Inlägg i flödet visas som avrundade kort med utrymme runt dem</string>
+  <string name="morphe_feed_cards_summary_off">Inlägg i flödet visas som en platt lista med avgränsningslinjer</string>
+  <string name="morphe_feed_cards_ai_hint">Förvandla inlägg i flödet till separata avrundade kort istället för en platt lista med avgränsningslinjer</string>
+  <string name="morphe_feed_cards_corner_title">Hörnens avrundning</string>
+  <string name="morphe_feed_cards_corner_summary">Hur avrundade kortens hörn är. 0 ger fyrkantiga kort</string>
+  <string name="morphe_feed_cards_spacing_title">Kortavstånd</string>
+  <string name="morphe_feed_cards_spacing_summary">Utrymme runt varje kort</string>
+  <string name="morphe_feed_cards_stacked_title">Staplade kort</string>
+  <string name="morphe_feed_cards_stacked_summary_on">I hemflöden staplas kommande inlägg ovanför den nedre raden som en kortlek med mjuka skuggor</string>
+  <string name="morphe_feed_cards_stacked_summary_off">Kommande inlägg rullas in som en vanlig lista</string>
+  <string name="morphe_feed_cards_stack_count_title">Kort i stapeln</string>
+  <string name="morphe_feed_cards_stack_count_summary">Hur många kommande inlägg som staplas ovanför den nedre raden</string>
+  <string name="morphe_feed_cards_stack_dim_amount_title">Stapeldimning</string>
+  <string name="morphe_feed_cards_stack_dim_amount_summary">Hur mycket korten i stapeln tonas ut i bakgrunden. 0 stänger av funktionen</string>
+  <string name="morphe_feed_cards_stack_blur_amount_title">Stack-oskärpa</string>
+  <string name="morphe_feed_cards_stack_blur_amount_summary">Hur många kort i stacken som är suddiga. 0 stänger av det</string>
   <!-- layout.avatars.highQualityAvatarsPatch -->
   <string name="morphe_high_quality_avatars_title">Högkvalitativa avatarer</string>
   <string name="morphe_high_quality_avatars_summary">Visar användaravatarer i full upplösning</string>
@@ -75,6 +93,10 @@ Second \"item\" text"</string>
   <!-- layout.exithint.hideExitHintPatch -->
   <string name="morphe_hide_exit_hint_title">Dölj ledtråd för avslutning</string>
   <string name="morphe_hide_exit_hint_summary">Bakåt på hemflödet visar inte längre ledtråden \"svep igen för att avsluta\". Tryck bakåt två gånger för att lämna appen</string>
+  <!-- layout.navigation.changeStartPagePatch -->
+  <string name="morphe_change_start_page_title">Startsida</string>
+  <string name="morphe_change_start_page_entry_default">Hem (standard)</string>
+  <string name="morphe_change_start_page_custom_feed">Eget flöde…</string>
   <!-- layout.bottombar.disableBottomBarAutoHidePatch -->
   <string name="morphe_disable_bottom_bar_auto_hide_title">Håll fältet synligt vid skrollning</string>
   <string name="morphe_disable_bottom_bar_auto_hide_summary">Håller det nedre navigeringsfältet synligt under skrollning</string>
@@ -85,6 +107,9 @@ Second \"item\" text"</string>
   <!-- layout.bottombar.highContrastNavigationButtonsPatch -->
   <string name="morphe_high_contrast_navigation_buttons_title">Knappar med hög kontrast</string>
   <string name="morphe_high_contrast_navigation_buttons_summary">Visar de omarkerade knapparna i navigeringsfältet och de översta flikarna i svart i ljust läge och vitt i mörkt läge, istället för grått</string>
+  <!-- layout.bottombar.navigationLabelSizePatch -->
+  <string name="morphe_navigation_label_size_title">Etikettstorlek</string>
+  <string name="morphe_navigation_label_size_summary">Textstorlek för knappnamnen i navigeringsfältet. Namn som inte får plats avslutas med \"…\"</string>
   <!-- layout.collapseall.collapseAllCommentsPatch -->
   <string name="morphe_collapse_all_comments_title">Knapp för att fälla ihop alla kommentarer</string>
   <string name="morphe_collapse_all_comments_summary">Visar en knapp bredvid kommentarsantalet i ett inlägg som fäller ihop eller expanderar alla kommentarer</string>
@@ -94,6 +119,8 @@ Second \"item\" text"</string>
   <string name="morphe_collapse_all_comments_scope_entry_replies">Svar (toppkommentarer förblir öppna)</string>
   <string name="morphe_collapse_all_comments_scope_entry_nested_replies">Svar på svar (direkta svar förblir öppna)</string>
   <!-- layout.commentflair.hideCommentFlairsAndBadgesPatch -->
+  <string name="morphe_hide_comment_avatars_title">Dölj användaravatarer i kommentarer</string>
+  <string name="morphe_hide_comment_avatars_summary">Döljer avataren bredvid namnen på kommentarsförfattarna</string>
   <string name="morphe_hide_comment_community_badges_title">Dölj community-märken i kommentarer</string>
   <string name="morphe_hide_comment_community_badges_summary">Döljer communityns prestationmärke bredvid namnen på kommentarförfattare</string>
   <string name="morphe_hide_comment_user_flairs_title">Dölj användarflairs i kommentarer</string>
@@ -242,6 +269,7 @@ Second \"item\" text"</string>
   <string name="morphe_glass_navigation_bar_top_tabs_width_summary">Smalnar av flikarna för Hem mot mitten</string>
   <string name="morphe_glass_navigation_bar_width_title">Bredd</string>
   <string name="morphe_glass_navigation_bar_width_summary">Bredden på navigeringsfältet och dess knappar på telefoner</string>
+  <string name="morphe_navigation_bar_preview">Förhandsgranskning av navigeringsfältet</string>
   <!-- layout.hidepost.alwaysShowHidePatch -->
   <string name="morphe_always_show_hide_title">Visa alltid Dölj</string>
   <string name="morphe_always_show_hide_summary">Visar Dölj i menyn för inlägg i flödet, även när Reddit visar rekommendationsalternativ som \"Visa färre inlägg som detta\"</string>
@@ -254,6 +282,12 @@ Second \"item\" text"</string>
   <string name="morphe_keyword_filters_hint">Reguljärt uttryck</string>
   <string name="morphe_keyword_filters_empty">Inga nyckelordsfilter</string>
   <string name="morphe_keyword_filters_invalid">Ogiltigt reguljärt uttryck: %s</string>
+  <!-- layout.subredditfilter.subredditFiltersPatch -->
+  <string name="morphe_subreddit_filters_title">Subreddit-filter</string>
+  <string name="morphe_subreddit_filters_summary">Dölj inlägg i flödet från subreddits med ett namn som matchar ett reguljärt uttryck. Matchning ignorerar skiftläge. Inlägg döljs inte inuti själva subredditen</string>
+  <string name="morphe_subreddit_filters_hint">Reguljärt uttryck</string>
+  <string name="morphe_subreddit_filters_empty">Inga subreddit-filter</string>
+  <string name="morphe_subreddit_filters_invalid">Ogiltigt reguljärt uttryck: %s</string>
   <!-- layout.mediaheight.feedMediaMaxHeightPatch -->
   <string name="morphe_feed_media_max_height_title">Maxhöjd för media i flödet</string>
   <string name="morphe_feed_media_max_height_summary">Maxhöjd för bilder, videor och gallerier i flödet, som en multipel av deras bredd. Högre media beskärs. 1.33 är Reddits standard</string>
@@ -285,6 +319,9 @@ Second \"item\" text"</string>
   <string name="morphe_hide_for_you_tab_summary">Döljer fliken För dig i hemflödet, som även kan heta Upptäckt eller Utforska</string>
   <string name="morphe_hide_popular_tab_title">Dölj fliken Populärt</string>
   <string name="morphe_hide_popular_tab_summary">Döljer fliken Populärt i hemflödet</string>
+  <!-- layout.modern.savedHomeTabPatch -->
+  <string name="morphe_home_saved_tab_title">Visa fliken Sparade</string>
+  <string name="morphe_home_saved_tab_summary">Visar en flik för Sparade i flikfältet för hemfeedet som öppnar dina sparade inlägg när du är inloggad</string>
   <!-- layout.modern.homeFeedTabsPatch -->
   <string name="morphe_disable_home_feed_swipe_title">Inaktivera svepning i hemflödet</string>
   <string name="morphe_disable_home_feed_swipe_summary">Växla mellan flikar i hemflödet endast genom att trycka på dem, inte genom att svepa åt sidan</string>
@@ -294,11 +331,13 @@ Second \"item\" text"</string>
   <string name="morphe_navigation_bar_profile_button_title">Profilknapp i översta raden</string>
   <string name="morphe_navigation_bar_profile_button_summary_on">Du har tagits bort från navigeringsfältet. Tryck på profilikonen i den översta raden för att öppna den</string>
   <string name="morphe_navigation_bar_profile_button_summary_off">Tar bort Du från navigeringsfältet och visar det som en ikon i den översta raden</string>
+  <string name="morphe_navigation_bar_shortcut_auto_scroll">Skrolla</string>
+  <string name="morphe_navigation_bar_shortcut_auto_scroll_editor">Automatisk skrollning av flöde (spela/pausa)</string>
   <string name="morphe_navigation_bar_shortcut_chat">Chatt</string>
   <string name="morphe_navigation_bar_shortcut_chat_editor">Chatt (genväg)</string>
   <string name="morphe_navigation_bar_shortcut_custom_feed_hint">Eller klistra in en länk till ett anpassat flöde</string>
   <string name="morphe_navigation_bar_shortcut_custom_feed">Eget flöde</string>
-  <string name="morphe_navigation_bar_shortcut_custom_feed_empty">Dina anpassade flöden visas här efter att du har öppnat Anpassade flöden från Reddits sidomeny en gång. Du kan också klistra in en länk till ett flöde, t.ex. reddit.com/user/name/m/feed.</string>
+  <string name="morphe_navigation_bar_shortcut_custom_feed_empty">Dina anpassade flöden visas här efter att du öppnat Anpassade flöden från Reddits sidomeny en gång. Du kan också klistra in en länk till ett flöde, t.ex. reddit.com/user/name/m/feed</string>
   <string name="morphe_navigation_bar_shortcut_custom_feed_forget">Ta bort från listan</string>
   <string name="morphe_navigation_bar_shortcut_drafts">Utkast</string>
   <string name="morphe_navigation_bar_shortcut_explore">Utforska</string>
@@ -324,9 +363,9 @@ Second \"item\" text"</string>
   <string name="morphe_navigation_bar_tab_profile">Profil</string>
   <string name="morphe_navigation_bar_tab_search">Sök</string>
   <string name="morphe_navigation_bar_tabs_title">Redigera navigeringsfältet</string>
-  <string name="morphe_navigation_bar_tabs_dialog_summary_profile">Dra för att ändra ordning. Hem kan inte tas bort. Om Du tas bort visas det som en ikon i den översta raden. Ändringar gäller efter att Reddit startats om.</string>
-  <string name="morphe_navigation_bar_tabs_dialog_summary">Dra för att ändra ordning. Hem och Du kan inte tas bort. Ändringar gäller efter att Reddit startats om.</string>
-  <string name="morphe_navigation_bar_tabs_full">Fältet rymmer upp till %s knappar. Ta bort en för att lägga till en annan.</string>
+  <string name="morphe_navigation_bar_tabs_dialog_summary_profile">Dra för att ändra ordning. Hem kan inte tas bort. Om du tar bort Du visas det som en ikon i den översta raden. Ändringar tillämpas efter omstart av Reddit</string>
+  <string name="morphe_navigation_bar_tabs_dialog_summary">Dra för att ändra ordning. Hem och Du kan inte tas bort. Ändringar tillämpas efter omstart av Reddit</string>
+  <string name="morphe_navigation_bar_tabs_full">Raden rymmer upp till %s knappar. Ta bort en för att lägga till en annan</string>
   <string name="morphe_navigation_bar_tabs_removed">Borttagen</string>
   <string name="morphe_subreddit_create_button_title">Skapa-knapp i communities</string>
   <string name="morphe_subreddit_create_button_summary">Visar en knapp för att skapa inlägg i communities när Skapa tas bort från navigeringsfältet</string>
@@ -374,9 +413,17 @@ Second \"item\" text"</string>
   <string name="morphe_hide_post_vote_buttons_summary">Döljer knapparna för Upvote och Downvote</string>
   <string name="morphe_hide_post_vote_count_title">Dölj antal röster</string>
   <string name="morphe_hide_post_vote_count_summary">Döljer poängen mellan knapparna för Upvote och Downvote på inlägg och kommentarer</string>
+  <!-- layout.notifications.disableNotificationSwipeDeletePatch -->
+  <string name="morphe_disable_notification_swipe_delete_title">Inaktivera svep för att ta bort aviseringar</string>
+  <string name="morphe_disable_notification_swipe_delete_summary">Förhindrar oavsiktlig radering när man sveper åt vänster. Aviseringar kan fortfarande tas bort från menyn Mer</string>
   <!-- layout.postswipe.disablePostDetailSwipePatch -->
   <string name="morphe_disable_post_detail_swipe_title">Inaktivera svepning i inläggsvy</string>
   <string name="morphe_disable_post_detail_swipe_summary">Att svepa i sidled i ett inlägg öppnar inte längre nästa eller föregående inlägg</string>
+  <!-- layout.posttext.showPostTextInFeedPatch -->
+  <string name="morphe_show_post_text_in_feed_title">Visa inläggstext i flödet</string>
+  <string name="morphe_show_post_text_in_feed_summary">Visar texten för bild-, galleri- och videoinlägg under media i flöden</string>
+  <string name="morphe_post_text_in_feed_max_lines_title">Rader för inläggstext</string>
+  <string name="morphe_post_text_in_feed_max_lines_summary">Maximalt antal rader av inläggstext som visas under media</string>
   <!-- layout.profile.searchHiddenProfilesPatch -->
   <string name="morphe_search_hidden_profiles_title">Sök dolda profiler</string>
   <string name="morphe_search_hidden_profiles_summary">Gör att profilsökningen hittar inlägg från profiler som döljer sina inlägg eller kommentarer</string>
@@ -461,9 +508,12 @@ Second \"item\" text"</string>
 
 Detta kan inte stängas av i appen. Endast rensning av appdata ångrar detta."</string>
   <string name="morphe_nsfw_blocked_title">NSFW-innehåll är permanent inaktiverat</string>
-  <string name="morphe_nsfw_blocked_message">Det här innehållet är inte tillgängligt eftersom NSFW-innehåll är permanent inaktiverat.</string>
+  <string name="morphe_nsfw_blocked_message">Det här innehållet är inte tillgängligt eftersom NSFW-innehåll är permanent inaktiverat</string>
   <string name="morphe_remove_nsfw_dialog_title">Ta bort varningsdialogruta för 18+</string>
   <string name="morphe_remove_nsfw_dialog_summary">Accepterar varningen för 18+-innehåll automatiskt när du besöker en subreddit</string>
+  <!-- layout.toasts.hideInAppToastsPatch -->
+  <string name="morphe_hide_in_app_toasts_title">Dölj aviseringar i appen</string>
+  <string name="morphe_hide_in_app_toasts_summary">Döljer Reddit-meddelanden, som bekräftelser för sparade inlägg eller nedladdade bilder</string>
   <!-- layout.suspensionbanner.hideSuspensionBannerPatch -->
   <string name="morphe_hide_suspension_banner_title">Dölj banner för avstängning</string>
   <string name="morphe_hide_suspension_banner_summary">Döljer bannern på Hem och Inkorg medan ditt konto är avstängt eller bannlyst. Själva avstängningen gäller fortfarande</string>
@@ -476,6 +526,14 @@ Detta kan inte stängas av i appen. Endast rensning av appdata ångrar detta."</
   <string name="morphe_tablet_grid_feed_summary_on">Flöden visas som ett rutnät på surfplattor. Telefoner är oförändrade</string>
   <string name="morphe_tablet_grid_feed_summary_off">Flöden visas som en lista</string>
   <!-- layout.theme.themePatch -->
+  <string name="morphe_theme_preview">Förhandsgranskning av temat. Tryck på en del för att ändra dess färg</string>
+  <string name="morphe_theme_preview_light">Ljust</string>
+  <string name="morphe_theme_preview_dark">Mörkt</string>
+  <string name="morphe_theme_preview_post_title">Material You-färger landar äntligen i mina favoritappar</string>
+  <string name="morphe_theme_preview_indent_off">Av</string>
+  <string name="morphe_theme_preview_latest">Senaste</string>
+  <string name="morphe_theme_preview_join">Gå med</string>
+  <string name="morphe_theme_preview_share">Dela</string>
   <string name="morphe_theme_entry_pure_black">Rent svart</string>
   <string name="morphe_theme_entry_material_you_neutral">Material You (Neutral)</string>
   <string name="morphe_theme_entry_material_you_primary">Material You (Primär)</string>
@@ -507,23 +565,69 @@ Detta kan inte stängas av i appen. Endast rensning av appdata ångrar detta."</
   <string name="morphe_theme_accent_color_summary">Färg för länkar, markeringar, orange färg för uppröster och ifyllda knappar</string>
   <string name="morphe_theme_dark_title">Mörkt tema: huvudbakgrund</string>
   <string name="morphe_theme_dark_ai_hint">Ändra sidfärgen för mörkt läge, inklusive ren svart AMOLED eller Catppuccin</string>
-  <string name="morphe_theme_dark_summary">Bakom flöden, inlägg och kommentarer</string>
+  <string name="morphe_theme_dark_summary">Inläggsblad, inlägg och kommentarer</string>
   <string name="morphe_theme_dark_color_title">Anpassad mörk bakgrund</string>
   <string name="morphe_theme_dark_color_summary">Bakgrundsfärg för det mörka temat</string>
+  <string name="morphe_theme_dark_canvas_title">Mörkt tema: bakom flödet</string>
+  <string name="morphe_theme_dark_canvas_summary">Övre fält, flikar och området runt inläggsbladet. Appens standard följer huvudbakgrunden</string>
+  <string name="morphe_theme_dark_canvas_color_title">Anpassad mörk färg bakom flödet</string>
+  <string name="morphe_theme_dark_canvas_color_summary">Översta fältet, flikar och området runt inläggsbladet i det mörka temat</string>
   <string name="morphe_theme_dark_secondary_title">Mörkt tema: rutor och knappar</string>
   <string name="morphe_theme_dark_secondary_summary">Sökfält, knappar, kort och andra upphöjda rutor</string>
   <string name="morphe_theme_dark_secondary_color_title">Anpassad mörk sekundär bakgrund</string>
   <string name="morphe_theme_dark_secondary_color_summary">Sökfält, knappar och upphöjda rutor i det mörka temat</string>
   <string name="morphe_theme_light_title">Ljust tema: huvudbakgrund</string>
-  <string name="morphe_theme_light_summary">Bakom flöden, inlägg och kommentarer</string>
+  <string name="morphe_theme_light_summary">Inläggsblad, inlägg och kommentarer</string>
   <string name="morphe_theme_light_color_title">Anpassad ljus bakgrund</string>
   <string name="morphe_theme_light_color_summary">Bakgrundsfärg för det ljusa temat</string>
+  <string name="morphe_theme_light_canvas_title">Ljust tema: bakom flödet</string>
+  <string name="morphe_theme_light_canvas_summary">Översta fältet, flikar och området runt inläggsbladet. Appens standard följer huvudbakgrunden</string>
+  <string name="morphe_theme_light_canvas_color_title">Anpassad ljus färg bakom flödet</string>
+  <string name="morphe_theme_light_canvas_color_summary">Översta fältet, flikar och området runt inläggsbladet i det ljusa temat</string>
   <string name="morphe_theme_light_secondary_title">Ljust tema: rutor och knappar</string>
   <string name="morphe_theme_light_secondary_summary">Sökfält, knappar, kort och andra upphöjda rutor</string>
   <string name="morphe_theme_light_secondary_color_title">Anpassad ljus sekundär bakgrund</string>
   <string name="morphe_theme_light_secondary_color_summary">Sökfält, knappar och upphöjda rutor i det ljusa temat</string>
   <string name="morphe_theme_logo_title">Färglägg Reddit-logotypen</string>
   <string name="morphe_theme_logo_summary">Reddit-logotypen använder accentfärgen istället för orange. Med en anpassad accentfärg används din bakgrundsbilds primärfärg</string>
+  <string name="morphe_theme_cards_title">Teman</string>
+  <string name="morphe_theme_cards_hint">Ett tryck ställer in varje färg</string>
+  <string name="morphe_theme_card_theme">%s-tema</string>
+  <string name="morphe_theme_card_reddit">Reddit</string>
+  <string name="morphe_theme_card_amoled">AMOLED</string>
+  <string name="morphe_theme_card_wallpaper">Bakgrundsbild</string>
+  <string name="morphe_theme_card_rose">Ros</string>
+  <string name="morphe_theme_card_ocean">Hav</string>
+  <string name="morphe_theme_card_forest">Skog</string>
+  <string name="morphe_theme_preview_title">Förhandsgranskning</string>
+  <string name="morphe_theme_compare">Håll för att jämföra</string>
+  <string name="morphe_theme_compare_active">Visar Reddit</string>
+  <string name="morphe_theme_role_canvas">Bakom flödet</string>
+  <string name="morphe_theme_role_background">Huvudbakgrund</string>
+  <string name="morphe_theme_role_boxes">Rutor och knappar</string>
+  <string name="morphe_theme_role_accent">Accentfärg</string>
+  <string name="morphe_theme_role_canvas_hint">Översta fältet, flikar och området runt inläggen</string>
+  <string name="morphe_theme_role_background_hint">Inläggsbladet, inlägg och kommentarer</string>
+  <string name="morphe_theme_role_boxes_hint">Bilder, avatarer, communityikoner och ifyllda fält</string>
+  <string name="morphe_theme_role_accent_hint">Länkar, Gå med, upprösta och den valda fliken</string>
+  <string name="morphe_theme_picker_both">%s · ljus och mörk</string>
+  <string name="morphe_theme_picker_light">%s · ljus</string>
+  <string name="morphe_theme_picker_dark">%s · mörk</string>
+  <string name="morphe_theme_picker_reset">↺ Standard</string>
+  <string name="morphe_theme_picker_linked">Samma val för ljus och mörk</string>
+  <string name="morphe_theme_picker_wallpaper">Från din bakgrundsbild</string>
+  <string name="morphe_theme_picker_colors">Färger</string>
+  <string name="morphe_theme_picker_custom_value">Anpassad %s</string>
+  <string name="morphe_theme_contrast_good">✓ Texten är lättläst (%s:1)</string>
+  <string name="morphe_theme_contrast_bad">! Texten kan vara svår att läsa (%s:1)</string>
+  <string name="morphe_theme_contrast_bad_boxes">! Texten kan vara svår att läsa (%s:1). Appen behåller Reddits färg där</string>
+  <string name="morphe_theme_reset_all">Återställ alla färger</string>
+  <string name="morphe_theme_reset_all_title">Återställ alla färger?</string>
+  <string name="morphe_theme_reset_all_message">Varje temafärg återställs till Reddits egna. Logotypen och typsnittsinställningarna behålls.</string>
+  <string name="morphe_theme_apply">Tillämpa</string>
+  <string name="morphe_theme_apply_hint">Starta om Reddit för att använda de nya färgerna</string>
+  <string name="morphe_theme_advanced_colors_title">Avancerade färger</string>
+  <string name="morphe_theme_advanced_colors_summary">Varje färg för sig, styrka för Material You och knappen för bakgrundsbild.</string>
   <!-- layout.trending.hideTrendingShelvesPatch -->
   <string name="morphe_hide_trending_shelves_title">Dölj Trendande-hyllor</string>
   <string name="morphe_hide_trending_shelves_summary">Döljer Trendande-hyllorna från flödet och sökförslagen</string>
@@ -544,6 +648,48 @@ Detta kan inte stängas av i appen. Endast rensning av appdata ångrar detta."</
   <string name="morphe_video_background_pause">Paus</string>
   <!-- layout.videosforyou.hideVideosForYouShelfPatch -->
   <string name="morphe_hide_videos_for_you_shelf_title">Dölj hyllan \"Videor för dig\"</string>
+  <!-- layout.viewedposts.hideViewedPostsPatch -->
+  <string name="morphe_hide_viewed_posts_title">Dölj visade inlägg</string>
+  <string name="morphe_hide_viewed_posts_summary">Inlägg som du visade medan detta var aktiverat utelämnas nästa gång flödet för Hem, Följer eller Populärt laddas. Sidor utan nya inlägg behåller ett inlägg så att flödet fortsätter att laddas. Listan över visade inlägg sparas på din enhet, och om du väljer Av rensas den</string>
+  <string name="morphe_hide_viewed_posts_entry_off">Av</string>
+  <string name="morphe_hide_viewed_posts_entry_opened">Inlägg jag öppnat</string>
+  <string name="morphe_hide_viewed_posts_entry_opened_or_seen">Inlägg jag öppnat eller sett i ett flöde</string>
+  <string name="morphe_viewed_posts_title">Visade inlägg</string>
+  <string name="morphe_viewed_posts_summary">Sök efter och öppna igen inlägg som sparats av Dölj visade inlägg</string>
+  <string name="morphe_viewed_posts_empty">Inga visade inlägg än. Aktivera Dölj visade inlägg och bläddra i flödet</string>
+  <string name="morphe_viewed_posts_search_hint">Sök på titel eller community</string>
+  <string name="morphe_viewed_posts_no_match">Inga inlägg hittades</string>
+  <string name="morphe_viewed_posts_filter_all">Alla</string>
+  <string name="morphe_viewed_posts_filter_opened">Öppnade</string>
+  <string name="morphe_viewed_posts_filter_seen">Sedda</string>
+  <string name="morphe_viewed_posts_just_now">Just nu</string>
+  <string name="morphe_viewed_posts_remove">Ta bort</string>
+  <string name="morphe_viewed_posts_clear">Rensa alla</string>
+  <string name="morphe_viewed_posts_clear_confirm">Ta bort alla inlägg från den här listan? De kan visas i dina flöden igen</string>
+  <!-- layout.swipeposts.swipePostsPatch -->
+  <string name="morphe_swipe_posts_title">Svep inlägg</string>
+  <string name="morphe_swipe_posts_summary">Svep ett inlägg i flödet åt vänster eller höger för att utföra en åtgärd. Kräver att \"Inaktivera svepning i hemflödet\" är på eller \"Flikar i hemflödet\" är av. Inlägg som du sveper räknas som visade för \"Dölj visade inlägg\"</string>
+  <string name="morphe_swipe_posts_right_title">Svep åt höger</string>
+  <string name="morphe_swipe_posts_right_summary">Vad som händer när du sveper ett inlägg åt höger</string>
+  <string name="morphe_swipe_posts_left_title">Svep åt vänster</string>
+  <string name="morphe_swipe_posts_left_summary">Vad händer när du sveper ett inlägg åt vänster</string>
+  <string name="morphe_swipe_posts_action_entry_none">Ingenting</string>
+  <string name="morphe_swipe_posts_action_entry_save">Spara eller ta bort från sparade</string>
+  <string name="morphe_swipe_posts_action_entry_hide">Dölj</string>
+  <string name="morphe_swipe_posts_action_entry_viewed">Markera som sedd</string>
+  <string name="morphe_swipe_posts_action_entry_follow">Följ inlägg</string>
+  <string name="morphe_swipe_posts_action_entry_show_fewer">Visa färre inlägg som detta</string>
+  <string name="morphe_swipe_posts_action_entry_report">Rapportera</string>
+  <string name="morphe_swipe_posts_action_entry_menu">Öppna ⋮-menyn</string>
+  <string name="morphe_swipe_posts_label_save">Spara</string>
+  <string name="morphe_swipe_posts_label_hide">Dölj</string>
+  <string name="morphe_swipe_posts_label_viewed">Sedd</string>
+  <string name="morphe_swipe_posts_label_follow">Följ</string>
+  <string name="morphe_swipe_posts_label_show_fewer">Visa färre</string>
+  <string name="morphe_swipe_posts_label_report">Rapportera</string>
+  <string name="morphe_swipe_posts_label_menu">Mer</string>
+  <string name="morphe_swipe_posts_viewed_needs_hide">Aktivera Dölj visade inlägg för att använda Markera som visad</string>
+  <string name="morphe_swipe_posts_action_unavailable">Den här åtgärden är inte tillgänglig för det här inlägget</string>
   <!-- layout.volumekeys.volumeKeyNavigationPatch -->
   <string name="morphe_volume_key_navigation_title">Navigering med volymknappar</string>
   <string name="morphe_volume_key_navigation_summary">I flöden går volym ner till nästa inlägg och volym upp till det föregående. På ett inläggs sida hoppar knapparna mellan kommentarer på översta nivån och ändrar volymen medan ljud eller video spelas upp</string>
@@ -554,10 +700,21 @@ Detta kan inte stängas av i appen. Endast rensning av appdata ångrar detta."</
   <!-- misc.autorefresh.disableHomeFeedAutoRefreshPatch -->
   <string name="morphe_disable_home_feed_auto_refresh_title">Inaktivera automatisk uppdatering av hemflödet</string>
   <string name="morphe_disable_home_feed_auto_refresh_summary">När du återvänder till appen efter ett tag laddas hemflödet inte längre om och flyttas till toppen. Dra för att uppdatera fungerar fortfarande</string>
+  <!-- misc.chatbubbles.chatBubblesPatch -->
+  <string name="morphe_chat_bubbles_title">Öppna chattar som bubblor</string>
+  <string name="morphe_chat_bubbles_summary">Håll ner en chatt i Inkorgen $\rightarrow$ Chattar och tryck på Öppna som bubbla för att hålla den i ett flytande fönster över andra appar. Första gången, välj Alla konversationer kan bubblas på Android-sidan som öppnas</string>
+  <string name="morphe_chat_bubbles_action">Öppna som bubbla</string>
+  <string name="morphe_chat_bubbles_allow">Välj Alla konversationer kan bubblas, tryck sedan på Öppna som bubbla igen</string>
+  <string name="morphe_chat_bubbles_notifications">Slå på Reddit-aviseringar för att använda chattbubblor</string>
+  <string name="morphe_chat_bubbles_failed">Kunde inte öppna den här chatten som en bubbla</string>
+  <string name="morphe_chat_bubbles_conversation_title">Reddit-chatt</string>
+  <string name="morphe_chat_bubbles_channel">Chattbubblor</string>
   <!-- misc.collapsedcomments.rememberCollapsedCommentsPatch -->
   <string name="morphe_remember_collapsed_comments_title">Kom ihåg hopfällda kommentarer</string>
   <string name="morphe_remember_collapsed_comments_summary">Kommentarer du fäller ihop förblir hopfällda när du öppnar inlägget igen</string>
-  <!-- misc.downloadall.downloadAllFromGalleryPatch -->
+  <!-- misc.downloads.downloadsPatch -->
+  <string name="morphe_allow_video_downloads_title">Tillåt videonedladdningar</string>
+  <string name="morphe_allow_video_downloads_summary">Visa Nedladdning för videor som Reddit inte erbjuder nedladdning för, såsom videor i vissa subreddits och videor i kommentarer</string>
   <string name="morphe_download_all_dialog_message">Spara endast objektet du tittar på, eller alla objekt i galleriet?</string>
   <string name="morphe_download_all_all">Alla %s</string>
   <string name="morphe_download_all_done">%s objekt sparade</string>
@@ -567,7 +724,6 @@ Detta kan inte stängas av i appen. Endast rensning av appdata ångrar detta."</
   <string name="morphe_download_all_partial">Sparade %1$s av %2$s objekt</string>
   <string name="morphe_download_all_started">Laddar ned %s objekt</string>
   <string name="morphe_download_all_this_one">Endast detta</string>
-  <!-- misc.downloadlocation.downloadLocationPatch -->
   <string name="morphe_download_location_title">Nedladdningsplats</string>
   <string name="morphe_download_location_account_anonymous">Anonym (utloggad eller inkognito)</string>
   <string name="morphe_download_location_account_current">%s (aktuell)</string>
@@ -653,9 +809,11 @@ För att använda en äldre version måste du &lt;b&gt;avinstallera&lt;/b&gt; Re
   <string name="morphe_media_section_downloads_title">Nedladdningar</string>
   <string name="morphe_media_section_video_title">Video</string>
   <string name="morphe_misc_screen_summary">Import/export, språk, länkar, delning, integritet och felsökning</string>
+  <string name="morphe_misc_section_inbox_title">Inkorg</string>
   <string name="morphe_misc_section_links_title">Länkar</string>
   <string name="morphe_misc_section_privacy_title">Integritet</string>
   <string name="morphe_misc_section_sharing_title">Delning</string>
+  <string name="morphe_misc_section_chat_title">Chatt</string>
   <string name="morphe_navigation_screen_title">Navigering</string>
   <string name="morphe_navigation_screen_summary">Navigeringsfält, toppfält och sidofält</string>
   <string name="morphe_navigation_bar_category_behavior">Beteende</string>
@@ -676,76 +834,76 @@ För att använda en äldre version måste du &lt;b&gt;avinstallera&lt;/b&gt; Re
   <string name="morphe_filters_saved">Uppdatera flödet för att tillämpa ändringarna</string>
   <!-- misc.assistant.settingsAssistantPatch -->
   <string name="morphe_settings_assistant_hint">t.ex. gör den nedre raden genomskinlig, stoppa automatisk uppspelning av videor</string>
-  <string name="morphe_settings_assistant_offtopic_note">Jag hittar bara inställningar för att anpassa och modda %1$s-appen. Prova något som \"dölj sponsrade inlägg\" eller \"gör raden genomskinlig\".</string>
-  <string name="morphe_navigation_bar_tabs_ai_hint">Öppnar en redigerare: dra knappar för att ändra ordning, tryck på Ta bort för att dölja en, använd Lägg till för att ta tillbaka Sök, Chatt, Skapa eller Inkorg, eller lägg till en genväg till en community. Starta om Reddit efter att ha sparat.</string>
-  <string name="morphe_finer_text_size_ai_hint">Öppnar Reddits reglage för textstorlek med finare steg från 85 % till 200 %.</string>
+  <string name="morphe_settings_assistant_offtopic_note">Jag hittar bara inställningar för att anpassa och modda %s-appen. Prova något i stil med \"dölj sponsrade inlägg\" eller \"gör raden genomskinlig\"</string>
+  <string name="morphe_navigation_bar_tabs_ai_hint">Öppnar en redigerare: dra knappar för att ändra ordning, tryck på Ta bort för att dölja en, använd Lägg till för att återställa Sök, Chatt, Skapa eller Inkorg, eller lägg till en genväg till en community. Starta om Reddit efter att ha sparat</string>
+  <string name="morphe_finer_text_size_ai_hint">Öppnar Reddits reglage för textstorlek med finare steg från 85 % till 200 %</string>
   <string name="morphe_reddit_builtin_dark_mode_title">Mörkt läge</string>
   <string name="morphe_reddit_builtin_dark_mode_path">Inställningar &gt; Mörkt läge &gt; Mörkt läge</string>
-  <string name="morphe_reddit_builtin_dark_mode_does">Växlar Reddit mellan ljust och mörkt läge.</string>
+  <string name="morphe_reddit_builtin_dark_mode_does">Växlar Reddit mellan ljust och mörkt läge</string>
   <string name="morphe_reddit_builtin_auto_dark_mode_title">Automatiskt mörkt läge</string>
   <string name="morphe_reddit_builtin_auto_dark_mode_path">Inställningar &gt; Mörkt läge &gt; Automatiskt mörkt läge</string>
-  <string name="morphe_reddit_builtin_auto_dark_mode_does">Följer telefonens mörka läge eller växlar vid soluppgång och solnedgång.</string>
+  <string name="morphe_reddit_builtin_auto_dark_mode_does">Följer telefonens mörka läge eller växlar vid soluppgång och solnedgång</string>
   <string name="morphe_reddit_builtin_themes_title">Ljust tema och mörkt tema</string>
   <string name="morphe_reddit_builtin_themes_path">Inställningar &gt; Mörkt läge &gt; Ljust tema / Mörkt tema</string>
-  <string name="morphe_reddit_builtin_themes_does">Väljer Reddits färgtema, till exempel Night eller Midnight (AMOLED).</string>
+  <string name="morphe_reddit_builtin_themes_does">Väljer Reddits färgtema, som till exempel Natt eller Midnatt (AMOLED)</string>
   <string name="morphe_reddit_builtin_default_view_title">Standardvy</string>
   <string name="morphe_reddit_builtin_default_view_path">Inställningar &gt; Vyalternativ &gt; Standardvy</string>
-  <string name="morphe_reddit_builtin_default_view_does">Visar flöden som stora kort eller kompakta rader.</string>
+  <string name="morphe_reddit_builtin_default_view_does">Visar flöden som stora kort eller kompakta rader</string>
   <string name="morphe_reddit_builtin_thumbnails_title">Miniatyrbilder</string>
   <string name="morphe_reddit_builtin_thumbnails_path">Inställningar &gt; Vyalternativ &gt; Miniatyrbilder</string>
-  <string name="morphe_reddit_builtin_thumbnails_does">Visar alltid, visar aldrig eller följer communityn för miniatyrbilder i inlägg.</string>
+  <string name="morphe_reddit_builtin_thumbnails_does">Visar alltid, visar aldrig eller följer communityn för miniatyrbilder i inlägg</string>
   <string name="morphe_reddit_builtin_show_mature_title">Visa moget innehåll</string>
   <string name="morphe_reddit_builtin_show_mature_path">Inställningar &gt; Visningsalternativ &gt; Visa moget innehåll</string>
-  <string name="morphe_reddit_builtin_show_mature_does">Visar eller döljer mogna (NSFW) inlägg. Du måste bekräfta att du är över 18 år.</string>
+  <string name="morphe_reddit_builtin_show_mature_does">Visar eller döljer inlägg för vuxna (NSFW). Du måste bekräfta att du är över 18 år</string>
   <string name="morphe_reddit_builtin_blur_mature_title">Suddiga mogna medier</string>
   <string name="morphe_reddit_builtin_blur_mature_path">Inställningar &gt; Visningsalternativ &gt; Suddiga mogna medier tills du trycker för att visa dem</string>
-  <string name="morphe_reddit_builtin_blur_mature_does">Gör mogna bilder och videor suddiga tills du trycker på dem.</string>
+  <string name="morphe_reddit_builtin_blur_mature_does">Gör bilder och videor för vuxna suddiga tills du trycker på dem</string>
   <string name="morphe_reddit_builtin_low_data_title">Lågdataläge</string>
   <string name="morphe_reddit_builtin_low_data_path">Inställningar &gt; Dataanvändning &gt; Lågdataläge</string>
-  <string name="morphe_reddit_builtin_low_data_does">Använder mindre data för videor, bilder och animationer.</string>
+  <string name="morphe_reddit_builtin_low_data_does">Använder mindre data för videor, bilder och animationer</string>
   <string name="morphe_reddit_builtin_text_size_title">Öka textstorlek</string>
   <string name="morphe_reddit_builtin_text_size_path">Inställningar &gt; Tillgänglighet &gt; Öka textstorlek</string>
-  <string name="morphe_reddit_builtin_text_size_does">Gör Reddits text större eller mindre.</string>
+  <string name="morphe_reddit_builtin_text_size_does">Gör Reddits text större eller mindre</string>
   <string name="morphe_reddit_builtin_autoplay_videos_title">Automatisk uppspelning av videoförhandsvisningar</string>
   <string name="morphe_reddit_builtin_autoplay_videos_path">Inställningar &gt; Tillgänglighet &gt; Media och animationer &gt; Automatisk uppspelning av videoförhandsvisningar</string>
-  <string name="morphe_reddit_builtin_autoplay_videos_does">Spelar videor automatiskt alltid, endast via Wi-Fi eller aldrig.</string>
+  <string name="morphe_reddit_builtin_autoplay_videos_does">Spelar videor automatiskt alltid, endast via Wi-Fi eller aldrig</string>
   <string name="morphe_reddit_builtin_autoplay_gifs_title">Automatisk uppspelning av animerade bilder</string>
   <string name="morphe_reddit_builtin_autoplay_gifs_path">Inställningar &gt; Tillgänglighet &gt; Media och animationer &gt; Automatisk uppspelning av animerade bilder</string>
-  <string name="morphe_reddit_builtin_autoplay_gifs_does">Spelar GIF:ar automatiskt.</string>
+  <string name="morphe_reddit_builtin_autoplay_gifs_does">Spelar GIF:ar automatiskt</string>
   <string name="morphe_reddit_builtin_reduce_motion_title">Minska rörelser</string>
   <string name="morphe_reddit_builtin_reduce_motion_path">Inställningar &gt; Tillgänglighet &gt; Media och animationer &gt; Minska rörelser</string>
-  <string name="morphe_reddit_builtin_reduce_motion_does">Tar bort icke-väsentliga animationer och skärmövergångar.</string>
+  <string name="morphe_reddit_builtin_reduce_motion_does">Tar bort icke-väsentliga animationer och skärmövergångar</string>
   <string name="morphe_reddit_builtin_language_title">Språk och översättningar</string>
   <string name="morphe_reddit_builtin_language_path">Inställningar &gt; Språkinställningar &gt; Språk och översättningar</string>
-  <string name="morphe_reddit_builtin_language_does">Ställer in appspråk, språken du läser och översättningar.</string>
+  <string name="morphe_reddit_builtin_language_does">Ställer in appspråk, språken du läser och översättningar</string>
   <string name="morphe_reddit_builtin_open_links_title">Öppna länkar</string>
   <string name="morphe_reddit_builtin_open_links_path">Inställningar &gt; Avancerat &gt; Öppna länkar</string>
-  <string name="morphe_reddit_builtin_open_links_does">Öppnar webblänkar inuti Reddit eller i din standardwebbläsare.</string>
+  <string name="morphe_reddit_builtin_open_links_does">Öppnar webblänkar inuti Reddit eller i din standardwebbläsare</string>
   <string name="morphe_reddit_builtin_comment_sort_title">Standardsortering av kommentarer</string>
   <string name="morphe_reddit_builtin_comment_sort_path">Inställningar &gt; Avancerat &gt; Standardsortering av kommentarer</string>
-  <string name="morphe_reddit_builtin_comment_sort_does">Sorterar kommentarer efter Bästa, Topp, Nya, Gamla och mer som standard.</string>
+  <string name="morphe_reddit_builtin_comment_sort_does">Sorterar kommentarer efter Bästa, Topp, Nya, Gamla och mer som standard</string>
   <string name="morphe_reddit_builtin_comment_jump_title">Knapp för hopp mellan kommentarer</string>
   <string name="morphe_reddit_builtin_comment_jump_path">Inställningar &gt; Avancerat &gt; Knapp för hopp mellan kommentarer</string>
-  <string name="morphe_reddit_builtin_comment_jump_does">Visar knappen som hoppar till nästa kommentar på översta nivån.</string>
+  <string name="morphe_reddit_builtin_comment_jump_does">Visar knappen som hoppar till nästa kommentar på översta nivån</string>
   <string name="morphe_reddit_builtin_keyword_highlights_title">Markering av nyckelord i kommentarer</string>
   <string name="morphe_reddit_builtin_keyword_highlights_path">Inställningar &gt; Avancerat &gt; Markering av nyckelord i kommentarer</string>
-  <string name="morphe_reddit_builtin_keyword_highlights_does">Markerar nyckelord i kommentarer som du kan trycka på för att söka.</string>
+  <string name="morphe_reddit_builtin_keyword_highlights_does">Markerar nyckelord i kommentarer som du kan trycka på för att söka</string>
   <string name="morphe_reddit_builtin_image_attribution_title">Källhänvisning för sparade bilder</string>
   <string name="morphe_reddit_builtin_image_attribution_path">Inställningar &gt; Avancerat &gt; Källhänvisning för sparade bilder</string>
-  <string name="morphe_reddit_builtin_image_attribution_does">Lägger till Reddit-källhänvisning till bilder som du sparar eller delar.</string>
+  <string name="morphe_reddit_builtin_image_attribution_does">Lägger till Reddit-attribuering till bilder du sparar eller delar</string>
   <string name="morphe_reddit_builtin_notifications_title">Aviseringar</string>
   <string name="morphe_reddit_builtin_notifications_path">Inställningar &gt; Kontoinställningar &gt; Hantera aviseringar</string>
-  <string name="morphe_reddit_builtin_notifications_does">Väljer vilka meddelanden och aktiviteter som skickar push-aviseringar eller aviseringar till inkorgen.</string>
+  <string name="morphe_reddit_builtin_notifications_does">Väljer vilka meddelanden och aktiviteter som skickar push-notiser eller inkorgsnotiser till dig</string>
   <string name="morphe_reddit_builtin_chat_permissions_title">Chattbehörigheter</string>
   <string name="morphe_reddit_builtin_chat_permissions_path">Inställningar &gt; Kontoinställningar &gt; Chattbehörigheter</string>
-  <string name="morphe_reddit_builtin_chat_permissions_does">Kontrollerar vem som kan skicka chatter och chattrunförfrågningar till dig.</string>
+  <string name="morphe_reddit_builtin_chat_permissions_does">Kontrollerar vem som kan skicka chattar och chattförfrågningar till dig</string>
   <string name="morphe_reddit_builtin_muted_communities_title">Tystade communities</string>
   <string name="morphe_reddit_builtin_muted_communities_path">Inställningar &gt; Kontoinställningar &gt; Hantera tystade communities</string>
-  <string name="morphe_reddit_builtin_muted_communities_does">Listar communities som du har tystat så att de hålls borta från dina flöden.</string>
+  <string name="morphe_reddit_builtin_muted_communities_does">Listar communities du har tystat så att de håller sig borta från dina flöden</string>
   <string name="morphe_reddit_builtin_blocked_accounts_title">Blockerade konton</string>
   <string name="morphe_reddit_builtin_blocked_accounts_path">Inställningar &gt; Kontoinställningar &gt; Hantera blockerade konton</string>
-  <string name="morphe_reddit_builtin_blocked_accounts_does">Listar och avblockerar konton som du har blockerat.</string>
+  <string name="morphe_reddit_builtin_blocked_accounts_does">Listar och låser upp konton som du har blockerat</string>
   <string name="morphe_reddit_builtin_account_title">Kontoinställningar</string>
   <string name="morphe_reddit_builtin_account_path">Inställningar &gt; Kontoinställningar</string>
-  <string name="morphe_reddit_builtin_account_does">E-post, lösenord, kopplade konton och plats.</string>
+  <string name="morphe_reddit_builtin_account_does">E-post, lösenord, anslutna konton och plats</string>
 </resources>

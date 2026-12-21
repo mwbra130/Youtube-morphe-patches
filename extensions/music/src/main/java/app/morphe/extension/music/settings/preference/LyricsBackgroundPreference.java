@@ -38,6 +38,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.shared.theme.ThemeUtils;
+import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.ui.Dim;
 
 /**
@@ -61,7 +62,8 @@ public class LyricsBackgroundPreference extends Preference {
         DYNAMIC(BackgroundMode.BLUR_MESH, true),
         COVER(BackgroundMode.ALBUM_COVER, true),
         COLOR(BackgroundMode.SOLID_COLOR, true),
-        PHOTO(BackgroundMode.CUSTOM_IMAGE, true);
+        PHOTO(BackgroundMode.CUSTOM_IMAGE, true),
+        ANIMATED_ARTWORK(BackgroundMode.ANIMATED_ARTWORK, true);
 
         final BackgroundMode mode;
         final boolean enableDynamicBlur;
@@ -77,6 +79,7 @@ public class LyricsBackgroundPreference extends Preference {
                 case ALBUM_COVER -> COVER;
                 case SOLID_COLOR -> COLOR;
                 case CUSTOM_IMAGE -> PHOTO;
+                case ANIMATED_ARTWORK -> ANIMATED_ARTWORK;
                 default -> LyricsBackgroundStyle.isDynamicBlurEnabled(fullscreen) ? DYNAMIC : DEFAULT;
             };
         }
@@ -180,6 +183,7 @@ public class LyricsBackgroundPreference extends Preference {
             case COVER -> str("morphe_music_lyrics_share_bg_cover");
             case COLOR -> str("morphe_music_lyrics_share_bg_color");
             case PHOTO -> str("morphe_music_lyrics_share_bg_photo");
+            case ANIMATED_ARTWORK -> str("morphe_music_lyrics_panel_bg_animated_artwork");
             default -> str("morphe_music_lyrics_panel_bg_off");
         };
     }
@@ -202,7 +206,6 @@ public class LyricsBackgroundPreference extends Preference {
         final SurfaceDraft fullscreenDraft = new SurfaceDraft(true);
 
         int fg = ThemeUtils.getDialogTextColor();
-        int mutedFg = LyricsAppearanceUi.withAlpha(fg, 0xA8);
         int dialogBg = ThemeUtils.getDialogBackgroundColor();
 
         LinearLayout container = new LinearLayout(context);
@@ -215,8 +218,6 @@ public class LyricsBackgroundPreference extends Preference {
                 str("morphe_music_lyrics_bg_separate_summary"),
                 draftSeparate,
                 draftTabFullscreen,
-                fg,
-                mutedFg,
                 checked -> {
                     if (checked && !seededFullscreen[0]) {
                         seededFullscreen[0] = true;
@@ -239,11 +240,11 @@ public class LyricsBackgroundPreference extends Preference {
         LyricsAppearanceUi.PreviewCard previewCard = LyricsAppearanceUi.createPreviewCard(context, fg);
         container.addView(previewCard.root);
 
-        container.addView(LyricsAppearanceUi.createSectionHeader(
-                context, str("morphe_music_lyrics_panel_bg_style_label"), fg));
+        container.addView(CustomDialog.createSectionTitle(
+                context, str("morphe_music_lyrics_panel_bg_style_label")));
 
-        TextView defaultBtn = LyricsAppearanceUi.createModeChip(
-                context, str("morphe_music_lyrics_panel_bg_default"));
+        TextView defaultBtn = CustomDialog.createButton(
+                context, str("morphe_music_lyrics_panel_bg_default"), null);
         LinearLayout.LayoutParams defaultLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         defaultLp.bottomMargin = Dim.dp8;
@@ -253,28 +254,37 @@ public class LyricsBackgroundPreference extends Preference {
                 StyleOption.DYNAMIC,
                 StyleOption.COVER,
                 StyleOption.COLOR,
-                StyleOption.PHOTO
+                StyleOption.PHOTO,
+                StyleOption.ANIMATED_ARTWORK
         };
         String[] gridTitles = {
                 str("morphe_music_lyrics_panel_bg_dynamic"),
                 str("morphe_music_lyrics_share_bg_cover"),
                 str("morphe_music_lyrics_share_bg_color"),
-                str("morphe_music_lyrics_share_bg_photo")
+                str("morphe_music_lyrics_share_bg_photo"),
+                str("morphe_music_lyrics_panel_bg_animated_artwork")
         };
         TextView[] gridButtons = new TextView[gridStyles.length];
 
+        final int gridColumns = 3;
+        final int gridRows = (gridStyles.length + gridColumns - 1) / gridColumns;
         LinearLayout modeGrid = new LinearLayout(context);
         modeGrid.setOrientation(LinearLayout.VERTICAL);
-        for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
+        for (int rowIdx = 0; rowIdx < gridRows; rowIdx++) {
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            for (int colIdx = 0; colIdx < 2; colIdx++) {
-                int idx = rowIdx * 2 + colIdx;
-                TextView btn = LyricsAppearanceUi.createModeChip(context, gridTitles[idx]);
+            for (int colIdx = 0; colIdx < gridColumns; colIdx++) {
+                int idx = rowIdx * gridColumns + colIdx;
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                if (colIdx == 0) lp.setMarginEnd(Dim.dp8);
-                if (rowIdx == 0) lp.bottomMargin = Dim.dp8;
+                if (colIdx > 0) lp.setMarginStart(Dim.dp8);
+                if (rowIdx < gridRows - 1) lp.bottomMargin = Dim.dp8;
+                if (idx >= gridStyles.length) {
+                    // Keeps the chips of the last row as wide as the others.
+                    row.addView(new View(context), lp);
+                    continue;
+                }
+                TextView btn = CustomDialog.createButton(context, gridTitles[idx], null);
                 gridButtons[idx] = btn;
                 row.addView(btn, lp);
             }
@@ -283,7 +293,7 @@ public class LyricsBackgroundPreference extends Preference {
         container.addView(modeGrid);
 
         TextView defaultPanel = createHintText(
-                context, str("morphe_music_lyrics_panel_bg_default_hint"), mutedFg);
+                context, str("morphe_music_lyrics_panel_bg_default_hint"));
         container.addView(defaultPanel);
 
         final boolean[] syncingToggle = {false};
@@ -292,8 +302,6 @@ public class LyricsBackgroundPreference extends Preference {
                 str("morphe_music_lyrics_dynamic_background_animated_title"),
                 str("morphe_music_lyrics_dynamic_background_animated_summary"),
                 panelDraft.animateBlur,
-                fg,
-                mutedFg,
                 isChecked -> {
                     if (syncingToggle[0]) {
                         return;
@@ -308,35 +316,39 @@ public class LyricsBackgroundPreference extends Preference {
         container.addView(animateRow.row());
 
         TextView coverPanel = createHintText(
-                context, str("morphe_music_lyrics_panel_bg_cover_hint"), mutedFg);
+                context, str("morphe_music_lyrics_panel_bg_cover_hint"));
         container.addView(coverPanel);
+
+        TextView animatedArtworkPanel = createHintText(
+                context, str("morphe_music_lyrics_panel_bg_animated_artwork_hint"));
+        container.addView(animatedArtworkPanel);
 
         LinearLayout colorPanel = new LinearLayout(context);
         colorPanel.setOrientation(LinearLayout.VERTICAL);
         colorPanel.setPadding(0, Dim.dp8, 0, Dim.dp4);
-        colorPanel.addView(LyricsAppearanceUi.createSectionHeader(
-                context, str("morphe_music_lyrics_panel_bg_color_label"), fg));
+        colorPanel.addView(CustomDialog.createSectionTitle(
+                context, str("morphe_music_lyrics_panel_bg_color_label")));
         LinearLayout bgSwatchRow = LyricsAppearanceUi.createHorizontalSwatchRow(context, colorPanel);
         container.addView(colorPanel);
 
         LinearLayout photoPanel = new LinearLayout(context);
         photoPanel.setOrientation(LinearLayout.VERTICAL);
         photoPanel.setPadding(0, Dim.dp8, 0, Dim.dp4);
-        photoPanel.addView(LyricsAppearanceUi.createSectionHeader(
-                context, str("morphe_music_lyrics_panel_bg_photo_label"), fg));
+        photoPanel.addView(CustomDialog.createSectionTitle(
+                context, str("morphe_music_lyrics_panel_bg_photo_label")));
 
         TextView photoStatus = new TextView(context);
-        photoStatus.setTextColor(mutedFg);
+        photoStatus.setTextColor(ThemeUtils.getDialogSecondaryTextColor());
         photoStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         photoStatus.setPadding(0, 0, 0, Dim.dp8);
         photoPanel.addView(photoStatus);
 
         LinearLayout photoActions = new LinearLayout(context);
         photoActions.setOrientation(LinearLayout.HORIZONTAL);
-        TextView choosePhotoBtn = LyricsAppearanceUi.createActionChip(
-                context, str("morphe_music_lyrics_panel_bg_choose_photo"), fg);
-        TextView clearPhotoBtn = LyricsAppearanceUi.createActionChip(
-                context, str("morphe_settings_remove"), fg);
+        TextView choosePhotoBtn = CustomDialog.createButton(
+                context, str("morphe_music_lyrics_panel_bg_choose_photo"), null);
+        TextView clearPhotoBtn = CustomDialog.createButton(
+                context, str("morphe_settings_remove"), null);
         LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(
@@ -358,9 +370,9 @@ public class LyricsBackgroundPreference extends Preference {
             SurfaceDraft activeDraft = editingFullscreen ? fullscreenDraft : panelDraft;
             StyleOption current = activeDraft.style;
 
-            LyricsAppearanceUi.styleModeChip(defaultBtn, current == StyleOption.DEFAULT, fg);
+            CustomDialog.setButtonColors(defaultBtn, current == StyleOption.DEFAULT);
             for (int i = 0; i < gridStyles.length; i++) {
-                LyricsAppearanceUi.styleModeChip(gridButtons[i], current == gridStyles[i], fg);
+                CustomDialog.setButtonColors(gridButtons[i], current == gridStyles[i]);
             }
             defaultPanel.setVisibility(current == StyleOption.DEFAULT ? View.VISIBLE : View.GONE);
             animateRow.row().setVisibility(current == StyleOption.DYNAMIC ? View.VISIBLE : View.GONE);
@@ -372,6 +384,8 @@ public class LyricsBackgroundPreference extends Preference {
             coverPanel.setVisibility(current == StyleOption.COVER ? View.VISIBLE : View.GONE);
             colorPanel.setVisibility(current == StyleOption.COLOR ? View.VISIBLE : View.GONE);
             photoPanel.setVisibility(current == StyleOption.PHOTO ? View.VISIBLE : View.GONE);
+            animatedArtworkPanel.setVisibility(
+                    current == StyleOption.ANIMATED_ARTWORK ? View.VISIBLE : View.GONE);
 
             Bitmap previewPhoto = resolveDraftPhoto(appContext, panelDraft, fullscreenDraft, editingFullscreen);
             boolean hasPhoto = previewPhoto != null && !previewPhoto.isRecycled();
@@ -395,11 +409,12 @@ public class LyricsBackgroundPreference extends Preference {
                         bgSwatches.get(i), color, activeDraft.colorSlot == i, fg, dialogBg);
             }
             LyricsAppearanceUi.styleSwatchHolder(customBgSwatch,
-                    activeDraft.colorSlot == -1 ? activeDraft.customColor : LyricsAppearanceUi.withAlpha(fg, 0x22),
+                    activeDraft.colorSlot == -1 ? activeDraft.customColor : Utils.withAlpha(fg, 0x22),
                     activeDraft.colorSlot == -1, fg, dialogBg);
 
             int resolvedSolid = resolveDraftSolidColor(activeDraft.colorSlot, activeDraft.customColor);
             boolean useDynamicBlur = current == StyleOption.DYNAMIC
+                    || current == StyleOption.ANIMATED_ARTWORK
                     || (current == StyleOption.COVER && LyricsBackgroundStyle.isArtworkUnavailable());
             Drawable previewBg = useDynamicBlur
                     ? null
@@ -506,12 +521,9 @@ public class LyricsBackgroundPreference extends Preference {
         );
     }
 
-    private static TextView createHintText(Context context, String text, int mutedFg) {
-        TextView hint = new TextView(context);
-        hint.setText(text);
-        hint.setTextColor(mutedFg);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        hint.setPadding(0, Dim.dp10, 0, Dim.dp4);
+    private static TextView createHintText(Context context, String text) {
+        TextView hint = CustomDialog.createSecondaryText(context, text, 14);
+        hint.setPadding(0, Dim.dp12, 0, Dim.dp4);
         return hint;
     }
 
@@ -596,9 +608,6 @@ public class LyricsBackgroundPreference extends Preference {
                 }
             }
 
-            final boolean anySavedPhoto = (panelPending != null && panelSaved)
-                    || (fullscreenPending != null && fullscreenSaved)
-                    || (copyToFullscreen && copySucceeded);
             final boolean anyFailedPhoto = (panelPending != null && !panelSaved)
                     || (fullscreenPending != null && !fullscreenSaved)
                     || (copyToFullscreen && !copySucceeded);
@@ -654,6 +663,7 @@ public class LyricsBackgroundPreference extends Preference {
             case PHOTO -> hasPhoto
                     ? str("morphe_music_lyrics_share_bg_photo")
                     : str("morphe_music_lyrics_panel_bg_off");
+            case ANIMATED_ARTWORK -> str("morphe_music_lyrics_panel_bg_animated_artwork");
         };
     }
 

@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">Tumma oranssi</string>
   <string name="morphe_theme_color_dark_entry_15">Tumma punainen</string>
   <string name="morphe_theme_color_dark_custom_title">Mukautettu tumma tausta</string>
-  <string name="morphe_theme_color_dark_custom_summary">Aseta tumman teeman taustaväri</string>
   <string name="morphe_theme_color_entry_1">Sovelluksen oletus</string>
   <string name="morphe_theme_color_entry_4">Material You (Neutraali)</string>
   <string name="morphe_theme_color_entry_5">Material You (Pääväri)</string>
@@ -61,6 +60,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">Oletus</string>
   <string name="morphe_download_mode_entry_in_app">Sovelluksen sisäinen lataus</string>
   <string name="morphe_download_mode_entry_external">Ulkoisin lataussovellus</string>
+  <string name="morphe_download_mode_entry_export">Vie asiakirjoihin</string>
+  <string name="morphe_export_video_download_quality">Laatu</string>
+  <string name="morphe_export_video_download_format">Muoto</string>
+  <string name="morphe_export_video_download_audio_language">Äänikieli</string>
+  <string name="morphe_export_video_download_audio_only">Vain ääni</string>
+  <string name="morphe_export_video_download_button">Lataa</string>
   <string name="morphe_external_downloader_name_title">Lataussovelluksen paketin nimi</string>
   <string name="morphe_external_downloader_name_summary">Asennetun ulkoisen lataussovelluksen paketin nimi</string>
   <string name="morphe_external_downloader_other_item_hint">Syötä paketin nimi</string>
@@ -180,7 +185,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' vaatii erillisen kirjautumisen. Napauta tästä jatkaaksesi</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Kirjautuneena \'Android VR\' -tilaan</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Käyttääksesi tätä ominaisuutta, vaihda \'Oletusasiakasohjelma\' asetukseksi \'Android VR\'</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Käyttääksesi tätä ominaisuutta, muuta \"Oletusasiakasohjelma\" muotoon \"Android VR\"</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"MicroG-RE:n hallitsema
+
+Käyttääksesi vanhaa kirjautumisprosessia, poista \"Kirjaudu Google-sovelluksiin\" käytöstä"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Kirjaudu Android VR -tilaan</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Kirjautuminen Android VR -tilaan voi korjata toisto-ongelmia joillakin käyttäjillä
 
@@ -273,7 +282,7 @@ Kirjautuaksesi paina alla olevaa Jatka-painiketta"</string>
   <string name="morphe_video_effect_entry_none">Pois</string>
   <string name="morphe_video_effects_custom_title">Muokkaa videotehosteita</string>
   <string name="morphe_video_effects_custom_summary">Muuta, nimeä uudelleen, poista tai lisää videotehosteita. Tehosteet ovat shader-koodia, joten AI-chatbot voi kirjoittaa uusia</string>
-  <string name="morphe_video_effects_custom_empty">Ei videotehosteita. Napauta Lisää tehoste luodaksesi sellaisen.</string>
+  <string name="morphe_video_effects_custom_empty">Ei videotehosteita. Napauta Lisää tehoste luodaksesi sellaisen</string>
   <string name="morphe_video_effects_custom_add">Lisää tehoste</string>
   <string name="morphe_video_effects_custom_restore">Palauta oletukset</string>
   <string name="morphe_video_effects_custom_add_title">Uusi efekti</string>
@@ -284,13 +293,13 @@ Kirjautuaksesi paina alla olevaa Jatka-painiketta"</string>
   <string name="morphe_video_effects_custom_error_message">"Videot näytetään ilman efektiä, kunnes koodi on korjattu. Anna tämä virhe tekoälylle, joka kirjoitti koodin:
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"Kood päättyy funktion tai kommentin sisällä, joten se on todennäköisesti katkennut kopioinnin tai liittämisen aikana. Liitetty teksti voi katketa %d merkin kohdalla.
+  <string name="morphe_video_effects_custom_cut_off_message">"Kood päättyy funktion tai kommentin sisällä, joten se on todennäköisesti katkennut kopioinnin tai liittämisen aikana. Liitetty teksti voi katketa %s merkin kohdalla.
 
 Pyydä tekoälyä lyhyemmästä koodista tai liitä koodi osissa."</string>
   <string name="morphe_video_effects_custom_copy_error">Kopiointivirhe</string>
   <string name="morphe_video_effects_custom_save_anyway">Tallenna silti</string>
   <string name="morphe_video_effects_custom_delete_title">Poistetaanko efekti?</string>
-  <string name="morphe_video_effects_custom_delete_message">%s poistetaan.</string>
+  <string name="morphe_video_effects_custom_delete_message">%s poistetaan</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">Verkkoproksi</string>
   <string name="morphe_proxy_screen_summary">Reititä tuetut verkkopyynnöt välityspalvelimen kautta</string>
@@ -464,8 +473,6 @@ Katsomasi videon tunnus lähetetään Return YouTube Dislike -rajapintaan, ja ty
   <string name="morphe_navigation_screen_title">Navigointi</string>
   <string name="morphe_privacy_screen_title">Tietosuoja &amp; linkit</string>
   <string name="morphe_morphe_settings_screen_title">Asetukset &amp; varmuuskopiointi</string>
-  <string name="morphe_settings_search_bar_title">Näytä hakupalkki asetuksissa</string>
-  <string name="morphe_settings_search_bar_summary">Asetusnäytöllä näkyy hakupalkki sekä Kieli- ja Tietoja-painikkeet asetusten nimen ja hakupainikkeen sijaan</string>
   <string name="morphe_video_quality_category_title">Laatu</string>
   <string name="morphe_video_audio_category_title">Ääni</string>
   <string name="morphe_video_picture_category_title">Kuva</string>
@@ -493,6 +500,8 @@ Katsomasi videon tunnus lähetetään Return YouTube Dislike -rajapintaan, ja ty
   <string name="morphe_flyout_menu_screen_title">Ponnahdusvalikko</string>
   <string name="morphe_miniplayer_screen_title">Minisoitin</string>
   <string name="morphe_appearance_title">Ulkoasu</string>
+  <string name="morphe_buttons_category_title">Painikkeet</string>
+  <string name="morphe_glass_category_title">Lasi</string>
   <string name="morphe_cancel">Peruuta</string>
   <string name="morphe_comments_screen_summary">Valitse, mitkä komponentit näkyvät kommenttiosiossa</string>
   <string name="morphe_copy_code">Kopioi koodi</string>
@@ -528,6 +537,8 @@ Katsomasi videon tunnus lähetetään Return YouTube Dislike -rajapintaan, ja ty
   <string name="morphe_navigation_bar_glass_size_height">Korkeus</string>
   <string name="morphe_navigation_bar_glass_size_width">Maksimileveys</string>
   <string name="morphe_navigation_bar_glass_title">Ota käyttöön lasinen navigointipalkki</string>
+  <string name="morphe_navigation_buttons_order_title">Navigointipainikkeiden järjestys</string>
+  <string name="morphe_navigation_buttons_order_summary">Vedä painikkeita muuttaaksesi niiden järjestystä navigointipalkissa</string>
   <string name="morphe_positive_number_invalid">Arvon tulee olla positiivinen luku</string>
   <string name="morphe_private_user_id_invalid">Yksityisen UserID:n tulee olla vähintään 30 merkkiä pitkä</string>
   <string name="morphe_private_user_id_title">Yksityinen UserID:si</string>
@@ -548,4 +559,27 @@ Katsomasi videon tunnus lähetetään Return YouTube Dislike -rajapintaan, ja ty
   <string name="morphe_videos">Videot</string>
   <string name="morphe_vote_downvote">Vastusta</string>
   <string name="morphe_vote_upvote">Kannata</string>
+  <!-- interaction.discordrpc.discordRpcPatch -->
+  <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
+  <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
+  <string name="morphe_discord_rpc_enabled_title">Ota Discord Rich Presence käyttöön</string>
+  <string name="morphe_discord_rpc_account_title">Discord-tili</string>
+  <string name="morphe_discord_rpc_account_login_failed">Kirjautuminen Discordiin epäonnistui: %s</string>
+  <string name="morphe_discord_rpc_account_no_browser">Kirjautuminen Discordiin epäonnistui, koska selainta ei ole asennettu</string>
+  <string name="morphe_discord_rpc_account_summary_discord_app">Ei tarvita, tämän laitteen Discord-sovellus näyttää toimintasi. Napauta kirjautuaksesi silti sisään</string>
+  <string name="morphe_discord_rpc_account_summary_logged_in">Sisäänkirjautuneena käyttäjänä %s</string>
+  <string name="morphe_discord_rpc_account_summary_logged_out">Ei kirjautuneena. Napauta kirjautuaksesi sisään</string>
+  <string name="morphe_discord_rpc_account_log_out">Kirjaudu ulos</string>
+  <string name="morphe_discord_rpc_account_logged_out_toast">Kirjauduttu ulos</string>
+  <string name="morphe_discord_rpc_activity_name_title">Aktiviteetin nimi</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">Mukautettu</string>
+  <string name="morphe_discord_rpc_button_label_title">Painikkeen teksti</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">Mukautettu toiminnan nimi</string>
+  <string name="morphe_discord_rpc_details_template_title">Ensimmäinen rivi</string>
+  <string name="morphe_discord_rpc_display_category_title">Näyttö</string>
+  <string name="morphe_discord_rpc_hide_when_paused_title">Piilota tauon aikana</string>
+  <string name="morphe_discord_rpc_show_buttons_title">Näytä painike</string>
+  <string name="morphe_discord_rpc_show_timestamps_title">Näytä aikaleimat</string>
+  <string name="morphe_discord_rpc_state_template_title">Toinen rivi</string>
+  <string name="morphe_discord_rpc_templates_category_title">Teksti</string>
 </resources>

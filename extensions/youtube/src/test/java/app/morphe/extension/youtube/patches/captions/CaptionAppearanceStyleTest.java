@@ -24,6 +24,15 @@ import static app.morphe.extension.youtube.patches.captions.CaptionAppearanceSty
 import org.junit.Test;
 
 public class CaptionAppearanceStyleTest {
+    @Test public void delayedPeerUsesResolvedRelativeSizeWithoutApplyingPrimaryPercentageTwice() {
+        var main = CaptionAppearanceStyle.DEFAULT;
+        var small = CaptionProfiles.secondaryStyle(main, main, 135, 85);
+        var inherited = CaptionProfiles.secondaryStyle(main, main, 135, -1);
+        assertEquals(85, main.relativeHeight(135, small));
+        assertEquals(135, small.relativeHeight(85, main));
+        assertEquals(135, main.relativeHeight(135, inherited));
+    }
+
     @Test public void colorsAndAlphaInheritIndependently() {
         int authored = 0x80456789;
         assertEquals(authored, CaptionAppearanceStyle.DEFAULT.lineColor(authored));
@@ -32,6 +41,16 @@ public class CaptionAppearanceStyleTest {
         assertEquals(0x00456789, CaptionAppearanceStyle.DEFAULT.with(LINE_OPACITY, 0).lineColor(authored));
         assertEquals(authored, black.windowColor(authored));
         assertEquals(0x00456789, CaptionAppearanceStyle.DEFAULT.with(WINDOW_OPACITY, 0).windowColor(authored));
+    }
+
+    @Test public void textAndOutlineOpacityRespectTheNativeRunAfterSettingTheRowDefault() {
+        var style = CaptionAppearanceStyle.DEFAULT.with(TEXT_COLOR, 3).with(TEXT_OPACITY, 10);
+        assertEquals(0x0000FFFF, style.foregroundColor(0x00996633));
+        assertEquals(0x4000FFFF, style.foregroundColor(0x40996633));
+        assertEquals(0x8000FFFF, style.with(TEXT_OPACITY, 5).foregroundColor(0xFF996633));
+        assertEquals(0x40000000, style.outlineColor(0x40996633));
+        assertEquals(0x00000000, style.outlineColor(0x00996633));
+        assertEquals(0xFF996633, style.with(LINE_OPACITY, 10).lineColor(0x40996633));
     }
 
     @Test public void profileRoundTripPreservesExplicitZeroAndReset() {
@@ -78,7 +97,7 @@ public class CaptionAppearanceStyleTest {
         var second = CaptionAppearanceStyle.DEFAULT.with(FONT, 2048);
         assertEquals(first, CaptionAppearanceStyle.decode(first.encode()));
         assertEquals(second, CaptionAppearanceStyle.decode(second.encode()));
-        assertEquals(2048, BilingualCaptionAppearance.secondaryStyle(first, second, 100, 130).get(FONT));
+        assertEquals(2048, CaptionProfiles.secondaryStyle(first, second, 100, 130).get(FONT));
         assertFalse(first.hasFontOverride());
         assertFalse(second.hasFontOverride());
         assertEquals(-1, CaptionAppearanceStyle.decode("1,1024,-1,1024,-1,-1,-1,-1,-1,-1").get(TEXT_OPACITY));
@@ -99,17 +118,17 @@ public class CaptionAppearanceStyleTest {
                 .with(WINDOW_COLOR, 5).with(WINDOW_OPACITY, 0);
         var secondary = CaptionAppearanceStyle.DEFAULT.with(FONT, 1).with(TEXT_COLOR, 3)
                 .with(LINE_OPACITY, 0).with(WINDOW_COLOR, 0).with(WINDOW_OPACITY, 10);
-        var resolved = BilingualCaptionAppearance.secondaryStyle(primary, secondary, 100, 130);
+        var resolved = CaptionProfiles.secondaryStyle(primary, secondary, 100, 130);
         assertEquals(1, resolved.get(FONT));
         assertEquals(3, resolved.get(TEXT_COLOR));
         assertEquals(0, resolved.get(LINE_OPACITY));
         assertEquals(5, resolved.get(WINDOW_COLOR));
         assertEquals(0, resolved.get(WINDOW_OPACITY));
-        assertEquals(1.3f, BilingualCaptionAppearance.sizeMultiplier(100, 130), 0.001f);
-        assertEquals(1f, BilingualCaptionAppearance.sizeMultiplier(100, -1), 0.001f);
-        assertEquals(primary, BilingualCaptionAppearance.secondaryStyle(primary, primary, 100, -1));
-        assertEquals(0, BilingualCaptionAppearance.gapPixels(0, 2f, 8));
-        assertEquals(8, BilingualCaptionAppearance.gapPixels(-1, 2f, 8));
-        assertEquals(64, BilingualCaptionAppearance.gapPixels(99, 2f, 8));
+        assertEquals(1.3f, CaptionProfiles.sizeMultiplier(100, 130), 0.001f);
+        assertEquals(1f, CaptionProfiles.sizeMultiplier(100, -1), 0.001f);
+        assertEquals(primary, CaptionProfiles.secondaryStyle(primary, primary, 100, -1));
+        assertEquals(0, CaptionProfiles.gapPixels(0, 2f, 8));
+        assertEquals(8, CaptionProfiles.gapPixels(-1, 2f, 8));
+        assertEquals(64, CaptionProfiles.gapPixels(99, 2f, 8));
     }
 }
