@@ -31,6 +31,7 @@ import app.morphe.extension.shared.ui.Dim;
 /** Reflected light follows the page at the top edge of the capsule, without sampling the buttons. */
 final class GlassBarReflections {
     private static final int COLUMNS = 8;
+    private static final int ROWS = 2;
     private static final int MIN_CHROMA = 16;
     private static final int INTERVAL_MS = 125;
     private static final int MAX_ALPHA = 76;
@@ -38,8 +39,9 @@ final class GlassBarReflections {
 
     private final boolean edge = YouTubeGlassNavigationBar.getRimScale() > 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Bitmap strip = Bitmap.createBitmap(COLUMNS, 1, Bitmap.Config.ARGB_8888);
+    private final Bitmap strip = Bitmap.createBitmap(COLUMNS, ROWS, Bitmap.Config.ARGB_8888);
     private final int[] location = new int[2];
+    private final int[] samples = new int[COLUMNS * ROWS];
     private final int[] pixels = new int[COLUMNS];
     private final int[] colors = new int[COLUMNS];
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -59,11 +61,12 @@ final class GlassBarReflections {
         bar.getLocationInWindow(location);
         final int left = location[0] + bar.getPaddingLeft();
         final int right = location[0] + bar.getWidth() - bar.getPaddingRight();
-        // Stay just outside the glass to avoid repeatedly tinting the previous reflection.
-        final int bottom = location[1] + capsuleTop - Dim.dp2;
+        // Straddle the top edge. One row sees through the glass and the other samples
+        // the untinted page, limiting feedback from the previous reflection.
+        final int bottom = location[1] + capsuleTop + Dim.dp8;
         if (left < 0 || right <= left || right > bar.getRootView().getWidth()
-                || bottom < Dim.dp8 || bottom > bar.getRootView().getHeight()) return;
-        Rect source = new Rect(left, bottom - Dim.dp8, right, bottom);
+                || bottom < 2 * Dim.dp8 || bottom > bar.getRootView().getHeight()) return;
+        Rect source = new Rect(left, bottom - 2 * Dim.dp8, right, bottom);
         pending = true;
         // PixelCopy can block on Android versions before 14. Only one copy can be in flight.
         Utils.runOnBackgroundThread(() -> {
@@ -73,8 +76,10 @@ final class GlassBarReflections {
                     if (!bar.isAttachedToWindow()) return;
                     try {
                         if (result == PixelCopy.SUCCESS) {
-                            strip.getPixels(pixels, 0, COLUMNS, 0, 0, COLUMNS, 1);
-                            for (int i = 0; i < COLUMNS; i++) pixels[i] = reflection(pixels[i]);
+                            strip.getPixels(samples, 0, COLUMNS, 0, 0, COLUMNS, ROWS);
+                            for (int i = 0; i < COLUMNS; i++) {
+                                pixels[i] = reflection(samples[i], samples[i + COLUMNS]);
+                            }
                         } else {
                             Arrays.fill(pixels, 0);
                         }
@@ -101,13 +106,13 @@ final class GlassBarReflections {
     }
 
     /** Keep neutral pages untinted. Vivid images produce a brighter reflection. */
-    static int reflection(int color) {
-        final int r = (color >> 16) & 255;
-        final int g = (color >> 8) & 255;
-        final int b = color & 255;
+    static int reflection(int above, int behind) {
+        final int r = (((above >> 16) & 255) + ((behind >> 16) & 255)) / 2;
+        final int g = (((above >> 8) & 255) + ((behind >> 8) & 255)) / 2;
+        final int b = ((above & 255) + (behind & 255)) / 2;
         final int chroma = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
         if (chroma < MIN_CHROMA) return 0;
-        return (Math.min(255, chroma * 2) << 24) | (color & 0xFFFFFF);
+        return (Math.min(255, chroma * 2) << 24) | (r << 16) | (g << 8) | b;
     }
 
     private float lastLeft;
