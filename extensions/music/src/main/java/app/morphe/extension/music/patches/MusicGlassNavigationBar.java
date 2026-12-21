@@ -137,6 +137,9 @@ public final class MusicGlassNavigationBar {
      * (at a width of 100%) also with few buttons.
      */
     private static boolean fullWidth;
+    private static String alignment;
+    private static int offsetPercent;
+    private static boolean compact;
 
     /**
      * The corner radius of the capsule, in parts of its height: corners like the miniplayer, or round ends.
@@ -161,9 +164,14 @@ public final class MusicGlassNavigationBar {
         albumTint = Settings.NAVIGATION_BAR_GLASS_ALBUM_TINT.get();
         indicatorShown = !Settings.NAVIGATION_BAR_GLASS_HIDE_INDICATOR.get();
         heightPercent = SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_HEIGHT);
-        widthPercent = SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_WIDTH);
+        String mode = Settings.NAVIGATION_BAR_GLASS_WIDTH_MODE.get();
+        compact = "compact".equals(mode);
+        widthPercent = MusicBarPosition.widthPercent(mode,
+                SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_WIDTH));
+        alignment = Settings.NAVIGATION_BAR_GLASS_ALIGNMENT.get();
+        offsetPercent = SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_OFFSET);
         buttonSpacing = Dim.dp(SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_BUTTON_SPACING));
-        fullWidth = Settings.NAVIGATION_BAR_GLASS_FULL_WIDTH.get();
+        fullWidth = MusicBarPosition.stretch(mode, Settings.NAVIGATION_BAR_GLASS_FULL_WIDTH.get());
         cornerRadiusFraction = getCornerRadiusFraction();
     }
 
@@ -964,15 +972,21 @@ public final class MusicGlassNavigationBar {
                                 : MARGIN_HORIZONTAL;
                         final int horizontalPadding = Math.max(minHorizontalPadding,
                                 (pivotBar.getWidth() - shown * layout[1]) / 2);
-                        if (tabs.getPaddingLeft() != horizontalPadding || tabs.getPaddingRight() != horizontalPadding) {
-                            if (appTabsPadding[0] < 0 || tabs.getPaddingLeft() != horizontalPadding) {
+                        // Keep the dock and the button hit boxes on the same center line.
+                        final int capsulePadding = mergedEnabled && !compact
+                                ? (pivotBar.getWidth() - GlassNavigationBarLayout.getMaxCapsuleWidth(
+                                        layoutWidth, widthPercent, MARGIN_HORIZONTAL)) / 2
+                                : horizontalPadding;
+                        final int shift = MusicBarPosition.shift(capsulePadding, MARGIN_HORIZONTAL,
+                                alignment, offsetPercent);
+                        final int leftPadding = horizontalPadding + shift;
+                        final int rightPadding = horizontalPadding - shift;
+                        if (tabs.getPaddingLeft() != leftPadding || tabs.getPaddingRight() != rightPadding) {
+                            if (appTabsPadding[0] < 0) {
                                 appTabsPadding[0] = tabs.getPaddingLeft();
-                            }
-                            if (appTabsPadding[1] < 0 || tabs.getPaddingRight() != horizontalPadding) {
                                 appTabsPadding[1] = tabs.getPaddingRight();
                             }
-                            tabs.setPadding(horizontalPadding, tabs.getPaddingTop(),
-                                    horizontalPadding, tabs.getPaddingBottom());
+                            tabs.setPadding(leftPadding, tabs.getPaddingTop(), rightPadding, tabs.getPaddingBottom());
                             layoutChanged = true;
                         }
 
@@ -996,14 +1010,8 @@ public final class MusicGlassNavigationBar {
                         final int roomBelowBar = getRoomBelow(pivotBar);
                         final int paddingBottom = Math.max(0, neededRoom - roomBelowButtons - roomBelowBar);
 
-                        // In merged mode the capsule has the most width the width setting allows, the width
-                        // of the miniplayer card at 100%, even when the buttons inside are spaced closer together.
-                        final int capsuleHorizontalPadding = mergedEnabled
-                                ? (pivotBar.getWidth() - GlassNavigationBarLayout.getMaxCapsuleWidth(
-                                        layoutWidth, widthPercent, MARGIN_HORIZONTAL)) / 2
-                                : horizontalPadding;
-                        final int capsuleLeft = tabs.getLeft() + capsuleHorizontalPadding;
-                        final int capsuleRight = tabs.getRight() - capsuleHorizontalPadding;
+                        final int capsuleLeft = tabs.getLeft() + capsulePadding + shift;
+                        final int capsuleRight = tabs.getRight() - capsulePadding + shift;
                         capsuleHost.set(capsuleLeft, capsuleTop, capsuleRight, capsuleBottom);
                         mergedNavCapsuleInBar.set(capsuleLeft, capsuleTop, capsuleRight, capsuleBottom);
 
@@ -1051,6 +1059,7 @@ public final class MusicGlassNavigationBar {
                     if (tabs != null && appTabsPadding[0] >= 0) {
                         tabs.setPadding(appTabsPadding[0], tabs.getPaddingTop(),
                                 appTabsPadding[1], tabs.getPaddingBottom());
+                        appTabsPadding[0] = appTabsPadding[1] = -1;
                     }
                     GlassNavigationBarLayout.showHiddenButtons(hiddenButtons);
                     restoreButtonBackgrounds();

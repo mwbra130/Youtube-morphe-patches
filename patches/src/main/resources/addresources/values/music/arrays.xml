@@ -1,4 +1,26 @@
 <resources>
+    <!-- layout.buttons.navigation.navigationBarPatch -->
+    <string-array name="morphe_music_navigation_bar_glass_width_mode_entries">
+        <item>@string/morphe_music_navigation_bar_glass_width_mode_compact</item>
+        <item>@string/morphe_music_navigation_bar_glass_width_mode_expanded</item>
+        <item>@string/morphe_music_navigation_bar_glass_width_mode_custom</item>
+    </string-array>
+    <string-array name="morphe_music_navigation_bar_glass_width_mode_entry_values">
+        <item>compact</item>
+        <item>expanded</item>
+        <item>custom</item>
+    </string-array>
+    <string-array name="morphe_music_navigation_bar_glass_alignment_entries">
+        <item>@string/morphe_music_navigation_bar_glass_alignment_left</item>
+        <item>@string/morphe_music_navigation_bar_glass_alignment_center</item>
+        <item>@string/morphe_music_navigation_bar_glass_alignment_right</item>
+    </string-array>
+    <string-array name="morphe_music_navigation_bar_glass_alignment_entry_values">
+        <item>left</item>
+        <item>center</item>
+        <item>right</item>
+    </string-array>
+
     <!-- layout.branding.customBrandingPatch -->
     <string-array name="morphe_custom_branding_name_entries">
         <!-- Original must be first. -->
