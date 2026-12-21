@@ -303,6 +303,7 @@ val navigationBarPatch = patch(
             ),
             SwitchPreference("morphe_navigation_bar_glass_round", summary = true),
             SwitchPreference("morphe_navigation_bar_glass_edge", summary = true),
+            SwitchPreference("morphe_navigation_bar_glass_reflections", summary = true),
             NonInteractivePreference(
                 key = "morphe_navigation_bar_glass_bottom_margin",
                 tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference"

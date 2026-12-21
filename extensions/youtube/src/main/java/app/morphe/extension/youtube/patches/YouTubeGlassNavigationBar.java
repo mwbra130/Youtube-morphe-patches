@@ -46,7 +46,7 @@ import app.morphe.extension.youtube.shared.ShortsPlayerState;
 /**
  * Draws the bottom navigation bar as a floating, rounded, translucent capsule.
  * <p>
- * No extra copy of the content behind the bar is made. If the app draws its own blurred background
+ * The optional reflections sample a thin strip of the page. If the app draws its own blurred background
  * (the translucent navigation bar style, Android 12 and later), that background is kept and clipped
  * to the capsule. The frosted look otherwise comes from a tinted fill, a soft gradient, a gradient
  * edge and a shadow, all drawn by one drawable that is set as the background of the navigation bar.
@@ -621,6 +621,9 @@ public final class YouTubeGlassNavigationBar {
                         }
                     }
                     glass.updateStyle();
+                    if (capsuleHost.reflections != null && !heightAnimated && !capsuleHost.isOverDarkPlayer()) {
+                        capsuleHost.reflections.sample(pivotBar, capsuleHost.capsuleTop);
+                    }
 
                     // Without system navigation buttons, the app never sets the room below the buttons,
                     // so it is set here, for the capsule to float above the bottom of the screen.
@@ -742,6 +745,14 @@ public final class YouTubeGlassNavigationBar {
         private static final int MAX_MARGIN_BOTTOM = Dim.dp4;
 
         private final View host;
+        @Nullable
+        private final GlassBarReflections reflections = Settings.NAVIGATION_BAR_GLASS_REFLECTIONS.get()
+                ? new GlassBarReflections() : null;
+
+        @Override
+        public void drawReflections(Canvas canvas, RectF capsule, float radius) {
+            if (reflections != null) reflections.draw(canvas, capsule, radius);
+        }
 
         /**
          * The room between the top of the bar and the top of the capsule, if the capsule is lower than the
