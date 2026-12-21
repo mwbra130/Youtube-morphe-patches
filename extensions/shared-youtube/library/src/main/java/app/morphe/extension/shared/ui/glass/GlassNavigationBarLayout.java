@@ -7,9 +7,11 @@
 
 package app.morphe.extension.shared.ui.glass;
 
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.WindowInsets;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -26,6 +28,46 @@ import app.morphe.extension.shared.ui.Dim;
  * how wide they are and how tall the capsule is. Also used by the preview in the settings.
  */
 public final class GlassNavigationBarLayout {
+
+    /**
+     * The least room between the bottom of the capsule and the bottom of the screen,
+     * so the capsule floats above it.
+     */
+    private static final int FLOATING_ROOM = Dim.dp10;
+
+    /**
+     * How far the capsule may reach into the room for the system navigation buttons or gesture handle.
+     */
+    private static final int MAX_SYSTEM_ROOM_OVERLAP = Dim.dp4;
+
+    /**
+     * @return The room for the system navigation buttons or the gesture handle at the bottom of the screen.
+     */
+    @SuppressWarnings("deprecation")
+    public static int getSystemBottomRoom(View view) {
+        WindowInsets insets = view.getRootWindowInsets();
+        if (insets == null) return 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+        }
+        return insets.getSystemWindowInsetBottom();
+    }
+
+    /**
+     * @return The room between the bottom of the bar and the bottom of the window,
+     *         without the translation the app animates the bar with.
+     */
+    public static int getRoomBelow(View pivotBar) {
+        int[] location = new int[2];
+        pivotBar.getLocationInWindow(location);
+        final int bottom = Math.round(location[1] - pivotBar.getTranslationY()) + pivotBar.getHeight();
+        return Math.max(0, pivotBar.getRootView().getHeight() - bottom);
+    }
+
+    /** Distance from the screen edge to the Music capsule, before subtracting space outside the bar. */
+    public static int getMusicBottomRoom(int systemRoom) {
+        return Math.max(FLOATING_ROOM, systemRoom - MAX_SYSTEM_ROOM_OVERLAP);
+    }
 
     /**
      * The least width of a button, the size of a touch target.

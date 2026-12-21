@@ -802,6 +802,8 @@ To access Settings, enable the Settings button via:
     <string name="morphe_navigation_bar_glass_opacity_summary">Adjust the transparency level of the glass navigation bar (0 is transparent, 100 is opaque)</string>
     <string name="morphe_navigation_bar_glass_round_title">Round glass navigation bar</string>
     <string name="morphe_navigation_bar_glass_round_summary">Gives the glass navigation bar round ends, instead of corners like the glass miniplayer</string>
+    <string name="morphe_navigation_bar_glass_music_margin_title">Match YouTube Music bottom margin</string>
+    <string name="morphe_navigation_bar_glass_music_margin_summary">Uses the same space above the gesture handle or system buttons as the Music glass bar. Overrides the custom bottom margin</string>
     <string name="morphe_navigation_bar_glass_size_title">Glass navigation bar size</string>
     <string name="morphe_navigation_bar_glass_size_summary">Adjust the height, the width and the button spacing of the glass navigation bar, with a preview. Buttons that do not fit in the width of the screen are hidden</string>
     <string name="morphe_navigation_bar_style_title">Navigation bar style</string>

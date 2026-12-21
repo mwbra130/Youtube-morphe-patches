@@ -8,6 +8,9 @@
 
 package app.morphe.extension.music.patches;
 
+import static app.morphe.extension.shared.ui.glass.GlassNavigationBarLayout.getRoomBelow;
+import static app.morphe.extension.shared.ui.glass.GlassNavigationBarLayout.getSystemBottomRoom;
+
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -175,17 +178,6 @@ public final class MusicGlassNavigationBar {
                 ? CORNER_RADIUS_FRACTION_ROUND
                 : CORNER_RADIUS_FRACTION_DEFAULT;
     }
-
-    /**
-     * The least room between the bottom of the capsule and the bottom of the screen,
-     * so the capsule floats above it.
-     */
-    private static final int FLOATING_ROOM = Dim.dp10;
-
-    /**
-     * How far the capsule may reach into the room for the system navigation buttons or gesture handle.
-     */
-    private static final int MAX_SYSTEM_ROOM_OVERLAP = Dim.dp4;
 
     /**
      * Room between the top of the bar and the top of the capsule. The floating miniplayer
@@ -801,30 +793,6 @@ public final class MusicGlassNavigationBar {
         return false;
     }
 
-    /**
-     * @return The room for the system navigation buttons or the gesture handle at the bottom of the screen.
-     */
-    @SuppressWarnings("deprecation")
-    private static int getSystemBottomRoom(View view) {
-        WindowInsets insets = view.getRootWindowInsets();
-        if (insets == null) return 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-        }
-        return insets.getSystemWindowInsetBottom();
-    }
-
-    /**
-     * @return The room between the bottom of the bar and the bottom of the window,
-     *         without the translation the app animates the bar with.
-     */
-    private static int getRoomBelow(View pivotBar) {
-        int[] location = new int[2];
-        pivotBar.getLocationInWindow(location);
-        final int bottom = Math.round(location[1] - pivotBar.getTranslationY()) + pivotBar.getHeight();
-        return Math.max(0, pivotBar.getRootView().getHeight() - bottom);
-    }
-
     private static void apply(ViewGroup pivotBar) {
         if (pivotBar == currentPivotBar.get()) return;
         currentPivotBar = new WeakReference<>(pivotBar);
@@ -990,8 +958,8 @@ public final class MusicGlassNavigationBar {
                         final int capsuleBottom = capsuleTop + capsuleHeight;
 
                         // The room needed between the bottom of the capsule and the bottom of the screen.
-                        final int neededRoom = Math.max(FLOATING_ROOM,
-                                getSystemBottomRoom(pivotBar) - MAX_SYSTEM_ROOM_OVERLAP);
+                        final int neededRoom = GlassNavigationBarLayout.getMusicBottomRoom(
+                                getSystemBottomRoom(pivotBar));
                         final int roomBelowButtons = paddingTop + buttonsHeight - capsuleBottom;
                         final int roomBelowBar = getRoomBelow(pivotBar);
                         final int paddingBottom = Math.max(0, neededRoom - roomBelowButtons - roomBelowBar);
