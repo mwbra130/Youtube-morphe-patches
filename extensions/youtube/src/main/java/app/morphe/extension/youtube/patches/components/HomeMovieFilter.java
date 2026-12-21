@@ -42,7 +42,7 @@ public final class HomeMovieFilter extends Filter {
     public HomeMovieFilter() {
         addPathCallbacks(movieCards, shelves, new StringFilterGroup(
                 Settings.HIDE_HOME_MOVIES,
-                "video_with_context.e", "home_video_with_context.e", "video_lockup_with_attachment.e",
+                "home_video_with_context.e", "video_with_context.e", "video_lockup_with_attachment.e",
                 "lockup.e", "grid_video_wrapper.e", "compact_video.e"
         ));
     }
