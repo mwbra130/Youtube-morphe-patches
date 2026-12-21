@@ -1564,8 +1564,16 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
 
     <string name="morphe_disable_comment_replies_collapse_title">Disable collapsing of replies</string>
     <string name="morphe_disable_comment_replies_collapse_summary">Tapping a comment does not collapse its replies or open them on their own page, and tapping a reply does not shorten it</string>
-    <string name="morphe_hide_nested_comment_replies_title">Hide nested replies</string>
-    <string name="morphe_hide_nested_comment_replies_summary">Hides buttons that expand replies to replies, while keeping replies to the original comment available</string>
+    <string name="morphe_comment_reply_controls_title">Comment reply controls</string>
+    <string name="morphe_comment_reply_controls_summary">Configure reply buttons separately for videos and Shorts</string>
+    <string name="morphe_comment_reply_controls_videos">Videos</string>
+    <string name="morphe_comment_reply_controls_shorts">Shorts</string>
+    <string name="morphe_comment_reply_controls_enabled">Enable comment reply controls</string>
+    <string name="morphe_comment_reply_controls_hide_count">Hide reply count buttons</string>
+    <string name="morphe_comment_reply_controls_count_limit">Hide buttons when the number of replies exceeds:</string>
+    <string name="morphe_comment_reply_controls_hide_more">Hide More replies buttons</string>
+    <string name="morphe_comment_reply_controls_hide_nested">Hide nested reply buttons</string>
+    <string name="morphe_comment_reply_controls_invalid_count">Enter a nonnegative whole number</string>
     <string name="morphe_hide_comments_by_members_header_title">Hide \'Comments by members\' header</string>
     <string name="morphe_hide_comments_carousel_title">Enable comments carousel filter</string>
     <string name="morphe_hide_comments_carousel_summary">"• Enter a keyword or full name (e.g., Ask, Community, Hype, Listen)

@@ -51,6 +51,7 @@ import app.morphe.patches.shared.misc.spans.addSpanFilter
 import app.morphe.patches.shared.misc.spans.inclusiveSpanPatch
 import app.morphe.patches.shared.misc.textcomponent.hookSpannableStringResult
 import app.morphe.patches.shared.misc.textcomponent.lithoSpannableStringPatch
+import app.morphe.patches.youtube.misc.playertype.playerTypeHookPatch
 import app.morphe.patches.youtube.ad.injectHideViewCall
 import app.morphe.patches.youtube.layout.hide.shelves.hideHorizontalShelvesPatch
 import app.morphe.patches.youtube.layout.hide.updatescreen.hideUpdateScreenPatch
@@ -151,6 +152,7 @@ val hideLayoutComponentsPatch = patch(
     description = "Adds options to hide general layout components."
 ) {
     dependsOn(
+        playerTypeHookPatch,
         lithoFilterPatch,
         settingsPatch,
         engagementPanelHookPatch,
@@ -266,7 +268,12 @@ val hideLayoutComponentsPatch = patch(
                 )
             ),
             SwitchPreference("morphe_disable_comment_replies_collapse", summary = true),
-            SwitchPreference("morphe_hide_nested_comment_replies", summary = true),
+            NonInteractivePreference(
+                "morphe_comment_reply_controls",
+                tag = "app.morphe.extension.youtube.settings.preference.CommentReplyControlsPreference",
+                selectable = true,
+                summaryKey = "morphe_comment_reply_controls_summary"
+            ),
             SwitchPreference("morphe_sanitize_comments_highlighted_search_links", summary = true),
             PreferenceScreenPreference(
                 "morphe_live_chat_screen",

@@ -49,6 +49,7 @@ import app.morphe.extension.youtube.patches.utils.ProtoNode;
 import app.morphe.extension.youtube.settings.DiscoveredNames;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PlayerType;
+import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 @SuppressWarnings("unused")
 public class CommentsFilter extends Filter {
@@ -113,7 +114,7 @@ public class CommentsFilter extends Filter {
     private final StringFilterGroup emojiButton;
     private final StringFilterGroup gifsAndImages;
     private final StringFilterGroup menuButton;
-    private final StringFilterGroup nestedRepliesButton;
+    private final StringFilterGroup replyButtons;
     private final StringFilterGroup translateButton;
 
     public CommentsFilter() {
@@ -228,9 +229,9 @@ public class CommentsFilter extends Filter {
                 "overflow_button.e"
         );
 
-        nestedRepliesButton = new StringFilterGroup(
-                Settings.HIDE_NESTED_COMMENT_REPLIES,
-                VIEW_REPLIES_BUTTON_PATH
+        replyButtons = new StringFilterGroup(
+                null,
+                "view_replies_button"
         );
 
         var noCommentsYet = new StringFilterGroup(
@@ -293,7 +294,7 @@ public class CommentsFilter extends Filter {
                 gifsAndImages,
                 giftAnimationAndCards,
                 menuButton,
-                nestedRepliesButton,
+                replyButtons,
                 noCommentsYet,
                 previewComment,
                 thanksButton,
@@ -376,11 +377,32 @@ public class CommentsFilter extends Filter {
             return Utils.contains(path, COMMENT_PATH);
         }
 
-        if (matchedGroup == nestedRepliesButton) {
+        if (matchedGroup == replyButtons) {
+            final boolean shorts = ShortsPlayerState.isOpen();
+            if (!shorts && !PlayerType.getCurrent().isMaximizedOrFullscreen()) {
+                return false;
+            }
+            final boolean enabled = shorts ? Settings.COMMENT_REPLIES_SHORTS_ENABLED.get()
+                    : Settings.COMMENT_REPLIES_VIDEOS_ENABLED.get();
+            if (!enabled) {
+                return false;
+            }
+            final boolean hideCount = shorts ? Settings.COMMENT_REPLIES_SHORTS_HIDE_COUNT.get()
+                    : Settings.COMMENT_REPLIES_VIDEOS_HIDE_COUNT.get();
+            final boolean hideMore = shorts ? Settings.COMMENT_REPLIES_SHORTS_HIDE_MORE.get()
+                    : Settings.COMMENT_REPLIES_VIDEOS_HIDE_MORE.get();
+            final boolean hideNested = shorts ? Settings.COMMENT_REPLIES_SHORTS_HIDE_NESTED.get()
+                    : Settings.COMMENT_REPLIES_VIDEOS_HIDE_NESTED.get();
+            if (!hideCount && !hideMore && !hideNested) {
+                return false;
+            }
+            final int limit = shorts ? Settings.COMMENT_REPLIES_SHORTS_COUNT_LIMIT.get()
+                    : Settings.COMMENT_REPLIES_VIDEOS_COUNT_LIMIT.get();
             try {
-                return CommentsElements.isNestedRepliesButton(NewElement.parseFrom(buffer));
+                return CommentsElements.hideRepliesButton(NewElement.parseFrom(buffer), accessibility,
+                        hideCount, Math.max(0, limit), hideMore, hideNested);
             } catch (InvalidProtocolBufferException ex) {
-                Logger.printException(() -> "isNestedRepliesButton failure", ex);
+                Logger.printException(() -> "hideRepliesButton failure", ex);
                 return false;
             }
         }

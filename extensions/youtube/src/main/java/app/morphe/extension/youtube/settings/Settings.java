@@ -773,7 +773,16 @@ public class Settings extends SharedYouTubeSettings {
 
     // Comments (Player)
     public static final BooleanSetting DISABLE_COMMENT_REPLIES_COLLAPSE = new BooleanSetting("morphe_disable_comment_replies_collapse", FALSE, true);
-    public static final BooleanSetting HIDE_NESTED_COMMENT_REPLIES = new BooleanSetting("morphe_hide_nested_comment_replies", FALSE);
+    public static final BooleanSetting COMMENT_REPLIES_VIDEOS_ENABLED = new BooleanSetting("morphe_comment_replies_videos_enabled", FALSE);
+    public static final BooleanSetting COMMENT_REPLIES_VIDEOS_HIDE_COUNT = new BooleanSetting("morphe_comment_replies_videos_hide_count", FALSE);
+    public static final IntegerSetting COMMENT_REPLIES_VIDEOS_COUNT_LIMIT = new IntegerSetting("morphe_comment_replies_videos_count_limit", 5);
+    public static final BooleanSetting COMMENT_REPLIES_VIDEOS_HIDE_MORE = new BooleanSetting("morphe_comment_replies_videos_hide_more", FALSE);
+    public static final BooleanSetting COMMENT_REPLIES_VIDEOS_HIDE_NESTED = new BooleanSetting("morphe_comment_replies_videos_hide_nested", FALSE);
+    public static final BooleanSetting COMMENT_REPLIES_SHORTS_ENABLED = new BooleanSetting("morphe_comment_replies_shorts_enabled", FALSE);
+    public static final BooleanSetting COMMENT_REPLIES_SHORTS_HIDE_COUNT = new BooleanSetting("morphe_comment_replies_shorts_hide_count", FALSE);
+    public static final IntegerSetting COMMENT_REPLIES_SHORTS_COUNT_LIMIT = new IntegerSetting("morphe_comment_replies_shorts_count_limit", 5);
+    public static final BooleanSetting COMMENT_REPLIES_SHORTS_HIDE_MORE = new BooleanSetting("morphe_comment_replies_shorts_hide_more", FALSE);
+    public static final BooleanSetting COMMENT_REPLIES_SHORTS_HIDE_NESTED = new BooleanSetting("morphe_comment_replies_shorts_hide_nested", FALSE);
     public static final BooleanSetting HIDE_COMMENTS_CAROUSEL = new BooleanSetting("morphe_hide_comments_carousel", FALSE);
     public static final StringSetting HIDE_COMMENTS_CAROUSEL_FILTER_STRINGS = new StringSetting("morphe_hide_comments_carousel_filter_strings", "", true, parent(HIDE_COMMENTS_CAROUSEL));
     public static final StringSetting HIDE_COMMENTS_CAROUSEL_FILTER_STRINGS_DISCOVERED = new StringSetting("morphe_hide_comments_carousel_filter_strings_discovered", "", false, ImportExport.EXCLUDE);
