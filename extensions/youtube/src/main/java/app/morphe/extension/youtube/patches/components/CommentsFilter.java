@@ -23,6 +23,8 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
 
+import com.google.protobuf.InvalidProtocolBufferException;
+
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -111,6 +113,7 @@ public class CommentsFilter extends Filter {
     private final StringFilterGroup emojiButton;
     private final StringFilterGroup gifsAndImages;
     private final StringFilterGroup menuButton;
+    private final StringFilterGroup nestedRepliesButton;
     private final StringFilterGroup translateButton;
 
     public CommentsFilter() {
@@ -225,6 +228,11 @@ public class CommentsFilter extends Filter {
                 "overflow_button.e"
         );
 
+        nestedRepliesButton = new StringFilterGroup(
+                Settings.HIDE_NESTED_COMMENT_REPLIES,
+                VIEW_REPLIES_BUTTON_PATH
+        );
+
         var noCommentsYet = new StringFilterGroup(
                 Settings.HIDE_COMMENTS_NONE_YET,
                 "comment_zero_state"
@@ -285,6 +293,7 @@ public class CommentsFilter extends Filter {
                 gifsAndImages,
                 giftAnimationAndCards,
                 menuButton,
+                nestedRepliesButton,
                 noCommentsYet,
                 previewComment,
                 thanksButton,
@@ -365,6 +374,15 @@ public class CommentsFilter extends Filter {
 
         if (matchedGroup == menuButton) {
             return Utils.contains(path, COMMENT_PATH);
+        }
+
+        if (matchedGroup == nestedRepliesButton) {
+            try {
+                return CommentsElements.isNestedRepliesButton(NewElement.parseFrom(buffer));
+            } catch (InvalidProtocolBufferException ex) {
+                Logger.printException(() -> "isNestedRepliesButton failure", ex);
+                return false;
+            }
         }
 
         if (matchedGroup == translateButton) {

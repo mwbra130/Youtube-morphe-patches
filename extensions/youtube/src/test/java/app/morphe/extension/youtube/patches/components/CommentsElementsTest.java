@@ -8,8 +8,10 @@
 package app.morphe.extension.youtube.patches.components;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import androidx.annotation.Nullable;
 
@@ -78,6 +80,24 @@ public class CommentsElementsTest {
     private static NewElement collapsedOf(NewElement element) {
         return element.getType().getComponentType().getModel().getYoutubeModel().getViewModel()
                 .getViewRepliesButtonViewModel().getCollapsedReplies().getElement().getNewElement();
+    }
+
+    @Test
+    public void identifiesNestedRepliesButtons() throws Exception {
+        var nested = repliesButton("parent.reply", 0, null);
+        assertTrue(CommentsElements.isNestedRepliesButton(NewElement.parseFrom(nested.toByteArray())));
+        assertTrue(CommentsElements.isNestedRepliesButton(repliesButton("parent.reply", 1, nested)));
+        assertTrue(CommentsElements.isNestedRepliesButton(repliesButton("parent.reply.child", 0, null)));
+    }
+
+    @Test
+    public void keepsOriginalRepliesButtons() {
+        assertFalse(CommentsElements.isNestedRepliesButton(repliesButton("parent", 0, null)));
+        assertFalse(CommentsElements.isNestedRepliesButton(repliesButton("parent", 1, null)));
+        assertFalse(CommentsElements.isNestedRepliesButton(repliesButton("", 0, null)));
+        assertFalse(CommentsElements.isNestedRepliesButton(repliesButton(".reply", 0, null)));
+        assertFalse(CommentsElements.isNestedRepliesButton(repliesButton("parent.", 0, null)));
+        assertFalse(CommentsElements.isNestedRepliesButton(commentThread(1)));
     }
 
     @Test

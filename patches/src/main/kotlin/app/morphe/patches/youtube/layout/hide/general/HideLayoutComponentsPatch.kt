@@ -266,6 +266,7 @@ val hideLayoutComponentsPatch = patch(
                 )
             ),
             SwitchPreference("morphe_disable_comment_replies_collapse", summary = true),
+            SwitchPreference("morphe_hide_nested_comment_replies", summary = true),
             SwitchPreference("morphe_sanitize_comments_highlighted_search_links", summary = true),
             PreferenceScreenPreference(
                 "morphe_live_chat_screen",

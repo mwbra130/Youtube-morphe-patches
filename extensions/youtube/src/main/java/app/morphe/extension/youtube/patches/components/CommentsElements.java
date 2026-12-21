@@ -44,6 +44,14 @@ final class CommentsElements {
     private CommentsElements() {
     }
 
+    static boolean isNestedRepliesButton(NewElement element) {
+        var button = element.getType().getComponentType().getModel().getYoutubeModel().getViewModel()
+                .getViewRepliesButtonViewModel();
+        String commentId = button.getCommentId();
+        final int separator = commentId.indexOf('.');
+        return separator > 0 && separator < commentId.length() - 1;
+    }
+
     /**
      * The button that shows the replies of a comment includes the button that the replies are collapsed to,
      * which accounts get depending on a server experiment. Without it, tapping the comments does nothing.
