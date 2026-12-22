@@ -1567,11 +1567,10 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
     <string name="morphe_comment_reply_controls_title">Comment reply controls</string>
     <string name="morphe_comment_reply_controls_summary">Configure reply buttons separately for videos and Shorts</string>
     <string name="morphe_comment_reply_controls_videos">Videos</string>
-    <string name="morphe_comment_reply_controls_shorts">Shorts</string>
     <string name="morphe_comment_reply_controls_enabled">Enable comment reply controls</string>
     <string name="morphe_comment_reply_controls_hide_count">Hide reply count buttons</string>
-    <string name="morphe_comment_reply_controls_count_limit">Hide buttons when the number of replies exceeds:</string>
-    <string name="morphe_comment_reply_controls_hide_more">Hide More replies buttons</string>
+    <string name="morphe_comment_reply_controls_count_limit">Hide reply count buttons if the number of replies exceeds:</string>
+    <string name="morphe_comment_reply_controls_hide_more">Hide \'More replies\' buttons</string>
     <string name="morphe_comment_reply_controls_hide_nested">Hide nested reply buttons</string>
     <string name="morphe_comment_reply_controls_invalid_count">Enter a nonnegative whole number</string>
     <string name="morphe_hide_comments_by_members_header_title">Hide \'Comments by members\' header</string>

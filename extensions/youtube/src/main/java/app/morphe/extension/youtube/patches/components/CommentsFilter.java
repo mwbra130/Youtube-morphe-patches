@@ -378,6 +378,10 @@ public class CommentsFilter extends Filter {
         }
 
         if (matchedGroup == replyButtons) {
+            if (!Settings.COMMENT_REPLIES_VIDEOS_ENABLED.get()
+                    && !Settings.COMMENT_REPLIES_SHORTS_ENABLED.get()) {
+                return false;
+            }
             final boolean shorts = ShortsPlayerState.isOpen();
             if (!shorts && !PlayerType.getCurrent().isMaximizedOrFullscreen()) {
                 return false;

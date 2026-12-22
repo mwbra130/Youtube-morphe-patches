@@ -43,7 +43,7 @@ public final class CommentReplyControlsPreference extends Preference {
         RadioGroup tabs = new RadioGroup(context);
         tabs.setOrientation(RadioGroup.HORIZONTAL);
         RadioButton videosTab = tab(context, str("morphe_comment_reply_controls_videos"));
-        RadioButton shortsTab = tab(context, str("morphe_comment_reply_controls_shorts"));
+        RadioButton shortsTab = tab(context, str("morphe_shorts_title"));
         tabs.addView(videosTab);
         tabs.addView(shortsTab);
         content.addView(tabs);
@@ -87,6 +87,21 @@ public final class CommentReplyControlsPreference extends Preference {
             }
             dialog.dismiss();
         });
+    }
+
+    private static int parseLimit(String text) {
+        if (text.isEmpty()) {
+            return -1;
+        }
+        int count = 0;
+        for (int i = 0; i < text.length(); i++) {
+            final int digit = Character.digit(text.charAt(i), 10);
+            if (digit < 0 || count > (Integer.MAX_VALUE - digit) / 10) {
+                return -1;
+            }
+            count = count * 10 + digit;
+        }
+        return count;
     }
 
     private static RadioButton tab(Context context, String title) {
@@ -156,11 +171,7 @@ public final class CommentReplyControlsPreference extends Preference {
             if (!limit.isEnabled()) {
                 return Math.max(0, limitSetting.get());
             }
-            try {
-                return Math.max(-1, Integer.parseInt(limit.getText().toString().trim()));
-            } catch (NumberFormatException ex) {
-                return -1;
-            }
+            return parseLimit(limit.getText().toString().trim());
         }
 
         private boolean save(int count) {

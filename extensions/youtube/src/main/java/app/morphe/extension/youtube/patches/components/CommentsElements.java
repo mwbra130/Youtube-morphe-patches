@@ -101,7 +101,7 @@ final class CommentsElements {
         }
         long count = -1;
         for (String text : ProtoNode.texts(fields)) {
-            long candidate = parseReplyCount(text);
+            final long candidate = parseReplyCount(text);
             if (candidate < 0) {
                 continue;
             }
@@ -120,7 +120,6 @@ final class CommentsElements {
         }
         final int start = matcher.start();
         final int end = matcher.end();
-        // Reject compact counts and identifiers rather than guessing their value.
         if ((start > 0 && isAsciiWord(label.charAt(start - 1)))
                 || (end < label.length() && isAsciiWord(label.charAt(end)))) {
             return -1;
