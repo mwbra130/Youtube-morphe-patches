@@ -368,6 +368,11 @@ Export folder: %s"</string>
     <string name="morphe_video_bookmarks_already_added">Already bookmarked at %s</string>
     <string name="morphe_video_bookmarks_label_hint">Bookmark name</string>
     <string name="morphe_video_bookmarks_delete">Delete</string>
+    <string name="morphe_video_bookmarks_select">Select bookmarks</string>
+    <string name="morphe_video_bookmarks_select_all">Select all shown</string>
+    <string name="morphe_video_bookmarks_delete_selected">Delete selected (%s)</string>
+    <string name="morphe_video_bookmarks_delete_selected_message">Delete %s selected bookmarks? This cannot be undone.</string>
+    <string name="morphe_video_bookmarks_select_at">Select bookmark at %s</string>
 
     <!-- interaction.nativeplaylistqueue.nativePlaylistQueuePatch -->
     <string name="morphe_native_playlist_queue_clear">Clear queue</string>
