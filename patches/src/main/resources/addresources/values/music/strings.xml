@@ -774,6 +774,9 @@ The database is licensed under the ODC Open Database License (ODbL). Entries fro
     <!-- layout.lyrics.lyricsPatch -->
     <string name="morphe_music_lyrics_device_unavailable">Lyrics are not available for this device file</string>
     <string name="morphe_music_lyrics_enabled_title">Use third-party lyrics</string>
+    <string name="morphe_music_lyrics_empty_search_import_title">Show search and import when lyrics are unavailable</string>
+    <string name="morphe_music_lyrics_empty_search_import_summary">Keep the third-party lyrics panel open on empty results or errors, with access to manual search and TTML import instead of the built-in lyrics panel</string>
+    <string name="morphe_music_lyrics_empty_search_import_button">Search or import lyrics</string>
     <string name="morphe_music_lyrics_enabled_summary">Shows lyrics from a third-party service, falling back to the built-in lyrics when none are found</string>
     <string name="morphe_music_lyrics_keep_screen_on_title">Keep screen on while viewing lyrics</string>
     <string name="morphe_music_lyrics_keep_screen_on_summary">Prevents the display from turning off while the lyrics panel is open</string>

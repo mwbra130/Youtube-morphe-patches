@@ -371,6 +371,7 @@ public final class LyricsPanelView extends FrameLayout
     private boolean shareExportInProgress;
     private final ProgressBar progressBar;
     private final TextView transcribePromptView;
+    private final TextView emptySearchImportView;
     private final TextView jumpToCurrentView;
     private final LyricsFullscreenController fullscreenController;
 
@@ -857,6 +858,21 @@ public final class LyricsPanelView extends FrameLayout
         // Clears the pinned button row, which is where the rest of the panel puts its controls.
         promptParams.bottomMargin = Dim.dp(200);
         addView(transcribePromptView, promptParams);
+
+        emptySearchImportView = new TextView(context);
+        LyricsViewSupport.applyFooterStyle(emptySearchImportView);
+        emptySearchImportView.setText(str("morphe_music_lyrics_empty_search_import_button"));
+        emptySearchImportView.setGravity(Gravity.CENTER);
+        emptySearchImportView.setVisibility(GONE);
+        emptySearchImportView.setOnClickListener(view ->
+                LyricsSearchDialog.show(getContext(), LyricsManager.getInstance(), this));
+        ViewAnimations.applyPressEffect(emptySearchImportView);
+        LayoutParams importParams = new LayoutParams(LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        importParams.leftMargin = Dim.dp32;
+        importParams.rightMargin = Dim.dp32;
+        importParams.topMargin = Dim.dp(32);
+        addView(emptySearchImportView, importParams);
 
         // Added last, and outside the scroll view, so the buttons stay pinned at the
         // bottom while the lyrics scroll behind them, the way the app does it.
@@ -1645,7 +1661,17 @@ public final class LyricsPanelView extends FrameLayout
                     break;
                 case LOADED:
                     if (newLyrics == null || newLyrics.isEmpty()) {
-                        setOverlayVisible(false);
+                        boolean canSearchOrImport = Settings.LYRICS_EMPTY_SEARCH_IMPORT.get()
+                                && LyricsManager.getInstance().getCurrentTrack() != null
+                                && !VideoInformation.getVideoId().isEmpty();
+                        emptySearchImportView.setVisibility(canSearchOrImport ? VISIBLE : GONE);
+                        if (canSearchOrImport) {
+                            clearLines();
+                            hideTranscribePrompt();
+                            progressBar.setVisibility(GONE);
+                            showOnlyRefreshButton();
+                        }
+                        setOverlayVisible(canSearchOrImport);
                         if (refreshInProgress) {
                             refreshInProgress = false;
                             updateRefreshLabel();
@@ -1693,13 +1719,18 @@ public final class LyricsPanelView extends FrameLayout
                         refreshInProgress = false;
                         updateRefreshLabel();
                     }
-                    if (state != LyricsManager.State.ERROR && showTranscribePrompt()) {
-                        // There is nothing to show but a way to get some, so the panel stays
-                        // open around it instead of handing the screen back to the app.
+                    boolean canTranscribe = state != LyricsManager.State.ERROR && showTranscribePrompt();
+                    if (!canTranscribe) hideTranscribePrompt();
+                    boolean canSearchOrImport = state != LyricsManager.State.IDLE
+                            && Settings.LYRICS_EMPTY_SEARCH_IMPORT.get()
+                            && LyricsManager.getInstance().getCurrentTrack() != null
+                            && !VideoInformation.getVideoId().isEmpty();
+                    emptySearchImportView.setVisibility(canSearchOrImport ? VISIBLE : GONE);
+                    if (canTranscribe || canSearchOrImport) {
+                        progressBar.setVisibility(GONE);
                         setOverlayVisible(true);
                         showOnlyRefreshButton();
                     } else {
-                        hideTranscribePrompt();
                         setOverlayVisible(false);
                     }
                     break;
@@ -1936,6 +1967,7 @@ public final class LyricsPanelView extends FrameLayout
     }
 
     private void showLoading() {
+        emptySearchImportView.setVisibility(GONE);
         clearLines();
         footerContainer.setVisibility(GONE);
         buttonRow.setVisibility(GONE);
@@ -2091,6 +2123,7 @@ public final class LyricsPanelView extends FrameLayout
         offsetSliderBarView.setTextColor(color);
         LyricsViewSupport.applyFooterStyle(footerView);
         LyricsViewSupport.applyFooterStyle(transcribePromptView);
+        LyricsViewSupport.applyFooterStyle(emptySearchImportView);
         retintButton(translateView);
         retintButton(romanizeView);
         retintButton(dualPillView);
@@ -2134,6 +2167,7 @@ public final class LyricsPanelView extends FrameLayout
     }
 
     private void showLyrics(Lyrics newLyrics) {
+        emptySearchImportView.setVisibility(GONE);
         try {
             applyBackground();
             applyTextColorOverrideForCurrentState();
@@ -6960,7 +6994,7 @@ public final class LyricsPanelView extends FrameLayout
         updateTranslateLabel();
         updateRomanizeLabel();
         updateRefreshLabel();
-        if (transcribePromptView.getVisibility() == VISIBLE) {
+        if (transcribePromptView.getVisibility() == VISIBLE || emptySearchImportView.getVisibility() == VISIBLE) {
             showOnlyRefreshButton();
         }
         // Lines laid out against the old row have to be measured again against the new one.
@@ -6975,6 +7009,7 @@ public final class LyricsPanelView extends FrameLayout
         creditView.setTypeface(LyricsFontManager.regularOrMainTypeface());
         LyricsViewSupport.applyFooterStyle(footerView);
         LyricsViewSupport.applyFooterStyle(transcribePromptView);
+        LyricsViewSupport.applyFooterStyle(emptySearchImportView);
         lastBuiltInPlaceSignature = null;
         Lyrics current = lyrics;
         if (current != null && !current.isEmpty()) {

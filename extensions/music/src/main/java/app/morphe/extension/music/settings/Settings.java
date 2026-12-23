@@ -143,6 +143,7 @@ public class Settings extends SharedYouTubeSettings {
 
     // Lyrics
     public static final BooleanSetting LYRICS_ENABLED = new BooleanSetting("morphe_music_lyrics_enabled", TRUE, false);
+    public static final BooleanSetting LYRICS_EMPTY_SEARCH_IMPORT = new BooleanSetting("morphe_music_lyrics_empty_search_import", FALSE, true, parent(LYRICS_ENABLED));
     public static final BooleanSetting LYRICS_AUTO_FETCH_DOWNLOADS = new BooleanSetting("morphe_music_lyrics_auto_fetch_downloads", FALSE, false, parent(LYRICS_ENABLED));
     public static final BooleanSetting LYRICS_KEEP_SCREEN_ON = new BooleanSetting("morphe_music_lyrics_keep_screen_on", FALSE, false, parent(LYRICS_ENABLED));
     public static final String DEFAULT_LYRICS_ORDER =

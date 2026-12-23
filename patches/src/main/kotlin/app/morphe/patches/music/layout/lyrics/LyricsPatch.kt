@@ -155,6 +155,7 @@ val lyricsPatch = patch(
     execute {
         PreferenceScreen.LYRICS.addPreferences(
             SwitchPreference("morphe_music_lyrics_enabled", summary = true),
+            SwitchPreference("morphe_music_lyrics_empty_search_import", summary = true),
             PreferenceCategory(
                 key = "morphe_music_lyrics_section_service",
                 sorting = Sorting.UNSORTED,
