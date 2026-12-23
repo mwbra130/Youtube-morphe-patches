@@ -98,6 +98,10 @@ public final class YouTubeMusicProvider implements LyricsProvider {
     @Nullable
     private static Lyrics parseLyricsResponse(JSONObject response) {
         JSONObject lyricsData = navigateTimedLyricsModel(response);
+        JSONObject contents = response.optJSONObject("contents");
+        if (contents != null && !contents.has("elementRenderer") && !contents.has("sectionListRenderer")) {
+            Logger.printDebug(() -> "Unrecognized YTMusic lyrics renderer");
+        }
         final String viaProvider = extractSourceProvider(lyricsData, response);
         final String sourceTag = viaProvider != null
                 ? "YouTube Music (via " + viaProvider + ")"
@@ -150,7 +154,7 @@ public final class YouTubeMusicProvider implements LyricsProvider {
     }
 
     @Nullable
-    private static String extractSourceProvider(@Nullable JSONObject lyricsData,
+    static String extractSourceProvider(@Nullable JSONObject lyricsData,
                                                 JSONObject response) {
         if (lyricsData != null) {
             final String source = lyricsData.optString("sourceMessage", "");
@@ -159,21 +163,25 @@ public final class YouTubeMusicProvider implements LyricsProvider {
                 return parsed;
             }
         }
-        try {
-            JSONObject footer = response
-                    .getJSONObject("contents")
-                    .getJSONObject("sectionListRenderer")
-                    .getJSONArray("contents")
-                    .getJSONObject(0)
-                    .getJSONObject("musicDescriptionShelfRenderer")
-                    .getJSONObject("footer");
-            final String source = footer.getJSONArray("runs")
-                    .getJSONObject(0).optString("text", "");
-            return parseSourceProvider(source);
-        } catch (Exception ex) {
-            Logger.printDebug(() -> "Could not extract YTMusic source provider from description", ex);
+        JSONArray sections = descriptionSections(response);
+        if (sections == null) return null;
+        for (int i = 0; i < sections.length(); i++) {
+            JSONObject footer = LyricsRequests.optPath(sections.optJSONObject(i),
+                    "musicDescriptionShelfRenderer", "footer");
+            JSONArray runs = footer == null ? null : footer.optJSONArray("runs");
+            JSONObject run = runs == null ? null : runs.optJSONObject(0);
+            if (run != null) {
+                String provider = parseSourceProvider(run.optString("text", ""));
+                if (provider != null) return provider;
+            }
         }
         return null;
+    }
+
+    @Nullable
+    private static JSONArray descriptionSections(JSONObject response) {
+        JSONObject sectionList = LyricsRequests.optPath(response, "contents", "sectionListRenderer");
+        return sectionList == null ? null : sectionList.optJSONArray("contents");
     }
 
     @Nullable
@@ -187,56 +195,26 @@ public final class YouTubeMusicProvider implements LyricsProvider {
 
     @Nullable
     static JSONObject navigateTimedLyricsModel(JSONObject response) {
-        try {
-            return response
-                    .getJSONObject("contents")
-                    .getJSONObject("elementRenderer")
-                    .getJSONObject("newElement")
-                    .getJSONObject("type")
-                    .getJSONObject("componentType")
-                    .getJSONObject("model")
-                    .getJSONObject("timedLyricsModel")
-                    .getJSONObject("lyricsData");
-        } catch (Exception ex) {
-            Logger.printDebug(() -> "Could not navigate YTMusic timed lyrics model", ex);
-        }
-        return null;
+        return LyricsRequests.optPath(response, "contents", "elementRenderer", "newElement",
+                "type", "componentType", "model", "timedLyricsModel", "lyricsData");
     }
 
     @Nullable
     static String extractPlainTextLyrics(JSONObject response) {
-        try {
-            final JSONArray sectionContents = response
-                    .getJSONObject("contents")
-                    .getJSONObject("sectionListRenderer")
-                    .getJSONArray("contents");
-            for (int i = 0; i < sectionContents.length(); i++) {
-                JSONObject shelf = sectionContents.optJSONObject(i);
-                if (shelf == null) {
-                    continue;
+        JSONArray sectionContents = descriptionSections(response);
+        if (sectionContents == null) return null;
+        for (int i = 0; i < sectionContents.length(); i++) {
+            JSONObject description = LyricsRequests.optPath(sectionContents.optJSONObject(i),
+                    "musicDescriptionShelfRenderer", "description");
+            JSONArray runs = description == null ? null : description.optJSONArray("runs");
+            if (runs != null && runs.length() > 0) {
+                StringBuilder text = new StringBuilder();
+                for (int r = 0; r < runs.length(); r++) {
+                    JSONObject run = runs.optJSONObject(r);
+                    if (run != null) text.append(run.optString("text", ""));
                 }
-                JSONObject renderer = shelf.optJSONObject("musicDescriptionShelfRenderer");
-                if (renderer == null) {
-                    continue;
-                }
-                JSONObject description = renderer.optJSONObject("description");
-                if (description == null) {
-                    continue;
-                }
-                final JSONArray runs = description.optJSONArray("runs");
-                if (runs != null && runs.length() > 0) {
-                    final StringBuilder sb = new StringBuilder();
-                    for (int r = 0; r < runs.length(); r++) {
-                        JSONObject run = runs.optJSONObject(r);
-                        if (run != null) {
-                            sb.append(run.optString("text", ""));
-                        }
-                    }
-                    return sb.toString();
-                }
+                return text.toString();
             }
-        } catch (Exception ex) {
-            Logger.printDebug(() -> "Could not extract YTMusic plain text lyrics", ex);
         }
         return null;
     }
