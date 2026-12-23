@@ -1213,6 +1213,8 @@ Each response then holds more data, so titles and thumbnails may load slower."</
     <string name="morphe_dearrow_private_user_id_summary">The same user ID as SponsorBlock. This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you</string>
     <string name="morphe_dearrow_submitting_title">Submitting titles and thumbnails</string>
     <string name="morphe_dearrow_icon_title">Icon to show original title &amp; thumbnail</string>
+    <string name="morphe_dearrow_original_title_first_title">Show original title by default</string>
+    <string name="morphe_dearrow_original_title_first_summary">Show the original video title first and tap the DeArrow title icon to see its replacement. Requires the DeArrow icon for titles</string>
     <string name="morphe_dearrow_icon_entry_none">Never</string>
     <string name="morphe_dearrow_icon_entry_titles">Crowdsourced titles</string>
     <string name="morphe_dearrow_icon_entry_thumbnails">Replaced thumbnails</string>

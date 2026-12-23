@@ -176,6 +176,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting DEARROW_TITLES_SEARCH = new BooleanSetting("morphe_dearrow_titles_search", FALSE, true);
     public static final EnumSetting<DeArrowIconOption> DEARROW_ICON = new EnumSetting<>("morphe_dearrow_icon", DeArrowIconOption.TITLES_AND_THUMBNAILS, true, new DeArrowTitleIconAvailability());
     public static final BooleanSetting DEARROW_CLEAN_UP_TITLES = new BooleanSetting("morphe_dearrow_clean_up_titles", FALSE, true, new DeArrowTitleCleanupAvailability());
+    public static final BooleanSetting DEARROW_ORIGINAL_TITLE_FIRST = new BooleanSetting("morphe_dearrow_original_title_first", FALSE, true, new DeArrowTitlesAvailability());
     public static final BooleanSetting DEARROW_CASUAL_MODE = new BooleanSetting("morphe_dearrow_casual_mode", FALSE, true, new DeArrowTitlesAvailability());
     public static final BooleanSetting DEARROW_VOTE_BUTTON = new BooleanSetting("morphe_dearrow_vote_button", FALSE, true);
     public static final IntegerSetting DEARROW_VOTE_TIME_STEP = new IntegerSetting("morphe_dearrow_vote_time_step", 100, parent(DEARROW_VOTE_BUTTON));
