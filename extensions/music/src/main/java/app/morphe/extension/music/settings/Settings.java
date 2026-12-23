@@ -463,6 +463,11 @@ public class Settings extends SharedYouTubeSettings {
     // Player
     public static final BooleanSetting AB_LOOP = new BooleanSetting("morphe_music_ab_loop", FALSE);
     public static final BooleanSetting SAVE_START_TIME = new BooleanSetting("morphe_music_save_start_time", TRUE);
+    public static final BooleanSetting COMPACT_PLAYER_SHARE = new BooleanSetting("morphe_music_compact_player_share", FALSE, true);
+    public static final BooleanSetting COMPACT_PLAYER_QUEUE = new BooleanSetting("morphe_music_compact_player_queue", FALSE, true);
+    public static final BooleanSetting COMPACT_PLAYER_DEVICES = new BooleanSetting("morphe_music_compact_player_devices", FALSE, true);
+    public static final BooleanSetting COMPACT_PLAYER_PLAYLIST = new BooleanSetting("morphe_music_compact_player_playlist", FALSE, true);
+    public static final BooleanSetting COMPACT_PLAYER_LYRICS = new BooleanSetting("morphe_music_compact_player_lyrics", FALSE, true);
     public static final BooleanSetting APPLE_MUSIC_PLAYER = new BooleanSetting("morphe_music_apple_music_player", FALSE, true);
     public static final BooleanSetting SHARP_ALBUM_ART_CORNERS = new BooleanSetting("morphe_music_sharp_album_art_corners", FALSE, true);
     public static final BooleanSetting APPLE_MUSIC_ARTWORK = new BooleanSetting("morphe_music_apple_music_artwork", FALSE, true);

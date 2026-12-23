@@ -769,6 +769,28 @@ The database is licensed under the ODC Open Database License (ODbL). Entries fro
     <string name="morphe_music_fullscreen_hide_status_bar_title">Hide status bar in full-screen player</string>
     <string name="morphe_music_fullscreen_hide_status_bar_summary">Hides the status bar while the player controls are hidden</string>
     <string name="morphe_music_animated_artwork_about_summary">&lt;b>Spotify Canvas&lt;/b>&lt;br>Shows the looping Canvas video as the player background. Uses your Spotify token, the same as Spotify lyrics.&lt;br>&lt;br>&lt;b>Apple Music artwork&lt;/b>&lt;br>Shows the animated album artwork over the player artwork.&lt;br>&lt;br>&lt;b>Yandex Music video shots&lt;/b>&lt;br>Shows the looping video shot as the player background. No account is needed, but Yandex Music is not available in all countries.&lt;br>&lt;br>&lt;b>Preferred artwork&lt;/b>&lt;br>If more than one is enabled, the preferred artwork is used when the song has it. Animated artwork is not shown while the player shows a video.&lt;br>&lt;br>&lt;b>Full-screen player&lt;/b>&lt;br>Shows the animated artwork of all sources as the player background. The player controls are hidden after 5 seconds, or when the artwork is tapped, and a bar shows the song, the live lyrics and the progress. Tap to show the controls again, or tap the lyrics to open them.&lt;br>&lt;br>&lt;b>Glass action buttons&lt;/b>&lt;br>Draws the action buttons of the player, such as like and share, as glass capsules. Works with or without animated artwork.&lt;br>&lt;br>&lt;b>Disclaimer&lt;/b>&lt;br>Spotify Canvas uses an unofficial Spotify API with your Spotify account. Use it with caution</string>
+    <!-- layout.compactplayer.compactPlayerLayoutPatch -->
+    <string name="morphe_music_compact_player_screen_title">Custom player layout</string>
+    <string name="morphe_music_compact_player_screen_summary">Choose which player controls to reposition</string>
+    <string name="morphe_music_compact_player_share_action">Share</string>
+    <string name="morphe_music_compact_player_queue_action">Queue</string>
+    <string name="morphe_music_compact_player_devices_action">Devices</string>
+    <string name="morphe_music_compact_player_playlist_action">Add to playlist</string>
+    <string name="morphe_music_compact_player_playlist_saved">Manage saved playlists</string>
+    <string name="morphe_music_compact_player_playlist_plus">+</string>
+    <string name="morphe_music_compact_player_playlist_check">&#x2713;</string>
+    <string name="morphe_music_compact_player_lyrics_action">Lyrics</string>
+    <string name="morphe_music_compact_player_lyrics_open">Open lyrics</string>
+    <string name="morphe_music_compact_player_share_title">Move share button</string>
+    <string name="morphe_music_compact_player_queue_title">Queue shortcut</string>
+    <string name="morphe_music_compact_player_devices_title">Move device button</string>
+    <string name="morphe_music_compact_player_playlist_title">Playlist button by song title</string>
+    <string name="morphe_music_compact_player_lyrics_title">Lyrics below the player</string>
+    <string name="morphe_music_compact_player_share_summary">Places the share action below the playback controls, on the right</string>
+    <string name="morphe_music_compact_player_queue_summary">Places an Up next shortcut below the playback controls, on the right</string>
+    <string name="morphe_music_compact_player_devices_summary">Places the Cast device action below the playback controls, on the left</string>
+    <string name="morphe_music_compact_player_playlist_summary">Places the playlist action next to the song title. Shows a checkmark when the app reports a saved state</string>
+    <string name="morphe_music_compact_player_lyrics_summary">Shows a preview of available third-party lyrics and a shortcut to the full lyrics panel below the playback controls</string>
     <!-- layout.applemusicplayer.appleMusicPlayerPatch -->
     <string name="morphe_music_apple_music_player_title">Apple Music player</string>
     <string name="morphe_music_apple_music_player_summary">Shows song artwork edge to edge at the top of the player, blended into the background. Music videos are not changed</string>
