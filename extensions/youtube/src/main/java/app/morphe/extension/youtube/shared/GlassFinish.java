@@ -23,6 +23,7 @@ public final class GlassFinish {
     private static final int RIM_COLOR = 0x33FFFFFF;
     private static final float RIM_WIDTH_DP = 0.7f;
 
+    private final boolean showRim;
     private final Paint tintPaint = new Paint();
     private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -31,6 +32,11 @@ public final class GlassFinish {
     private float shaderBottom = Float.NaN;
 
     public GlassFinish() {
+        this(true);
+    }
+
+    public GlassFinish(boolean showRim) {
+        this.showRim = showRim;
         rimPaint.setStyle(Paint.Style.STROKE);
         rimPaint.setColor(RIM_COLOR);
     }
@@ -70,8 +76,10 @@ public final class GlassFinish {
         sheenPaint.setAlpha(alpha);
         rimPaint.setAlpha(Color.alpha(RIM_COLOR) * alpha / 255);
         canvas.drawRect(bounds, sheenPaint);
-        // Half of the stroke is outside the shape, which the canvas is clipped to.
-        rimPaint.setStrokeWidth(RIM_WIDTH_DP * density * 2);
-        canvas.drawPath(shape, rimPaint);
+        if (showRim) {
+            // Half of the stroke is outside the shape, which the canvas is clipped to.
+            rimPaint.setStrokeWidth(RIM_WIDTH_DP * density * 2);
+            canvas.drawPath(shape, rimPaint);
+        }
     }
 }

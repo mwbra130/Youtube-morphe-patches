@@ -44,6 +44,7 @@ val glassPlayerControlButtonsPatch = patch(
     execute {
         addPlayerOverlayPreferences(
             SwitchPreference("morphe_glass_player_control_buttons", summary = true),
+            SwitchPreference("morphe_hide_glass_player_control_outline"),
             ListPreference(
                 key = "morphe_glass_player_control_buttons_tint",
                 tag = "app.morphe.extension.youtube.settings.preference.GlassTintPreference",
