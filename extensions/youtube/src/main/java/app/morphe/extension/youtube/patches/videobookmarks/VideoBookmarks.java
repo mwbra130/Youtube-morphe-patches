@@ -59,6 +59,13 @@ public final class VideoBookmarks {
             this.bookmarks = bookmarks;
         }
 
+        /**
+         * @return The title, or the video id if no title was saved.
+         */
+        String displayTitle() {
+            return title.isEmpty() ? videoId : title;
+        }
+
         long lastCreatedMillis() {
             long last = 0;
             for (Bookmark bookmark : bookmarks) {
@@ -155,6 +162,10 @@ public final class VideoBookmarks {
         }
     }
 
+    public static void removeAll(String videoId) {
+        prefs.edit().remove(videoId).apply();
+    }
+
     record BookmarkKey(String videoId, long timeMillis, long createdMillis) {
         static BookmarkKey of(Video video, Bookmark bookmark) {
             return new BookmarkKey(video.videoId, bookmark.timeMillis, bookmark.createdMillis);
@@ -188,7 +199,7 @@ public final class VideoBookmarks {
 
     private static void save(Video video) {
         if (video.bookmarks.isEmpty()) {
-            prefs.edit().remove(video.videoId).apply();
+            removeAll(video.videoId);
             return;
         }
 
