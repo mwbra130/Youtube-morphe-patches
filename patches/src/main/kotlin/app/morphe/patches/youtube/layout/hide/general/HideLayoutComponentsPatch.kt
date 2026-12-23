@@ -541,6 +541,9 @@ val hideLayoutComponentsPatch = patch(
                         SwitchPreference("morphe_hide_account_menu_downloads"),
                         SwitchPreference("morphe_hide_account_menu_liked_videos"),
                         SwitchPreference("morphe_hide_account_menu_watch_later"),
+                        SwitchPreference("morphe_hide_library_channel_info", summary = true),
+                        SwitchPreference("morphe_hide_history_shelf"),
+                        SwitchPreference("morphe_hide_library_movies"),
                         SwitchPreference("morphe_hide_account_menu_privacy_tos_footer")
                     )
                 )
@@ -551,7 +554,6 @@ val hideLayoutComponentsPatch = patch(
             SwitchPreference("morphe_hide_album_cards", summary = true),
             SwitchPreference("morphe_hide_artist_cards", summary = true),
             SwitchPreference("morphe_hide_course_cards"),
-            SwitchPreference("morphe_hide_history_shelf"),
             SwitchPreference("morphe_hide_horizontal_shelves", summary = true),
             SwitchPreference("morphe_hide_image_shelf", summary = true),
             SwitchPreference("morphe_hide_live_streams", summary = true),

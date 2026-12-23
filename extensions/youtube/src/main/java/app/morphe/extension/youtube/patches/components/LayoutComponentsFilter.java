@@ -531,6 +531,8 @@ public final class LayoutComponentsFilter extends Filter {
     private final StringFilterGroup expandableMetadata;
     private final ByteArrayFilterGroup summaryCardBuffer;
     private final StringFilterGroup exploreTopicsShelf;
+    private final StringFilterGroup libraryChannelInfo;
+    private final ByteArrayFilterGroup libraryMovies;
     private final StringFilterGroup libraryItem;
     private final ByteArrayFilterGroupList libraryItemGroupList = new ByteArrayFilterGroupList();
     private final StringFilterGroup linearLayout;
@@ -585,6 +587,15 @@ public final class LayoutComponentsFilter extends Filter {
 
         // Built-in items of the 'You' tab, such as 'Downloads'. They are lockups, so the bottom menu
         // filter can't match their names. The settings are checked by the buffer groups.
+        libraryChannelInfo = new StringFilterGroup(
+                Settings.HIDE_LIBRARY_CHANNEL_INFO,
+                "page_header.e"
+        );
+        libraryMovies = new ByteArrayFilterGroup(
+                Settings.HIDE_LIBRARY_MOVIES,
+                "FEpurchases"
+        );
+
         libraryItem = new StringFilterGroup(
                 null,
                 "video_lockup_with_attachment.e"
@@ -1059,6 +1070,8 @@ public final class LayoutComponentsFilter extends Filter {
                 "web_result_panel"
         );
 
+        addPathCallbacks(libraryChannelInfo);
+
         addPathCallbacks(
                 artistCard,
                 audioTrackButton,
@@ -1288,6 +1301,13 @@ public final class LayoutComponentsFilter extends Filter {
         return false;
     }
 
+    static boolean isLibraryPage(ContextInterface contextInterface) {
+        return "FElibrary".equals(browseId)
+                && NavigationButton.getSelectedNavigationButton(contextInterface) == NavigationButton.LIBRARY
+                && !NavigationBar.isSearchBarActive()
+                && !NavigationBar.isBackButtonVisible();
+    }
+
     @Override
     public boolean isFiltered(ContextInterface contextInterface,
                               String identifier,
@@ -1403,6 +1423,16 @@ public final class LayoutComponentsFilter extends Filter {
                     return false;
                 }
             }
+        }
+
+        if (matchedGroup == libraryChannelInfo) {
+            return contentIndex == 0 && isLibraryPage(contextInterface);
+        }
+
+        if (matchedGroup == libraryItem && isLibraryPage(contextInterface)
+                && (RenderNextElementsPatch.isRenderNextContext(contextInterface) || isLockupRoot(path))
+                && libraryMovies.check(buffer).isFiltered()) {
+            return true;
         }
 
         if (matchedGroup == libraryItem) {

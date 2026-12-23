@@ -181,8 +181,10 @@ public final class HorizontalShelvesFilter extends Filter {
         if (contentIndex != 0) {
             return false;
         }
-        if (generalBuffers.check(buffer).isFiltered()) {
-            return true;
+        var generalResult = generalBuffers.check(buffer);
+        if (generalResult.isFiltered()) {
+            return generalResult.getSetting() != Settings.HIDE_HISTORY_SHELF
+                    || LayoutComponentsFilter.isLibraryPage(contextInterface);
         }
         // The movies of the Movies page are its content.
         final String browseId = LayoutComponentsFilter.browseId;
