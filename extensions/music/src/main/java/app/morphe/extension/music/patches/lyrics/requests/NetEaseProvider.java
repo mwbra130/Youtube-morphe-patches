@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -71,12 +72,13 @@ public final class NetEaseProvider implements LyricsProvider {
     private static final String clientSign = generateClientSign();
     private static final String osver = "Microsoft-Windows-10--build-" + (20000 + RANDOM.nextInt(10000)) + "-64bit";
     private static final String mode = MOTHERBOARD_MODES[RANDOM.nextInt(MOTHERBOARD_MODES.length)];
-    private static final Map<String, String> cookieJar = new HashMap<>();
+    private static final Map<String, String> cookieJar = new ConcurrentHashMap<>();
     private static final Pattern YRC_LINE = Pattern.compile("^\\[(\\d+),(\\d+)](.*)");
     private static final Pattern YRC_WORD = Pattern.compile("\\((\\d+),(\\d+),\\d+\\)([^()]*)");
     private static final Pattern LRC_TIME = Pattern.compile("\\[(\\d+):(\\d{2})(?:[.:](\\d{1,3}))?]");
     private static final Pattern RICH_JSON = Pattern.compile("^\\s*\\{\"");
-    private static boolean initialized;
+    private static volatile boolean initialized;
+    private static final NetEaseLoginBackoff loginBackoff = new NetEaseLoginBackoff();
 
     /** YRC files carry the credits as JSON lines mixed in with the timed lines. */
     private static List<String> parseYrcCredits(String yrc) {
@@ -304,10 +306,12 @@ public final class NetEaseProvider implements LyricsProvider {
         return builder.toString();
     }
 
-    private static void ensureInit() {
+    private static synchronized void ensureInit() {
         if (initialized) {
             return;
         }
+        if (cookieJar.isEmpty()) resetPreCookies();
+        if (!loginBackoff.canAttempt(monotonicMillis())) return;
         resetPreCookies();
         try {
             String username = getAnonimousUsername();
@@ -320,9 +324,15 @@ public final class NetEaseProvider implements LyricsProvider {
                 cookieJar.put("WNMCID", randomChars(6, "abcdefghijklmnopqrstuvwxyz") + "." + System.currentTimeMillis() + ".01.0");
             }
             initialized = true;
+            loginBackoff.reset();
         } catch (Exception ex) {
+            loginBackoff.failed(monotonicMillis());
             Logger.printInfo(() -> "NetEase anonymous login error", ex);
         }
+    }
+
+    private static long monotonicMillis() {
+        return System.nanoTime() / 1_000_000L;
     }
 
     private static void resetPreCookies() {
@@ -373,8 +383,10 @@ public final class NetEaseProvider implements LyricsProvider {
         JSONObject root = new JSONObject(decrypted);
         String code = String.valueOf(root.opt("code"));
         if ("301".equals(code) || "401".equals(code)) {
-            initialized = false;
-            cookieJar.clear();
+            synchronized (NetEaseProvider.class) {
+                initialized = false;
+                cookieJar.clear();
+            }
             throw new IOException("NetEase session invalid: " + decrypted);
         }
         return root;
