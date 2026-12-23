@@ -371,6 +371,8 @@ public final class LyricsPanelView extends FrameLayout
     private boolean shareExportInProgress;
     private final ProgressBar progressBar;
     private final TextView transcribePromptView;
+    private final TextView emptyImportView;
+    private final LinearLayout emptyActions;
     private final TextView jumpToCurrentView;
     private final LyricsFullscreenController fullscreenController;
 
@@ -856,7 +858,25 @@ public final class LyricsPanelView extends FrameLayout
         promptParams.rightMargin = Dim.dp32;
         // Clears the pinned button row, which is where the rest of the panel puts its controls.
         promptParams.bottomMargin = Dim.dp(200);
-        addView(transcribePromptView, promptParams);
+        emptyActions = new LinearLayout(context);
+        emptyActions.setVisibility(GONE);
+        emptyActions.setOrientation(LinearLayout.VERTICAL);
+        emptyActions.setGravity(Gravity.CENTER);
+        emptyActions.addView(transcribePromptView, new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        emptyImportView = new TextView(context);
+        LyricsViewSupport.applyFooterStyle(emptyImportView);
+        emptyImportView.setText(str("morphe_music_lyrics_empty_import_action"));
+        emptyImportView.setGravity(Gravity.CENTER);
+        emptyImportView.setVisibility(GONE);
+        emptyImportView.setOnClickListener(view ->
+                LyricsSearchDialog.show(getContext(), LyricsManager.getInstance(), this));
+        ViewAnimations.applyPressEffect(emptyImportView);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        actionParams.topMargin = Dim.dp16;
+        emptyActions.addView(emptyImportView, actionParams);
+        addView(emptyActions, promptParams);
 
         // Added last, and outside the scroll view, so the buttons stay pinned at the
         // bottom while the lyrics scroll behind them, the way the app does it.
@@ -1645,7 +1665,13 @@ public final class LyricsPanelView extends FrameLayout
                     break;
                 case LOADED:
                     if (newLyrics == null || newLyrics.isEmpty()) {
-                        setOverlayVisible(false);
+                        clearLines();
+                        if (showEmptyStatePrompt(false)) {
+                            setOverlayVisible(true);
+                            showOnlyRefreshButton();
+                        } else {
+                            setOverlayVisible(false);
+                        }
                         if (refreshInProgress) {
                             refreshInProgress = false;
                             updateRefreshLabel();
@@ -2093,6 +2119,7 @@ public final class LyricsPanelView extends FrameLayout
         offsetSliderBarView.setTextColor(color);
         LyricsViewSupport.applyFooterStyle(footerView);
         LyricsViewSupport.applyFooterStyle(transcribePromptView);
+        LyricsViewSupport.applyFooterStyle(emptyImportView);
         retintButton(translateView);
         retintButton(romanizeView);
         retintButton(dualPillView);
@@ -4871,11 +4898,15 @@ public final class LyricsPanelView extends FrameLayout
                   ? "morphe_music_lyrics_transcribe_prompt"
                   : "morphe_music_lyrics_none_available"));
         transcribePromptView.setVisibility(VISIBLE);
+        emptyImportView.setVisibility(VISIBLE);
+        emptyActions.setVisibility(VISIBLE);
         progressBar.setVisibility(GONE);
         return true;
     }
 
     private void hideTranscribePrompt() {
+        emptyImportView.setVisibility(GONE);
+        emptyActions.setVisibility(GONE);
         if (transcribePromptView.getVisibility() != GONE) {
             transcribePromptView.setVisibility(GONE);
         }
@@ -5507,7 +5538,7 @@ public final class LyricsPanelView extends FrameLayout
     }
 
     View getTranscribePromptView() {
-        return transcribePromptView;
+        return emptyActions;
     }
 
     ViewGroup getButtonRow() {
@@ -6980,6 +7011,7 @@ public final class LyricsPanelView extends FrameLayout
         creditView.setTypeface(LyricsFontManager.regularOrMainTypeface());
         LyricsViewSupport.applyFooterStyle(footerView);
         LyricsViewSupport.applyFooterStyle(transcribePromptView);
+        LyricsViewSupport.applyFooterStyle(emptyImportView);
         lastBuiltInPlaceSignature = null;
         Lyrics current = lyrics;
         if (current != null && !current.isEmpty()) {
