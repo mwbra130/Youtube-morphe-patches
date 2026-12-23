@@ -414,7 +414,7 @@ public final class MusicGlassNavigationBar {
      * @param tabView The view of the button.
      */
     public static void navigationTabCreated(View tabView) {
-        if (!ENABLED && !MusicGlassMiniplayer.ENABLED) return;
+        if (!ENABLED && !MusicGlassMiniplayer.ENABLED && !TopMiniplayerProgress.ENABLED) return;
 
         try {
             if (tabView.getParent() instanceof ViewGroup tabs
@@ -424,6 +424,7 @@ public final class MusicGlassNavigationBar {
                     apply(pivotBar);
                 }
                 MusicGlassMiniplayer.findMiniplayer(pivotBar);
+                TopMiniplayerProgress.findMiniplayer(pivotBar);
             }
         } catch (Exception ex) {
             Logger.printException(() -> "navigationTabCreated failure", ex);

@@ -33,6 +33,7 @@ import app.morphe.patches.music.misc.settings.PreferenceScreen
 import app.morphe.patches.music.misc.settings.settingsPatch
 import app.morphe.patches.music.misc.toolbar.addToolbarButton
 import app.morphe.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
+import app.morphe.patches.music.video.information.musicVideoInformationPatch
 import app.morphe.patches.music.shared.MUSIC_PLAYBACK_CONTROLS_TIME_BAR_CLASS_TYPE
 import app.morphe.patches.shared.misc.fix.proto.addParseWithRegistryMethod
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
@@ -73,6 +74,7 @@ val navigationBarPatch = patch(
         miniplayerColorHookPatch,
         // If a song plays, for the spinning artwork of the glass miniplayer.
         mediaSessionHookPatch,
+        musicVideoInformationPatch,
         fixProtoLibraryPatch,
         versionCheckPatch
     )
@@ -144,6 +146,10 @@ val navigationBarPatch = patch(
                     )
                 )
             )
+        )
+
+        PreferenceScreen.MINIPLAYER.addPreferences(
+            SwitchPreference("morphe_music_miniplayer_top_progress", summary = true)
         )
 
         PreferenceScreen.MINIPLAYER_GLASS.addPreferences(
