@@ -67,18 +67,24 @@ record NiconicoComment(String id, String text, List<Segment> segments, boolean m
     static final class Segment {
         final String text;
         final String imageUrl;
+        final boolean translated;
 
-        private Segment(String text, String imageUrl) {
+        private Segment(String text, String imageUrl, boolean translated) {
             this.text = text;
             this.imageUrl = imageUrl;
+            this.translated = translated;
         }
 
         static Segment text(String text) {
-            return new Segment(text, "");
+            return new Segment(text, "", false);
+        }
+
+        static Segment translation(String text) {
+            return new Segment(text, "", true);
         }
 
         static Segment emoji(String fallbackText, String imageUrl) {
-            return new Segment(fallbackText, imageUrl);
+            return new Segment(fallbackText, imageUrl, false);
         }
 
         boolean isEmoji() {

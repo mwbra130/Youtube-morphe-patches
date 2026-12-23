@@ -8,6 +8,7 @@
 package app.morphe.extension.youtube.niconicocomments;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -110,6 +111,25 @@ public class NiconicoCommentTranslatorTest {
                 comment, "Good morning", TranslationStyle.TRANSLATED_AND_ORIGINAL);
         assertEquals("(Good morning) ", translatedAndOriginal.segments().get(0).text);
         assertEquals("https://example.com/wave.png", translatedAndOriginal.segments().get(1).imageUrl);
+    }
+
+    @Test
+    public void identifiesTranslatedSegmentsSeparatelyFromOriginalText() {
+        NiconicoComment original = new NiconicoComment("1", "おはよう", false, 0, 0);
+        NiconicoComment both = NiconicoCommentTranslator.applyTranslation(
+                original, "Good morning", TranslationStyle.ORIGINAL_AND_TRANSLATED);
+        assertFalse(both.segments().get(0).translated);
+        assertTrue(both.segments().get(1).translated);
+
+        NiconicoComment reverse = NiconicoCommentTranslator.applyTranslation(
+                original, "Good morning", TranslationStyle.TRANSLATED_AND_ORIGINAL);
+        assertTrue(reverse.segments().get(0).translated);
+        assertFalse(reverse.segments().get(1).translated);
+
+        NiconicoComment translatedOnly = NiconicoCommentTranslator.applyTranslation(
+                original, "Good morning", TranslationStyle.TRANSLATED_ONLY);
+        assertTrue(translatedOnly.segments().get(0).translated);
+        assertFalse(original.segments().get(0).translated);
     }
 
     @Test

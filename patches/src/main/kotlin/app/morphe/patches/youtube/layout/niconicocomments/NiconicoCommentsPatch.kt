@@ -128,6 +128,12 @@ val niconicoCommentsPatch = patch(
                         sorting = Sorting.UNSORTED,
                         preferences = setOf(
                             SwitchPreference("morphe_niconico_comments_translate", summary = true),
+                            SwitchPreference("morphe_niconico_comments_custom_translation_color", summary = true),
+                            TextPreference(
+                                "morphe_niconico_comments_translation_color",
+                                tag = "app.morphe.extension.shared.settings.preference.ColorPickerPreference",
+                                inputType = InputType.TEXT_CAP_CHARACTERS,
+                            ),
                             ListPreference(
                                 "morphe_niconico_comments_translate_style",
                                 titleKey = "morphe_live_chat_translate_style_title",

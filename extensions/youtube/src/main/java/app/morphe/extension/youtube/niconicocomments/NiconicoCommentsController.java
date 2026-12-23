@@ -436,6 +436,7 @@ public final class NiconicoCommentsController {
         view.setPictureInPicture(pictureInPicture);
         view.setCommentFontSizeSp(SeekBarPreference.clampToRange(getFontSizeSetting()));
         view.setCommentFontColor(getFontColor());
+        view.setTranslationColor(getTranslationColor());
         view.setCommentOpacityPercent(SeekBarPreference.clampToRange(Settings.NICONICO_COMMENTS_OPACITY));
         view.setTravelDurationSeconds(SeekBarPreference.clampToRange(getTravelDurationSetting()));
         view.setDisplayAreaPercent(SeekBarPreference.clampToRange(getDisplayAreaSetting()));
@@ -462,6 +463,17 @@ public final class NiconicoCommentsController {
             Logger.printException(() -> "Invalid comment font color", ex);
             Settings.NICONICO_COMMENTS_FONT_COLOR.resetToDefault();
             return Color.parseColor(Settings.NICONICO_COMMENTS_FONT_COLOR.defaultValue);
+        }
+    }
+
+    private static int getTranslationColor() {
+        if (!Settings.NICONICO_COMMENTS_CUSTOM_TRANSLATION_COLOR.get()) return Color.TRANSPARENT;
+        try {
+            return Color.parseColor(Settings.NICONICO_COMMENTS_TRANSLATION_COLOR.get()) | 0xFF000000;
+        } catch (IllegalArgumentException ex) {
+            Logger.printException(() -> "Invalid translation font color", ex);
+            Settings.NICONICO_COMMENTS_TRANSLATION_COLOR.resetToDefault();
+            return Color.parseColor(Settings.NICONICO_COMMENTS_TRANSLATION_COLOR.defaultValue);
         }
     }
 

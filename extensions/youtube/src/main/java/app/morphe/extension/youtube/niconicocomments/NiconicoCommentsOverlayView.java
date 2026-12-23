@@ -100,6 +100,7 @@ final class NiconicoCommentsOverlayView extends View {
     private float requestedRefreshRate;
     private int fontSizeSp = SeekBarPreference.clampToRange(Settings.NICONICO_COMMENTS_FONT_SIZE);
     private int fontColor = Color.WHITE;
+    private int translationColor = Color.TRANSPARENT;
     private int opacityPercent = SeekBarPreference.clampToRange(Settings.NICONICO_COMMENTS_OPACITY);
     private int displayAreaPercent = SeekBarPreference.clampToRange(Settings.NICONICO_COMMENTS_DISPLAY_AREA);
     private float laneHeight;
@@ -201,6 +202,12 @@ final class NiconicoCommentsOverlayView extends View {
         // Perceived brightness (ITU-R BT.601 weights), from 0 to 255.
         final int luminance = (299 * r + 587 * g + 114 * b) / 1000;
         return luminance < DARK_TEXT_MAX_LUMINANCE ? Color.WHITE : Color.BLACK;
+    }
+
+    void setTranslationColor(int nextTranslationColor) {
+        if (translationColor == nextTranslationColor) return;
+        translationColor = nextTranslationColor;
+        invalidate();
     }
 
     void setCommentOpacityPercent(int nextOpacityPercent) {
@@ -393,9 +400,6 @@ final class NiconicoCommentsOverlayView extends View {
                 );
             }
 
-            final int textColor = comment.membership() ? MEMBERSHIP_COLOR : fontColor;
-            fillPaint.setColor(applyOpacity(textColor));
-            strokePaint.setColor(applyOpacity(strokeColorFor(textColor)));
             drawCommentSegments(canvas, comment, x, y);
         }
 
@@ -537,7 +541,12 @@ final class NiconicoCommentsOverlayView extends View {
             float baseline
     ) {
         float x = startX;
+        final int originalColor = comment.membership() ? MEMBERSHIP_COLOR : fontColor;
         for (NiconicoComment.Segment segment : comment.segments()) {
+            final int textColor = segment.translated && translationColor != Color.TRANSPARENT
+                    ? translationColor : originalColor;
+            fillPaint.setColor(applyOpacity(textColor));
+            strokePaint.setColor(applyOpacity(strokeColorFor(textColor)));
             if (!segment.isEmoji()) {
                 canvas.drawText(segment.text, x, baseline, strokePaint);
                 canvas.drawText(segment.text, x, baseline, fillPaint);

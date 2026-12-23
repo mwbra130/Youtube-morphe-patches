@@ -221,9 +221,9 @@ final class NiconicoCommentTranslator {
         List<NiconicoComment.Segment> segments = new ArrayList<>();
         if (style == TranslationStyle.ORIGINAL_AND_TRANSLATED) {
             segments.addAll(original.segments());
-            segments.add(NiconicoComment.Segment.text(" (" + translatedText + ")"));
+            segments.add(NiconicoComment.Segment.translation(" (" + translatedText + ")"));
         } else if (style == TranslationStyle.TRANSLATED_AND_ORIGINAL) {
-            segments.add(NiconicoComment.Segment.text("(" + translatedText + ") "));
+            segments.add(NiconicoComment.Segment.translation("(" + translatedText + ") "));
             segments.addAll(original.segments());
         } else {
             List<NiconicoComment.Segment> leadingEmojis = new ArrayList<>();
@@ -242,9 +242,9 @@ final class NiconicoCommentTranslator {
             }
             segments.addAll(leadingEmojis);
             if (!leadingEmojis.isEmpty()) {
-                segments.add(NiconicoComment.Segment.text(" " + translatedText));
+                segments.add(NiconicoComment.Segment.translation(" " + translatedText));
             } else {
-                segments.add(NiconicoComment.Segment.text(translatedText));
+                segments.add(NiconicoComment.Segment.translation(translatedText));
             }
             if (!trailingEmojis.isEmpty()) {
                 segments.add(NiconicoComment.Segment.text(" "));
