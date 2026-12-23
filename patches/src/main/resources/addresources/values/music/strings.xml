@@ -199,6 +199,9 @@ Export folder: %s"</string>
 
     <!-- layout.hide.general.hideLayoutComponentsPatch -->
     <string name="morphe_music_hide_ask_for_music_shelf_title">Hide \'Ask for music\' shelf</string>
+    <string name="morphe_music_disable_layout_updates_title">Disable layout updates</string>
+    <string name="morphe_music_disable_layout_updates_summary">Prevents the app from sending layout configuration headers so the server may use older layouts</string>
+    <string name="morphe_music_disable_layout_updates_user_dialog_message">Some server-side layouts may not revert. Features or layouts may work differently while this is enabled. Disable this setting if you encounter problems.</string>
     <string name="morphe_music_hide_podcast_episode_download_button_summary">Hides the Download button in podcast show</string>
     <string name="morphe_music_hide_explore_shelf_title">Hide Explore shelf</string>
     <string name="morphe_music_hide_filter_bar_title">Hide filter bar</string>
