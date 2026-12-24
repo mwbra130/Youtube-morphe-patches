@@ -346,6 +346,7 @@ public final class GlassHeader {
 
         private void clearBarBackgrounds() {
             if (toolbar instanceof ViewGroup group) {
+                clearInnerPills(group, 0);
                 for (int i = 0; i < group.getChildCount(); i++) {
                     View child = group.getChildAt(i);
                     if (child.getWidth() > toolbar.getWidth() * 0.5f
@@ -395,6 +396,19 @@ public final class GlassHeader {
                         }
                     }
                 }
+            }
+        }
+
+        private void clearInnerPills(ViewGroup parent, int depth) {
+            if (depth > 8) return;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View child = parent.getChildAt(i);
+                if (child.getHeight() > 0 && child.getHeight() <= toolbar.getHeight()
+                        && !(child instanceof android.widget.ImageView)
+                        && child.getBackground() != null) {
+                    child.setBackground(null);
+                }
+                if (child instanceof ViewGroup group) clearInnerPills(group, depth + 1);
             }
         }
 
@@ -829,10 +843,6 @@ public final class GlassHeader {
 
         @Override
         public void getCapsule(Rect bounds, RectF capsule) {
-            if (bounds.height() > Dim.dp(96)) {
-                capsule.setEmpty();
-                return;
-            }
             float vertical = Dim.dp(2);
             float[] content = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
             if (toolbar instanceof ViewGroup group) {
@@ -854,14 +864,14 @@ public final class GlassHeader {
             float edge = Dim.dp(4);
             float left = Math.max(bounds.left + edge, bounds.left + content[0] - padding);
             float right = Math.min(bounds.right - edge, bounds.left + content[1] + padding);
-            float height = bounds.height() - 2 * vertical;
+            float height = Math.min(bounds.height(), Dim.dp(64)) - 2 * vertical;
             if (right - left < height) {
                 float center = (left + right) / 2;
                 left = Math.max(bounds.left + edge, center - height / 2);
                 right = Math.min(bounds.right - edge, left + height);
                 left = Math.max(bounds.left + edge, right - height);
             }
-            capsule.set(left, bounds.top + vertical, right, bounds.bottom - vertical);
+            capsule.set(left, bounds.top + vertical, right, bounds.top + vertical + height);
         }
 
         private void collectContent(ViewGroup parent, float offset, float toolbarWidth, float[] content) {
