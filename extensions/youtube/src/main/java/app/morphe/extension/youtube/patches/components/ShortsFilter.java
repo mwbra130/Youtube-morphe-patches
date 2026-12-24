@@ -1429,13 +1429,7 @@ public final class ShortsFilter extends Filter {
     }
 
     private static boolean isBackButtonText(View view) {
-        CharSequence description = view.getContentDescription();
-        if (description != null) {
-            String trimmed = description.toString().trim();
-            if (trimmed.equals("Back") || trimmed.equals("Navigate up")) return true;
-        }
-        return view instanceof TextView text && text.getText() != null
-                && text.getText().toString().trim().equals("Back");
+        return hasExactText(view, "Back", "Navigate up");
     }
 
     private static final Set<View> menuPolling = Collections.newSetFromMap(new WeakHashMap<>());
@@ -1449,7 +1443,7 @@ public final class ShortsFilter extends Filter {
             if (!toolbar.isAttachedToWindow()) return;
             try {
                 if (ShortsPlayerState.isOpen() && anyShortsMenuToggleOn()) {
-                    hideShortsMenuItems(toolbar.getRootView());
+                    hideShortsMenuRows(toolbar.getRootView());
                 }
             } catch (Exception ex) {
                 Logger.printException(() -> "hideShortsMenuItems failure", ex);
@@ -1497,7 +1491,7 @@ public final class ShortsFilter extends Filter {
         };
     }
 
-    private static void hideShortsMenuItems(@Nullable View root) {
+    private static void hideShortsMenuRows(@Nullable View root) {
         if (root == null) return;
         List<View> rows = new ArrayList<>();
         List<String> labels = new ArrayList<>();
@@ -1609,10 +1603,42 @@ public final class ShortsFilter extends Filter {
     }
 
     private static boolean isShortsDropdownText(View view) {
+        return hasExactText(view, "Shorts");
+    }
+
+    private static boolean hasExactText(View view, String... labels) {
         CharSequence description = view.getContentDescription();
-        if (description != null && description.toString().trim().equals("Shorts")) return true;
-        return view instanceof TextView text && text.getText() != null
-                && text.getText().toString().trim().equals("Shorts");
+        if (description != null && Utils.equalsAny(description.toString().trim(), labels)) return true;
+        if (view instanceof TextView text && text.getText() != null
+                && Utils.equalsAny(text.getText().toString().trim(), labels)) {
+            return true;
+        }
+        AccessibilityNodeInfo node = null;
+        try {
+            node = view.createAccessibilityNodeInfo();
+            return node != null && hasExactText(node, labels, 0);
+        } catch (Exception ex) {
+            return false;
+        } finally {
+            if (node != null) node.recycle();
+        }
+    }
+
+    private static boolean hasExactText(AccessibilityNodeInfo node, String[] labels, int depth) {
+        if (depth > 4) return false;
+        CharSequence text = node.getText();
+        if (text != null && Utils.equalsAny(text.toString().trim(), labels)) return true;
+        CharSequence description = node.getContentDescription();
+        if (description != null && Utils.equalsAny(description.toString().trim(), labels)) return true;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) {
+                boolean found = hasExactText(child, labels, depth + 1);
+                child.recycle();
+                if (found) return true;
+            }
+        }
+        return false;
     }
 
     private static final ByteTrieSearch SHORTS_MESSAGE_BUTTON_ID = new ByteTrieSearch(
