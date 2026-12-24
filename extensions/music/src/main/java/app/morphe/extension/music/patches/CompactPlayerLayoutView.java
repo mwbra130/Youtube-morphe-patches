@@ -52,7 +52,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
 
     private static final String PREFIX = "morphe_music_compact_player_";
     private static final int BUTTON_HEIGHT_DP = 48;
-    private static final int BOTTOM_ROW_HEIGHT_DP = 44;
+    private static final int BOTTOM_ROW_HEIGHT_DP = 36;
     private static final int BOTTOM_ROW_SWIPE_DP = 24;
     private static final long REFRESH_MS = 350;
     private static final int QUEUE_EXPANDED_STATE = 3;
@@ -390,15 +390,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 });
             }
             setShown(toolbar, wantsToolbar);
-            setShown(bottomRow, canQueue || wantsLyrics);
+            setShown(bottomRow, wantsLyrics);
             setShown(this, wantsToolbar || wantsLyrics);
-            if (canQueue || wantsLyrics) {
-                setText(bottomRowLabel, str(PREFIX + (canQueue ? "queue_action" : "lyrics_action")));
-                bottomRow.setContentDescription(str(PREFIX + (canQueue ? "queue_gesture" : "lyrics_gesture")));
-                bottomRow.setOnClickListener(canQueue
-                        ? view -> queue.performClick()
-                        : view -> LyricsPanelInstaller.openLyricsTab());
-            }
 
             View playlistSource = null;
             if ((nativePlaylist != null || playlistCommand != null) && title != null && placePlaylist(title)) {
@@ -472,6 +465,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         background.setColor(0x16ffffff);
         bottomRow.setBackground(background);
         bottomRowLabel = new TextView(context);
+        bottomRowLabel.setText(str(PREFIX + "lyrics_action"));
         bottomRowLabel.setTextColor(Color.WHITE);
         bottomRowLabel.setTextSize(14);
         bottomRowLabel.setSingleLine(true);
@@ -482,6 +476,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         expand.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         bottomRow.addView(expand, new LinearLayout.LayoutParams(-2, -2));
         bottomRow.setFocusable(true);
+        bottomRow.setContentDescription(str(PREFIX + "lyrics_gesture"));
+        bottomRow.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
         bottomRow.setOnTouchListener(new OnTouchListener() {
             private float downX;
             private float downY;
