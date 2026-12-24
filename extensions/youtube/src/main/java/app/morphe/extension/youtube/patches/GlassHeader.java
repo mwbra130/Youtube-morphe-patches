@@ -69,10 +69,15 @@ public final class GlassHeader {
         if (depth > 24 || !view.isShown()) return;
         View root = view.getRootView();
         for (View existing : applied) {
-            if (existing != view && existing.isShown()
+            if (existing != view && existing.isShown() && existing.getAlpha() > 0.01f
                     && existing.getWidth() > root.getWidth() * 0.7f
                     && existing.getRootView() == root) {
-                return;
+                int[] existingLocation = new int[2];
+                existing.getLocationOnScreen(existingLocation);
+                if (existingLocation[1] <= Dim.dp(160)
+                        && existingLocation[1] + existing.getHeight() > 0) {
+                    return;
+                }
             }
         }
         if (view.getClass().getName().contains("Toolbar")
@@ -252,7 +257,8 @@ public final class GlassHeader {
                 for (int i = 0; i < group.getChildCount(); i++) {
                     View child = group.getChildAt(i);
                     if (child.getWidth() > toolbar.getWidth() * 0.5f
-                            && child.getBackground() != null) {
+                            && child.getBackground() != null
+                            && !containsEditText(child)) {
                         child.setBackground(null);
                     }
                 }
@@ -434,6 +440,7 @@ public final class GlassHeader {
                     || isInsideToolbar(view) || commentsApplied.contains(view)) return;
             if (view.getWidth() > toolbar.getWidth() * 0.7f
                     && view.getHeight() >= Dim.dp(40) && view.getHeight() <= Dim.dp(96)
+                    && !isInsideRecycler(view)
                     && hasCommentsHeaderText(view)) {
                 commentsApplied.add(view);
                 GlassHeader.apply(view);
@@ -477,7 +484,7 @@ public final class GlassHeader {
         private boolean hasCommentsHeaderText(View view, int depth) {
             if (depth > 8) return false;
             if (view instanceof TextView text && text.getText() != null
-                    && text.getText().toString().trim().startsWith("Comments")) {
+                    && text.getText().toString().trim().matches("Comments\\s+\\d.*")) {
                 return true;
             }
             if (view instanceof ViewGroup group) {
@@ -498,8 +505,9 @@ public final class GlassHeader {
                 view.getLocationOnScreen(location);
                 int[] toolbarLocation = new int[2];
                 toolbar.getLocationOnScreen(toolbarLocation);
-                if (Math.abs(location[1] - toolbarLocation[1]) <= Dim.dp(96)
-                        && !toolbar.isShown()) {
+                if (location[1] <= Dim.dp(160)
+                        && (!toolbar.isShown() || toolbarLocation[1] > Dim.dp(160)
+                        || toolbar.getAlpha() <= 0.01f)) {
                     GlassHeader.apply(view);
                 }
             }
@@ -575,6 +583,24 @@ public final class GlassHeader {
                 if (child != null) {
                     boolean found = hasExactText(child, title, depth + 1);
                     if (found) return true;
+                }
+            }
+            return false;
+        }
+
+        private boolean isInsideRecycler(View view) {
+            for (View parent = view.getParent() instanceof View v ? v : null; parent != null;
+                    parent = parent.getParent() instanceof View v ? v : null) {
+                if (parent.getClass().getName().contains("RecyclerView")) return true;
+            }
+            return false;
+        }
+
+        private boolean containsEditText(View view) {
+            if (view instanceof android.widget.EditText) return true;
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    if (containsEditText(group.getChildAt(i))) return true;
                 }
             }
             return false;

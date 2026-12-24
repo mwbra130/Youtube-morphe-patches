@@ -39,13 +39,16 @@ public final class TapDump {
             Collections.newSetFromMap(new WeakHashMap<>());
     private static final List<String> taps = new ArrayList<>();
     private static WeakReference<View> rootRef = new WeakReference<>(null);
+    private static WeakReference<Activity> activityRef = new WeakReference<>(null);
+    private static final java.util.Map<String, Boolean> torchStates = new java.util.HashMap<>();
     private static boolean torchRegistered;
 
     public static void install(View toolbar) {
         try {
             Activity activity = activityOf(toolbar.getContext());
             if (activity == null) return;
-            rootRef = new WeakReference<>(toolbar.getRootView());
+            activityRef = new WeakReference<>(activity);
+            rootRef = new WeakReference<>(activity.getWindow().getDecorView());
             if (!installed.add(activity)) return;
             Window window = activity.getWindow();
             Window.Callback original = window.getCallback();
@@ -152,6 +155,8 @@ public final class TapDump {
         manager.registerTorchCallback(new CameraManager.TorchCallback() {
             @Override
             public void onTorchModeChanged(String cameraId, boolean enabled) {
+                Boolean previous = torchStates.put(cameraId, enabled);
+                if (previous == null || previous == enabled) return;
                 dump(context, "torch " + cameraId + " enabled=" + enabled);
             }
         }, null);
@@ -263,8 +268,9 @@ public final class TapDump {
                     out.append("== TAPS (").append(taps.size()).append(") ==\n");
                     for (String tap : taps) out.append(tap).append('\n');
                 }
-                View root = rootRef.get();
-                if (root != null) {
+                Activity activity = activityRef.get();
+                View root = activity != null ? activity.getWindow().getDecorView() : rootRef.get();
+                if (root != null && root.getWidth() > 0) {
                     out.append("== VIEW HIERARCHY ==\n");
                     int[] lines = {0};
                     dumpView(root, 0, out, lines);
@@ -275,7 +281,7 @@ public final class TapDump {
                         dumpNode(node, 0, out, nodeLines);
                     }
                 } else {
-                    out.append("no root view captured\n");
+                    out.append("no laid-out decor view captured\n");
                 }
                 String name = "morphe-dump-" + new SimpleDateFormat("yyyyMMdd-HHmmss",
                         Locale.US).format(new Date()) + ".txt";
