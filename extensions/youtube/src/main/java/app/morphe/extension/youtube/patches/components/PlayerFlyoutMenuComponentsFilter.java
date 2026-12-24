@@ -281,21 +281,21 @@ public final class PlayerFlyoutMenuComponentsFilter extends Filter {
                 )
         );
 
-        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+        shortsFlyoutMenuBufferGroupList.addAll(new ByteArrayFilterGroup(
                 Settings.HIDE_SHORTS_FLYOUT_DESCRIPTION, "Description"));
-        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+        shortsFlyoutMenuBufferGroupList.addAll(new ByteArrayFilterGroup(
                 Settings.HIDE_SHORTS_FLYOUT_SAVE_TO_PLAYLIST, "Save to playlist", "yt_outline_playlist_add_", "yt_outline_experimental_playlist_add_"));
-        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+        shortsFlyoutMenuBufferGroupList.addAll(new ByteArrayFilterGroup(
                 Settings.HIDE_SHORTS_FLYOUT_CLEAR_SCREEN, "Clear Screen", "Clear screen"));
-        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+        shortsFlyoutMenuBufferGroupList.addAll(new ByteArrayFilterGroup(
                 Settings.HIDE_SHORTS_FLYOUT_QUALITY, "yt_outline_adjust_", "yt_outline_experimental_adjust_", "quick_quality_sheet_content", "quality_sheet_header"));
-        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+        shortsFlyoutMenuBufferGroupList.addAll(new ByteArrayFilterGroup(
                 Settings.HIDE_SHORTS_FLYOUT_NOT_INTERESTED, "Not interested"));
-        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+        shortsFlyoutMenuBufferGroupList.addAll(new ByteArrayFilterGroup(
                 Settings.HIDE_SHORTS_FLYOUT_DONT_RECOMMEND_CHANNEL, "Don't recommend this channel", "Do not recommend this channel"));
-        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+        shortsFlyoutMenuBufferGroupList.addAll(new ByteArrayFilterGroup(
                 Settings.HIDE_SHORTS_FLYOUT_REPORT, "Report", "yt_outline_flag_", "yt_outline_experimental_flag_"));
-        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+        shortsFlyoutMenuBufferGroupList.addAll(new ByteArrayFilterGroup(
                 Settings.HIDE_SHORTS_FLYOUT_SEND_FEEDBACK, "Send feedback"));
     }
 
