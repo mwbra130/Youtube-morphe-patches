@@ -423,6 +423,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting GRADIENT_LOADING_SCREEN = new BooleanSetting("morphe_gradient_loading_screen", FALSE, true);
     public static final BooleanSetting FROSTED_HEADER = new BooleanSetting("morphe_frosted_header", FALSE, true);
     public static final IntegerSetting FROSTED_HEADER_OPACITY = new IntegerSetting("morphe_frosted_header_opacity", 20, true, parent(FROSTED_HEADER));
+    public static final BooleanSetting FROSTED_COMMENTS_HEADER = new BooleanSetting("morphe_frosted_comments_header", TRUE, true);
     public static final IntegerSetting RIVE_SPLASH_SCREEN_STATE = new IntegerSetting("morphe_rive_splash_screen_state", 0, false, ImportExport.EXCLUDE);
     public static final IntegerSetting RIVE_SPLASH_SCREEN_DURATION = new IntegerSetting("morphe_splash_screen_duration", 1200, true, new RiveSplashScreenDurationAvailability());
     public static final EnumSetting<HeaderLogo> HEADER_LOGO = new EnumSetting<>("morphe_header_logo", HeaderLogo.DEFAULT, true);

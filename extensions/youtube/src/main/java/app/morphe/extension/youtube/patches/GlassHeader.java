@@ -102,8 +102,19 @@ public final class GlassHeader {
     }
 
     public static void apply(View toolbar) {
+        apply(toolbar, false);
+    }
+
+    public static void applyComments(View header) {
+        apply(header, true);
+    }
+
+    private static void apply(View toolbar, boolean comments) {
+        boolean enabled = comments ? Settings.FROSTED_COMMENTS_HEADER.get()
+                : Settings.FROSTED_HEADER.get();
         if (toolbar == null || toolbar.getClass().getName().contains("Collapsing")
-                || !Settings.FROSTED_HEADER.get() || !applied.add(toolbar)) return;
+                || (!enabled && !Settings.FROSTED_COMMENTS_HEADER.get())
+                || !applied.add(toolbar)) return;
         registerLifecycle(toolbar);
 
         HeaderHost host = new HeaderHost(toolbar);
@@ -114,7 +125,7 @@ public final class GlassHeader {
 
         toolbar.getViewTreeObserver().addOnPreDrawListener(() -> {
             try {
-                if (toolbar.getBackground() != glass) {
+                if (enabled && toolbar.getBackground() != glass) {
                     toolbar.setBackground(glass);
                     glass.setAppBackground(null);
                 }
@@ -322,12 +333,57 @@ public final class GlassHeader {
             View root = toolbar.getRootView();
             if (root == null) return;
             int id = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_search_view_container");
-            View container = id == 0 ? null : root.findViewById(id);
-            if (container == null || !container.isShown()) return;
-            blendSearchPill(container, 0);
             int[] toolbarLocation = new int[2];
             toolbar.getLocationOnScreen(toolbarLocation);
-            collectSearchField(container, toolbarLocation, 0);
+            View container = id == 0 ? null : root.findViewById(id);
+            if (container != null && container.isShown()) {
+                blendSearchPill(container, 0);
+                collectSearchField(container, toolbarLocation, 0);
+                return;
+            }
+            collectTopRowSearch(root, toolbarLocation, 0);
+            collectTopRowSearch(root, toolbarLocation, 0);
+        }
+
+        private void collectTopRowSearch(View view, int[] toolbarLocation, int depth) {
+            if (depth > 24 || !view.isShown()) return;
+            int[] location = new int[2];
+            view.getLocationOnScreen(location);
+            int top = location[1] - toolbarLocation[1];
+            boolean inRow = top >= -Dim.dp(4)
+                    && top + view.getHeight() <= toolbar.getHeight() + Dim.dp(4)
+                    && view.getWidth() > 0 && view.getHeight() > 0;
+            if (inRow && (view instanceof android.widget.EditText
+                    || view.getClass().getSimpleName().equals("SearchView"))) {
+                float left = location[0] - toolbarLocation[0];
+                searchContent[0] = Math.min(searchContent[0], left);
+                searchContent[1] = Math.max(searchContent[1], left + view.getWidth());
+                for (View parent = view.getParent() instanceof View v ? v : null;
+                        parent != null && parent != toolbar.getRootView();
+                        parent = parent.getParent() instanceof View v ? v : null) {
+                    if (!(parent instanceof android.widget.EditText)) {
+                        if (parent.getBackground() != null) parent.setBackground(null);
+                        if (parent.getForeground() != null) parent.setForeground(null);
+                    }
+                    if (parent.getHeight() > toolbar.getHeight() + Dim.dp(16)) break;
+                }
+            } else if (inRow && searchContent[1] > searchContent[0]
+                    && view.getWidth() < toolbar.getWidth() * 0.6f
+                    && (view.isClickable() || isExtraTopBarControl(view))) {
+                float left = location[0] - toolbarLocation[0];
+                searchContent[0] = Math.min(searchContent[0], left);
+                searchContent[1] = Math.max(searchContent[1], left + view.getWidth());
+                if (!(view instanceof android.widget.ImageView)
+                        && !(view instanceof android.widget.EditText)) {
+                    if (view.getBackground() != null) view.setBackground(null);
+                    if (view.getForeground() != null) view.setForeground(null);
+                }
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    collectTopRowSearch(group.getChildAt(i), toolbarLocation, depth + 1);
+                }
+            }
         }
 
         private void blendSearchPill(View view, int depth) {
@@ -550,7 +606,7 @@ public final class GlassHeader {
                 String key = target.getClass().getName() + ":" + target.getId()
                         + ":" + target.getWidth() + "x" + target.getHeight();
                 if (loggedHeaders.add(key)) {
-                    Logger.printDebug(() -> Glass header unpinning sticky element: " + key
+                    Logger.printDebug(() -> "Glass header unpinning sticky element: " + key
                             + " desc=" + target.getContentDescription()
                             + " top=" + location[1] + " capsuleBottom=" + capsuleBottom);
                 }
@@ -585,7 +641,7 @@ public final class GlassHeader {
                     && !isInsideRecycler(view)
                     && hasCommentsHeaderText(view)) {
                 commentsApplied.add(view);
-                GlassHeader.apply(view);
+                GlassHeader.applyComments(view);
                 Logger.printDebug(() -> "Glass header comments header: "
                         + view.getClass().getName() + " id=" + view.getId());
                 return;
