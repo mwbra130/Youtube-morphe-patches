@@ -80,7 +80,7 @@ public final class GlassHeader {
                 }
             }
         }
-        if (view.getClass().getName().contains("Toolbar")
+        if (isToolbarClass(view)
                 && view.getWidth() > root.getWidth() * 0.7f
                 && view.getHeight() >= Dim.dp(40) && view.getHeight() <= Dim.dp(96)) {
             int[] location = new int[2];
@@ -97,8 +97,14 @@ public final class GlassHeader {
         }
     }
 
+    private static boolean isToolbarClass(View view) {
+        String name = view.getClass().getSimpleName();
+        return name.equals("Toolbar") || name.equals("MaterialToolbar");
+    }
+
     public static void apply(View toolbar) {
-        if (toolbar == null || !Settings.FROSTED_HEADER.get() || !applied.add(toolbar)) return;
+        if (toolbar == null || toolbar.getClass().getName().contains("Collapsing")
+                || !Settings.FROSTED_HEADER.get() || !applied.add(toolbar)) return;
         registerLifecycle(toolbar);
 
         HeaderHost host = new HeaderHost(toolbar);
@@ -165,6 +171,7 @@ public final class GlassHeader {
         private long lastExtraSearch;
         private boolean loggedExtra;
         private final float[] lastContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
+        private final float[] searchContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
 
         @Override
         public float getCornerRadius(RectF capsule) {
@@ -187,6 +194,11 @@ public final class GlassHeader {
             if (extraContent[1] > extraContent[0]) {
                 content[0] = Math.min(content[0], extraContent[0]);
                 content[1] = Math.max(content[1], extraContent[1]);
+            }
+            updateSearchContent();
+            if (searchContent[1] > searchContent[0]) {
+                content[0] = Math.min(content[0], searchContent[0]);
+                content[1] = Math.max(content[1], searchContent[1]);
             }
             if (content[0] != lastContent[0] || content[1] != lastContent[1]) {
                 lastContent[0] = content[0];
@@ -234,7 +246,8 @@ public final class GlassHeader {
 
         private void updateClips(int capsuleBottom) {
             for (View header : clippedHeaders) {
-                if (!header.isAttachedToWindow() || containsToolbar(header) || isInsideToolbar(header)) {
+                if (!header.isAttachedToWindow() || containsToolbar(header) || isInsideToolbar(header)
+                        || isProtectedOverlay(header)) {
                     if (header.getClipBounds() != null) header.setClipBounds(null);
                     continue;
                 }
@@ -248,6 +261,41 @@ public final class GlassHeader {
                 Rect clip = new Rect(0, clipTop, header.getWidth(), header.getHeight());
                 if (!clip.equals(header.getClipBounds())) {
                     header.setClipBounds(clip);
+                }
+            }
+        }
+
+        private void updateSearchContent() {
+            searchContent[0] = Float.POSITIVE_INFINITY;
+            searchContent[1] = Float.NEGATIVE_INFINITY;
+            View root = toolbar.getRootView();
+            if (root == null) return;
+            int id = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_search_view_container");
+            View container = id == 0 ? null : root.findViewById(id);
+            if (container == null || !container.isShown()) return;
+            int[] toolbarLocation = new int[2];
+            toolbar.getLocationOnScreen(toolbarLocation);
+            collectSearchField(container, toolbarLocation, 0);
+        }
+
+        private void collectSearchField(View view, int[] toolbarLocation, int depth) {
+            if (depth > 8 || !view.isShown()) return;
+            if (view instanceof android.widget.EditText
+                    || view.getClass().getSimpleName().equals("SearchView")) {
+                int[] location = new int[2];
+                view.getLocationOnScreen(location);
+                int top = location[1] - toolbarLocation[1];
+                if (top < toolbar.getHeight() && top + view.getHeight() > 0
+                        && view.getWidth() > 0) {
+                    float left = location[0] - toolbarLocation[0];
+                    searchContent[0] = Math.min(searchContent[0], left);
+                    searchContent[1] = Math.max(searchContent[1], left + view.getWidth());
+                }
+                return;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    collectSearchField(group.getChildAt(i), toolbarLocation, depth + 1);
                 }
             }
         }
@@ -307,6 +355,7 @@ public final class GlassHeader {
         }
 
         private void clearSolidBackground(View view) {
+            if (containsEditText(view)) return;
             Drawable background = view.getBackground();
             boolean solid = background instanceof ColorDrawable color
                     ? Color.alpha(color.getColor()) > 0
@@ -400,7 +449,8 @@ public final class GlassHeader {
             view.getLocationOnScreen(location);
             boolean overlaps = location[1] < capsuleBottom
                     && location[1] + view.getHeight() > capsuleTop;
-            if (!containsToolbar(view) && overlaps && view.getWidth() > rootWidth * 0.5f
+            if (!containsToolbar(view) && overlaps && !isProtectedOverlay(view)
+                    && view.getWidth() > rootWidth * 0.5f
                     && view.getHeight() > Dim.dp(24) && view.getHeight() < Dim.dp(360)
                     && isStationary(view, location[1])) {
                 View target = clipTarget(view, rootWidth);
@@ -498,7 +548,7 @@ public final class GlassHeader {
         private void scanToolbars(View view, int depth) {
             if (depth > 24 || !view.isShown()) return;
             if (view != toolbar && !isInsideToolbar(view)
-                    && view.getClass().getName().contains("Toolbar")
+                    && isToolbarClass(view)
                     && view.getWidth() > toolbar.getWidth() * 0.7f
                     && view.getHeight() >= Dim.dp(40) && view.getHeight() <= Dim.dp(96)) {
                 int[] location = new int[2];
@@ -606,6 +656,23 @@ public final class GlassHeader {
             return false;
         }
 
+        private boolean isProtectedOverlay(View view) {
+            if (containsEditText(view)) return true;
+            return containsTopBarControl(view, 0);
+        }
+
+        private boolean containsTopBarControl(View view, int depth) {
+            if (depth > 12 || !view.isShown()) return false;
+            CharSequence description = view.getContentDescription();
+            if (description != null && isExtraTopBarText(description.toString())) return true;
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    if (containsTopBarControl(group.getChildAt(i), depth + 1)) return true;
+                }
+            }
+            return false;
+        }
+
         private View clipTarget(View view, int rootWidth) {
             View target = view;
             for (View parent = view.getParent() instanceof View v ? v : null; parent != null;
@@ -691,6 +758,10 @@ public final class GlassHeader {
 
         @Override
         public void getCapsule(Rect bounds, RectF capsule) {
+            if (bounds.height() > Dim.dp(96)) {
+                capsule.setEmpty();
+                return;
+            }
             float vertical = Dim.dp(2);
             float[] content = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
             if (toolbar instanceof ViewGroup group) {
@@ -699,6 +770,10 @@ public final class GlassHeader {
             if (extraContent[1] > extraContent[0]) {
                 content[0] = Math.min(content[0], extraContent[0]);
                 content[1] = Math.max(content[1], extraContent[1]);
+            }
+            if (searchContent[1] > searchContent[0]) {
+                content[0] = Math.min(content[0], searchContent[0]);
+                content[1] = Math.max(content[1], searchContent[1]);
             }
             if (content[1] <= content[0]) {
                 capsule.setEmpty();
