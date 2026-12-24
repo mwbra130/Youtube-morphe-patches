@@ -23,6 +23,7 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewStub;
 import android.view.ViewTreeObserver;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -1713,10 +1714,43 @@ public final class ShortsFilter extends Filter {
     }
 
     private static boolean isShortsDropdownText(View view) {
-        CharSequence description = view.getContentDescription();
-        if (description != null && description.toString().trim().equals("Shorts")) return true;
-        return view instanceof TextView text && text.getText() != null
-                && text.getText().toString().trim().equals("Shorts");
+        return hasExactText(view, "Shorts");
     }
+
+    private static boolean hasExactText(View view, String... labels) {
+        CharSequence description = view.getContentDescription();
+        if (description != null && Utils.equalsAny(description.toString().trim(), labels)) return true;
+        if (view instanceof TextView text && text.getText() != null
+                && Utils.equalsAny(text.getText().toString().trim(), labels)) {
+            return true;
+        }
+        AccessibilityNodeInfo node = null;
+        try {
+            node = view.createAccessibilityNodeInfo();
+            return node != null && hasExactText(node, labels, 0);
+        } catch (Exception ex) {
+            return false;
+        } finally {
+            if (node != null) node.recycle();
+        }
+    }
+
+    private static boolean hasExactText(AccessibilityNodeInfo node, String[] labels, int depth) {
+        if (depth > 4) return false;
+        CharSequence text = node.getText();
+        if (text != null && Utils.equalsAny(text.toString().trim(), labels)) return true;
+        CharSequence description = node.getContentDescription();
+        if (description != null && Utils.equalsAny(description.toString().trim(), labels)) return true;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) {
+                boolean found = hasExactText(child, labels, depth + 1);
+                child.recycle();
+                if (found) return true;
+            }
+        }
+        return false;
+    }
+
 
 }
