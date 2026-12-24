@@ -24,7 +24,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -59,6 +58,20 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     private static final int LYRICS_HEIGHT_DP = 44;
     private static final int LYRICS_SWIPE_DP = 24;
     private static final long REFRESH_MS = 350;
+    private static final int QUEUE_EXPANDED_STATE = 3;
+
+    public interface QueueBehavior {
+        void patch_setState(int state);
+    }
+
+    @Nullable
+    public static Object behaviorOf(View sheet) {
+        return null;
+    }
+
+    public static int queuePeekHeight(int height) {
+        return Settings.COMPACT_PLAYER_QUEUE.get() ? 0 : height;
+    }
     private static final ByteArrayFilterGroup ACTION_BAR_TEMPLATE = new ByteArrayFilterGroup(
             null, "video_action_bar.e");
 
@@ -123,6 +136,9 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     @Nullable private LinearLayout.LayoutParams originalTitleParams;
     @Nullable private LinearLayout lyricsCard;
     @Nullable private TextView lyricsText;
+    @Nullable private View collapsedActionBar;
+    private int actionBarVisibility;
+    private int actionBarHeight;
 
     public CompactPlayerLayoutView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -132,7 +148,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     private static boolean enabled() {
         return Settings.COMPACT_PLAYER_SHARE.get() || Settings.COMPACT_PLAYER_QUEUE.get()
                 || Settings.COMPACT_PLAYER_DEVICES.get() || Settings.COMPACT_PLAYER_PLAYLIST.get()
-                || Settings.COMPACT_PLAYER_LYRICS.get();
+                || Settings.COMPACT_PLAYER_LYRICS.get() || Settings.COMPACT_PLAYER_COLLAPSE_EMPTY.get();
     }
 
     @Override
@@ -218,20 +234,82 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         return null;
     }
 
-    @Nullable
-    private View findQueue(@Nullable View tabs) {
-        if (tabs instanceof ViewGroup group && group.getChildCount() != 0) {
-            return findLocalizedAction(group.getChildAt(0), "", "default_queue_title");
+    private static boolean canExpandQueue(@Nullable View sheet) {
+        try {
+            return sheet != null && behaviorOf(sheet) instanceof QueueBehavior;
+        } catch (Exception ex) {
+            Logger.printException(() -> "canExpandQueue failure", ex);
+            return false;
         }
-        return null;
     }
 
-    private static boolean expandQueue(View sheet, @Nullable View tab) {
-        if (tab != null && tab.performClick()) return true;
-        if (sheet.performAccessibilityAction(AccessibilityNodeInfo.ACTION_EXPAND, null)) return true;
-        View handle = findId(sheet, "bottom_sheet_drag_handle");
-        return handle != null && (handle.performAccessibilityAction(
-                AccessibilityNodeInfo.ACTION_EXPAND, null) || handle.performClick());
+    private static boolean expandQueue(View sheet) {
+        try {
+            if (behaviorOf(sheet) instanceof QueueBehavior behavior) {
+                behavior.patch_setState(QUEUE_EXPANDED_STATE);
+                return true;
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "expandQueue failure", ex);
+        }
+        return false;
+    }
+
+    private static boolean hasVisibleAction(View view) {
+        if (view.getVisibility() != VISIBLE || view.getAlpha() == 0) return false;
+        if (view instanceof TextView text && !TextUtils.isEmpty(text.getText())) return true;
+        if (view.isClickable() && !(view instanceof ViewGroup)) return true;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasVisibleAction(group.getChildAt(i))) return true;
+            }
+            return view.isClickable() && !TextUtils.isEmpty(view.getContentDescription());
+        }
+        return false;
+    }
+
+    private void updateEmptyActionBar(@Nullable View actionBar) {
+        if (collapsedActionBar != null && collapsedActionBar != actionBar) restoreActionBar();
+        if (actionBar == null || !Settings.COMPACT_PLAYER_COLLAPSE_EMPTY.get()) {
+            restoreActionBar();
+            return;
+        }
+        boolean hasActions = false;
+        if (actionBar instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasVisibleAction(group.getChildAt(i))) {
+                    hasActions = true;
+                    break;
+                }
+            }
+        }
+        if (hasActions && !Settings.HIDE_ACTION_BAR.get()) {
+            restoreActionBar();
+        } else if (actionBar.getVisibility() == VISIBLE
+                && (Settings.HIDE_ACTION_BAR.get()
+                    || actionBar instanceof ViewGroup group && group.getChildCount() > 0)) {
+            collapsedActionBar = actionBar;
+            actionBarVisibility = actionBar.getVisibility();
+            ViewGroup.LayoutParams params = actionBar.getLayoutParams();
+            actionBarHeight = params.height;
+            params.height = 0;
+            actionBar.setLayoutParams(params);
+            actionBar.setVisibility(GONE);
+        }
+    }
+
+    private void restoreActionBar() {
+        if (collapsedActionBar != null) {
+            ViewGroup.LayoutParams params = collapsedActionBar.getLayoutParams();
+            if (params.height == 0) {
+                params.height = actionBarHeight;
+                collapsedActionBar.setLayoutParams(params);
+            }
+            if (collapsedActionBar.getVisibility() == GONE) {
+                collapsedActionBar.setVisibility(actionBarVisibility);
+            }
+            collapsedActionBar = null;
+        }
     }
 
     @Nullable
@@ -259,7 +337,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 Logger.printDebug(() -> "Custom player layout: full player found");
             }
             View actionBar = findId(page, "video_action_bar");
-            View tabs = findId(page.getRootView(), "bottom_sheet_tabbed_view");
             View metadata = findId(page, "current_song_view");
             View title = metadata == null ? null : findId(metadata, "title");
             View sheet = findId(page, "player_bottom_sheet");
@@ -268,7 +345,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             View nativeShare = null;
             View nativePlaylist = null;
             View nativeCast = null;
-            View nativeQueue = null;
             if (actionBar != null && !Settings.HIDE_ACTION_BAR.get()) {
                 if (Settings.COMPACT_PLAYER_SHARE.get()) {
                     nativeShare = findLocalizedAction(actionBar, titles.share(), "share", "accessibility_music_share");
@@ -281,7 +357,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             if (Settings.COMPACT_PLAYER_DEVICES.get() && !Settings.HIDE_CAST_BUTTON.get()) {
                 nativeCast = findCast(page);
             }
-            if (Settings.COMPACT_PLAYER_QUEUE.get()) nativeQueue = findQueue(tabs);
 
             final boolean currentTrack = !titles.videoId().isEmpty()
                     && titles.videoId().equals(VideoInformation.getVideoId());
@@ -293,13 +368,12 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                     ? titles.playlistCommand() : null;
             final boolean canShare = Settings.COMPACT_PLAYER_SHARE.get()
                     && (nativeShare != null || shareCommand != null || !VideoInformation.getVideoId().isEmpty());
-            final boolean canQueue = Settings.COMPACT_PLAYER_QUEUE.get() && sheet != null;
+            final boolean canQueue = Settings.COMPACT_PLAYER_QUEUE.get() && canExpandQueue(sheet);
             final boolean wantsToolbar = canShare || nativeCast != null || canQueue;
             final boolean wantsLyrics = Settings.COMPACT_PLAYER_LYRICS.get();
             ensurePanel();
             View shareSource = canShare ? nativeShare : null;
             View castSource = nativeCast;
-            View queueSource = nativeQueue;
 
             bind(share, shareSource, titles.videoId(), shareCommand);
             if (canShare) {
@@ -313,7 +387,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             setShown(queue, canQueue);
             if (canQueue) {
                 queue.setOnClickListener(view -> {
-                    if (!expandQueue(sheet, queueSource)) {
+                    if (!expandQueue(sheet)) {
                         Logger.printDebug(() -> "Custom player layout: queue expansion unavailable");
                     }
                 });
@@ -346,6 +420,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             conceal(shareSource);
             conceal(playlistSource);
             conceal(castSource);
+            updateEmptyActionBar(actionBar);
 
             removeCallbacks(refresh);
             postDelayed(refresh, REFRESH_MS);
@@ -373,10 +448,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         toolbar.addView(devices, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
         toolbar.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1));
         queue = action("queue_action");
-        queue.setText("");
-        queue.setContentDescription(str(PREFIX + "queue_action"));
-        addIcon(queue, "yt_outline_experimental_queue_vd_theme_24");
-        queue.setCompoundDrawablePadding(0);
+        queue.setText(str(PREFIX + "queue_action"));
         share = action("share_action");
         share.setText("");
         share.setContentDescription(str(PREFIX + "share_action"));
@@ -626,6 +698,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     private void clearLayout() {
         removePanel();
         removePlaylist();
+        restoreActionBar();
         hidden.forEach(CompactPlayerLayoutView::restore);
         hidden.clear();
     }

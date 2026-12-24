@@ -483,4 +483,14 @@
         <item>unlisted</item>
         <item>public</item>
     </string-array>
+    <string-array name="morphe_music_preferred_player_mode_entries">
+        <item>@string/morphe_music_preferred_player_mode_default</item>
+        <item>@string/morphe_music_preferred_player_mode_audio</item>
+        <item>@string/morphe_music_preferred_player_mode_video</item>
+    </string-array>
+    <string-array name="morphe_music_preferred_player_mode_entry_values">
+        <item>DEFAULT</item>
+        <item>AUDIO</item>
+        <item>VIDEO</item>
+    </string-array>
 </resources>
