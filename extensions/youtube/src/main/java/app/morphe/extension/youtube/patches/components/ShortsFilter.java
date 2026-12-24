@@ -1651,7 +1651,7 @@ public final class ShortsFilter extends Filter {
             if (!toolbar.isAttachedToWindow()) return;
             try {
                 if (ShortsPlayerState.isOpen() && anyShortsMenuToggleOn()) {
-                    hideShortsMenuItems(toolbar.getRootView());
+                    hideShortsMenuRows(toolbar.getRootView());
                 }
             } catch (Exception ex) {
                 Logger.printException(() -> "hideShortsMenuItems failure", ex);
@@ -1699,7 +1699,7 @@ public final class ShortsFilter extends Filter {
         };
     }
 
-    private static void hideShortsMenuItems(@Nullable View root) {
+    private static void hideShortsMenuRows(@Nullable View root) {
         if (root == null) return;
         List<View> rows = new ArrayList<>();
         List<String> labels = new ArrayList<>();
