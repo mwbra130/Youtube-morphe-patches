@@ -55,9 +55,9 @@ final class GlassBarReflections {
                 || !bar.isAttachedToWindow() || bar.getAlpha() == 0) return;
         nextSample = SystemClock.uptimeMillis() + INTERVAL_MS;
         Activity activity = Utils.getActivity();
-        if (activity == null) return;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         Window window = activity.getWindow();
-        if (window.getDecorView() != bar.getRootView()) return;
+        if (window.getDecorView() != bar.getRootView() || !window.getDecorView().isShown()) return;
         bar.getLocationInWindow(location);
         final int left = location[0] + bar.getPaddingLeft();
         final int right = location[0] + bar.getWidth() - bar.getPaddingRight();
@@ -95,12 +95,12 @@ final class GlassBarReflections {
                         paint.setShader(null);
                         bar.invalidate();
                     } catch (Exception ex) {
-                        Logger.printException(() -> "Glass reflection update failure", ex);
+                        Logger.printDebug(() -> "Glass reflection update failure", ex);
                     }
                 }, handler);
             } catch (Exception ex) {
                 handler.post(() -> pending = false);
-                Logger.printException(() -> "Glass reflection copy failure", ex);
+                Logger.printDebug(() -> "Glass reflection copy failure", ex);
             }
         });
     }
