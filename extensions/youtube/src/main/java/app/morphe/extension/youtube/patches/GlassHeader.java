@@ -151,6 +151,7 @@ public final class GlassHeader {
             @Override
             public void onViewDetachedFromWindow(View view) {
                 handler.removeCallbacks(poll[0]);
+                host.resetState();
             }
         });
         handler.post(poll[0]);
@@ -185,6 +186,20 @@ public final class GlassHeader {
         public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
             lastCapsule.set(capsule);
             return false;
+        }
+
+        void resetState() {
+            for (View header : clippedHeaders) {
+                if (header.getClipBounds() != null) header.setClipBounds(null);
+            }
+            clippedHeaders.clear();
+            clipProgress.clear();
+            stationary.clear();
+            extraContent[0] = Float.POSITIVE_INFINITY;
+            extraContent[1] = Float.NEGATIVE_INFINITY;
+            searchContent[0] = Float.POSITIVE_INFINITY;
+            searchContent[1] = Float.NEGATIVE_INFINITY;
+            lastCapsule.setEmpty();
         }
 
         void clipPinnedHeader() {
@@ -225,7 +240,7 @@ public final class GlassHeader {
                 findPinnedHeaders(root, capsuleTop, capsuleBottom, root.getWidth(), matches, 0);
                 applyCommentsHeader(root);
                 scanToolbars(root, 0);
-                hideDuplicateTitle(root, capsuleBottom);
+                updateCollapsingTitle(root, capsuleTop, capsuleBottom);
             }
             for (Iterator<View> iterator = clippedHeaders.iterator(); iterator.hasNext(); ) {
                 View clipped = iterator.next();
@@ -255,7 +270,8 @@ public final class GlassHeader {
             lastClipFrame = now;
             for (View header : clippedHeaders) {
                 if (!header.isAttachedToWindow() || containsToolbar(header) || isInsideToolbar(header)
-                        || isProtectedOverlay(header)) {
+                        || isProtectedOverlay(header)
+                        || header.getRootView() != toolbar.getRootView()) {
                     if (header.getClipBounds() != null) header.setClipBounds(null);
                     continue;
                 }
@@ -484,6 +500,7 @@ public final class GlassHeader {
             boolean overlaps = location[1] < capsuleBottom
                     && location[1] + view.getHeight() > capsuleTop;
             if (!containsToolbar(view) && overlaps && !isProtectedOverlay(view)
+                    && !containsRecycler(view, 0)
                     && view.getWidth() > rootWidth * 0.5f
                     && view.getHeight() > Dim.dp(24) && view.getHeight() < Dim.dp(360)
                     && isStationary(view, location[1])) {
@@ -602,10 +619,43 @@ public final class GlassHeader {
             }
         }
 
-        private void hideDuplicateTitle(View root, int capsuleBottom) {
+        private void updateCollapsingTitle(View root, int capsuleTop, int capsuleBottom) {
             String title = toolbarTitle();
             if (title == null || title.isEmpty()) return;
-            hideDuplicateTitle(root, title, capsuleBottom, 0);
+            int[] bigTop = {Integer.MAX_VALUE};
+            findBigTitle(root, title, bigTop, 0);
+            boolean bigVisibleBelow = bigTop[0] != Integer.MAX_VALUE
+                    && bigTop[0] > capsuleBottom - Dim.dp(8);
+            if (toolbar instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View child = group.getChildAt(i);
+                    if (child instanceof TextView text && text.getText() != null
+                            && text.getText().toString().trim().equals(title)) {
+                        float target = bigVisibleBelow ? 0f : 1f;
+                        if (child.getAlpha() != target) child.setAlpha(target);
+                    }
+                }
+            }
+        }
+
+        private void findBigTitle(View view, String title, int[] bigTop, int depth) {
+            if (depth > 24 || view == toolbar || !view.isShown()
+                    || isInsideToolbar(view) || containsToolbar(view)) return;
+            int[] location = new int[2];
+            view.getLocationOnScreen(location);
+            if (view.getWidth() > toolbar.getWidth() * 0.5f
+                    && view.getHeight() > Dim.dp(24) && view.getHeight() < Dim.dp(120)
+                    && location[1] < bigTop[0]
+                    && hasExactText(view, title)) {
+                if (view.getAlpha() == 0f) view.setAlpha(1f);
+                bigTop[0] = location[1];
+                return;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    findBigTitle(group.getChildAt(i), title, bigTop, depth + 1);
+                }
+            }
         }
 
         private String toolbarTitle() {
@@ -619,30 +669,6 @@ public final class GlassHeader {
                 }
             }
             return null;
-        }
-
-        private void hideDuplicateTitle(View view, String title, int capsuleBottom, int depth) {
-            if (depth > 24 || view == toolbar || !view.isShown()
-                    || isInsideToolbar(view) || containsToolbar(view)) return;
-            int[] location = new int[2];
-            view.getLocationOnScreen(location);
-            if (view.getWidth() > toolbar.getWidth() * 0.5f
-                    && view.getHeight() > Dim.dp(24) && view.getHeight() < Dim.dp(120)
-                    && location[1] >= capsuleBottom - Dim.dp(8)
-                    && location[1] < capsuleBottom + Dim.dp(160)
-                    && hasExactText(view, title)) {
-                if (view.getAlpha() != 0f) {
-                    view.setAlpha(0f);
-                    Logger.printDebug(() -> "Glass header duplicate title hidden: " + title
-                            + " view=" + view.getClass().getName() + " id=" + view.getId());
-                }
-                return;
-            }
-            if (view instanceof ViewGroup group) {
-                for (int i = 0; i < group.getChildCount(); i++) {
-                    hideDuplicateTitle(group.getChildAt(i), title, capsuleBottom, depth + 1);
-                }
-            }
         }
 
         private boolean hasExactText(View view, String title) {
@@ -667,6 +693,17 @@ public final class GlassHeader {
                 if (child != null) {
                     boolean found = hasExactText(child, title, depth + 1);
                     if (found) return true;
+                }
+            }
+            return false;
+        }
+
+        private boolean containsRecycler(View view, int depth) {
+            if (depth > 6) return false;
+            if (view.getClass().getName().contains("RecyclerView")) return true;
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    if (containsRecycler(group.getChildAt(i), depth + 1)) return true;
                 }
             }
             return false;
