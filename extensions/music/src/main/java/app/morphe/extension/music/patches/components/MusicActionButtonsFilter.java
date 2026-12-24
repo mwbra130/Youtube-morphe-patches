@@ -78,6 +78,7 @@ public final class MusicActionButtonsFilter extends Filter {
     private static final String LYRICS_MARKER = "music_watch_lyrics_panel";
     private static final String MUSIC_DOWNLOAD_MARKER = "music_download_button";
     private static final String RADIO_MARKER = "RDAMVM";
+    private static final String RADIO_ICON = "_broadcast_";
     private static final String SEGMENTED_LIKE_DISLIKE_MARKER = "segmented_like_dislike_button";
     private static final String SHARE_MARKER = "timestamp_share_switch_button_entity_key";
     private static final String THUMB_DOWN_ICON = "_thumb_down_";
@@ -159,7 +160,7 @@ public final class MusicActionButtonsFilter extends Filter {
             if (strings.contains(SHARE_MARKER)) {
                 return Settings.HIDE_SHARE_BUTTON.get();
             }
-            if (strings.contains(RADIO_MARKER)) {
+            if (strings.contains(RADIO_MARKER) || hasRadioIcon(buffer)) {
                 return Settings.HIDE_RADIO_BUTTON.get();
             }
             return Settings.HIDE_SAVE_BUTTON.get();
@@ -225,6 +226,11 @@ public final class MusicActionButtonsFilter extends Filter {
         return null;
     }
 
+    private static boolean hasRadioIcon(byte[] buffer) {
+        return new String(buffer, 0, Math.min(buffer.length, ICON_SCAN_HEAD_LIMIT),
+                StandardCharsets.ISO_8859_1).contains(RADIO_ICON);
+    }
+
     private static ActionButton classify(byte[] buffer) {
         String contents = new String(buffer, StandardCharsets.ISO_8859_1);
         // Order matters - the more-specific `segmented_like_dislike_button` and
@@ -256,6 +262,7 @@ public final class MusicActionButtonsFilter extends Filter {
         if (head.contains(COMMENTS_ICON)) return ActionButton.COMMENTS;
         if (head.contains(LIVE_CHAT_REPLAY_ICON)) return ActionButton.LIVE_CHAT_REPLAY;
         if (head.contains(LYRICS_ICON)) return ActionButton.LYRICS;
+        if (head.contains(RADIO_ICON)) return ActionButton.RADIO;
         // Save button has no unique endpoint marker of its own; it's the fall-through.
         return ActionButton.SAVE;
     }
