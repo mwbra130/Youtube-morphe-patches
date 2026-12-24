@@ -2348,6 +2348,7 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_frosted_header_title">Liquid glass header</string>
     <string name="morphe_frosted_header_summary">Draws the top header as a floating liquid glass capsule</string>
     <string name="morphe_frosted_header_opacity_title">Liquid glass header opacity</string>
+    <string name="morphe_frosted_header_opacity_summary">Adjust the transparency level of the liquid glass header (0 is transparent, 100 is opaque)</string>
     <string name="morphe_gradient_loading_screen_summary">Shows a gradient background on the loading screen instead of a solid color</string>
     <string name="morphe_seekbar_custom_color_title">Enable custom seekbar color</string>
     <string name="morphe_seekbar_custom_color_ai_hint">The color of the video progress bar, which is red by default</string>
