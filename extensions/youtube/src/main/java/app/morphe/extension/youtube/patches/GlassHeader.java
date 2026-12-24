@@ -1,14 +1,12 @@
 package app.morphe.extension.youtube.patches;
 
 import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
@@ -25,8 +23,6 @@ import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.glass.GlassBackdrop;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 import app.morphe.extension.youtube.settings.Settings;
-import app.morphe.extension.youtube.shared.PlayerType;
-import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 @SuppressWarnings("unused")
 public final class GlassHeader {
@@ -37,14 +33,6 @@ public final class GlassHeader {
         if (toolbar == null || !Settings.FROSTED_HEADER.get() || !applied.add(toolbar)) return;
 
         HeaderHost host = new HeaderHost(toolbar);
-        MaskOverlay overlay = new MaskOverlay(toolbar, host);
-        toolbar.post(() -> {
-            View root = toolbar.getRootView();
-            if (root != null) {
-                overlay.setBounds(0, 0, root.getWidth(), root.getHeight());
-                root.getOverlay().add(overlay);
-            }
-        });
         GlassCapsuleDrawable glass = new GlassCapsuleDrawable(toolbar, host,
                 SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_OPACITY) / 50f, false, 1f);
         glass.setAppBackground(null);
@@ -56,7 +44,7 @@ public final class GlassHeader {
                     glass.setAppBackground(null);
                 }
                 glass.updateStyle();
-                overlay.refresh();
+                host.clipPinnedHeader();
             } catch (Exception ex) {
                 Logger.printException(() -> "Glass header pre draw failure", ex);
             }
@@ -71,18 +59,92 @@ public final class GlassHeader {
         private GlassBackdrop backdrop;
         final RectF lastCapsule = new RectF();
 
-        static boolean maskEnabled() {
-            return !ShortsPlayerState.isOpen()
-                    && !PlayerType.getCurrent().isMaximizedOrFullscreen();
-        }
+        private View pinnedHeader;
+        private long lastSearch;
+        private boolean loggedHeader;
 
         @Override
         public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
             lastCapsule.set(capsule);
-            if (maskEnabled()) {
-                canvas.drawColor(ThemeUtils.getAppBackgroundColor());
+            return false;
+        }
+
+        void clipPinnedHeader() {
+            if (lastCapsule.isEmpty()) return;
+            int[] toolbarLocation = new int[2];
+            toolbar.getLocationOnScreen(toolbarLocation);
+            int capsuleBottom = toolbarLocation[1] + Math.round(lastCapsule.bottom);
+            long now = android.os.SystemClock.uptimeMillis();
+            if ((pinnedHeader == null || !pinnedHeader.isAttachedToWindow()) && now - lastSearch > 500) {
+                lastSearch = now;
+                pinnedHeader = findPinnedHeader(toolbar.getRootView(), capsuleBottom);
+                if (pinnedHeader != null && !loggedHeader) {
+                    loggedHeader = true;
+                    Logger.printDebug(() -> "Glass header pinned channel header: "
+                            + pinnedHeader.getClass().getName() + " id=" + pinnedHeader.getId()
+                            + " desc=" + pinnedHeader.getContentDescription());
+                }
+            }
+            View header = pinnedHeader;
+            if (header == null || !header.isAttachedToWindow()) return;
+            int[] headerLocation = new int[2];
+            header.getLocationOnScreen(headerLocation);
+            int clipTop = capsuleBottom - headerLocation[1];
+            if (clipTop <= 0 || headerLocation[1] + header.getHeight() <= capsuleBottom) {
+                if (header.getClipBounds() != null) header.setClipBounds(null);
+                if (clipTop <= 0) pinnedHeader = null;
+                return;
+            }
+            Rect clip = new Rect(0, clipTop, header.getWidth(), header.getHeight());
+            if (!clip.equals(header.getClipBounds())) {
+                header.setClipBounds(clip);
+            }
+        }
+
+        @Nullable
+        private View findPinnedHeader(@Nullable View root, int capsuleBottom) {
+            if (root == null) return null;
+            View[] best = {null};
+            findPinnedHeader(root, capsuleBottom, root.getWidth(), best, 0);
+            return best[0];
+        }
+
+        private void findPinnedHeader(View view, int capsuleBottom, int rootWidth, View[] best, int depth) {
+            if (depth > 24 || view == toolbar || !view.isShown()) return;
+            int[] location = new int[2];
+            view.getLocationOnScreen(location);
+            boolean overlaps = location[1] < capsuleBottom && location[1] + view.getHeight() > capsuleBottom - Dim.dp(120);
+            if (overlaps && view.getWidth() > rootWidth * 0.6f && view.getHeight() < Dim.dp(320)
+                    && view.getHeight() > 0 && hasChannelHeaderText(view, 0)
+                    && (best[0] == null || view.getHeight() < best[0].getHeight())) {
+                best[0] = view;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    findPinnedHeader(group.getChildAt(i), capsuleBottom, rootWidth, best, depth + 1);
+                }
+            }
+        }
+
+        private boolean hasChannelHeaderText(View view, int depth) {
+            if (depth > 12) return false;
+            CharSequence description = view.getContentDescription();
+            if (description != null && isChannelHeaderText(description.toString())) return true;
+            if (view instanceof TextView text && text.getText() != null
+                    && isChannelHeaderText(text.getText().toString())) {
+                return true;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    if (hasChannelHeaderText(group.getChildAt(i), depth + 1)) return true;
+                }
             }
             return false;
+        }
+
+        private boolean isChannelHeaderText(String text) {
+            String trimmed = text.trim();
+            return trimmed.startsWith("@") || trimmed.equals("View channel");
         }
 
         HeaderHost(View toolbar) {
@@ -158,66 +220,6 @@ public final class GlassHeader {
             List<View> behind = new ArrayList<>();
             GlassBackdrop.collectViewsBehind(toolbar, toolbar, behind);
             backdrop.draw(canvas, toolbar, behind, ThemeUtils.getAppBackgroundColor());
-        }
-    }
-
-    private static final class MaskOverlay extends Drawable {
-        private final View toolbar;
-        private final HeaderHost host;
-        private final Paint paint = new Paint();
-        private int lastKey;
-
-        MaskOverlay(View toolbar, HeaderHost host) {
-            this.toolbar = toolbar;
-            this.host = host;
-        }
-
-        void refresh() {
-            View root = toolbar.getRootView();
-            if (root == null) return;
-            if (getBounds().width() != root.getWidth() || getBounds().height() != root.getHeight()) {
-                setBounds(0, 0, root.getWidth(), root.getHeight());
-            }
-            int[] toolbarLocation = new int[2];
-            int[] rootLocation = new int[2];
-            toolbar.getLocationOnScreen(toolbarLocation);
-            root.getLocationOnScreen(rootLocation);
-            int top = toolbarLocation[1] - rootLocation[1] + Math.round(host.lastCapsule.top);
-            int key = HeaderHost.maskEnabled() ? top : -1;
-            if (key != lastKey) {
-                lastKey = key;
-                invalidateSelf();
-            }
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            if (!HeaderHost.maskEnabled() || host.lastCapsule.isEmpty()) return;
-            View root = toolbar.getRootView();
-            if (root == null) return;
-            int[] toolbarLocation = new int[2];
-            int[] rootLocation = new int[2];
-            toolbar.getLocationOnScreen(toolbarLocation);
-            root.getLocationOnScreen(rootLocation);
-            int top = toolbarLocation[1] - rootLocation[1] + Math.round(host.lastCapsule.top);
-            if (top <= 0) return;
-            paint.setColor(ThemeUtils.getAppBackgroundColor());
-            canvas.drawRect(0, 0, getBounds().width(), top, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(@Nullable android.graphics.ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.OPAQUE;
         }
     }
 
