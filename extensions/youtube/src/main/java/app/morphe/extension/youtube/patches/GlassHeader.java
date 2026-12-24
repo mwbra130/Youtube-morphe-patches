@@ -55,6 +55,9 @@ public final class GlassHeader {
         private View pinnedHeader;
         private long lastSearch;
         private boolean loggedHeader;
+        private final float[] extraContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
+        private long lastExtraSearch;
+        private boolean loggedExtra;
 
         @Override
         public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
@@ -63,6 +66,7 @@ public final class GlassHeader {
         }
 
         void clipPinnedHeader() {
+            scanExtraTopBarContent();
             if (lastCapsule.isEmpty()) return;
             int[] toolbarLocation = new int[2];
             toolbar.getLocationOnScreen(toolbarLocation);
@@ -92,6 +96,62 @@ public final class GlassHeader {
             if (!clip.equals(header.getClipBounds())) {
                 header.setClipBounds(clip);
             }
+        }
+
+        private void scanExtraTopBarContent() {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastExtraSearch < 250) return;
+            lastExtraSearch = now;
+            float[] found = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
+            int[] toolbarLocation = new int[2];
+            toolbar.getLocationOnScreen(toolbarLocation);
+            View root = toolbar.getRootView();
+            if (root != null) {
+                scanExtraTopBarContent(root, toolbarLocation, found, 0);
+            }
+            boolean changed = found[0] != extraContent[0] || found[1] != extraContent[1];
+            extraContent[0] = found[0];
+            extraContent[1] = found[1];
+            if (changed) {
+                if (found[1] > found[0] && !loggedExtra) {
+                    loggedExtra = true;
+                    Logger.printDebug(() -> "Glass header extra top bar content: "
+                            + found[0] + " to " + found[1]);
+                }
+                toolbar.invalidate();
+            }
+        }
+
+        private void scanExtraTopBarContent(View view, int[] toolbarLocation, float[] found, int depth) {
+            if (depth > 24 || view == toolbar || !view.isShown()) return;
+            int[] location = new int[2];
+            view.getLocationOnScreen(location);
+            int top = location[1] - toolbarLocation[1];
+            int bottom = top + view.getHeight();
+            if (top >= -Dim.dp(4) && bottom <= toolbar.getHeight() + Dim.dp(4)
+                    && view.getWidth() > 0 && view.getWidth() < toolbar.getWidth() * 0.6f
+                    && view.getHeight() > 0 && isExtraTopBarControl(view)) {
+                float left = location[0] - toolbarLocation[0];
+                found[0] = Math.min(found[0], left);
+                found[1] = Math.max(found[1], left + view.getWidth());
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    scanExtraTopBarContent(group.getChildAt(i), toolbarLocation, found, depth + 1);
+                }
+            }
+        }
+
+        private boolean isExtraTopBarControl(View view) {
+            CharSequence description = view.getContentDescription();
+            if (description != null && isExtraTopBarText(description.toString())) return true;
+            return view instanceof TextView text && text.getText() != null
+                    && isExtraTopBarText(text.getText().toString());
+        }
+
+        private boolean isExtraTopBarText(String text) {
+            String trimmed = text.trim();
+            return trimmed.equals("Shorts") || trimmed.equals("Mute") || trimmed.equals("Unmute");
         }
 
         @Nullable
@@ -150,6 +210,10 @@ public final class GlassHeader {
             float[] content = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
             if (toolbar instanceof ViewGroup group) {
                 collectContent(group, 0f, bounds.width(), content);
+            }
+            if (extraContent[1] > extraContent[0]) {
+                content[0] = Math.min(content[0], extraContent[0]);
+                content[1] = Math.max(content[1], extraContent[1]);
             }
             if (content[1] <= content[0]) {
                 capsule.set(0, 0, 0, 0);
