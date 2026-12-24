@@ -152,6 +152,7 @@ private val hideShortsComponentsResourcePatch = patch {
             SwitchPreference("morphe_hide_shorts_gemini_icon"),
             SwitchPreference("morphe_hide_shorts_message_icon"),
             SwitchPreference("morphe_hide_shorts_dropdown_button"),
+            SwitchPreference("morphe_hide_shorts_back_button"),
             SwitchPreference("morphe_hide_shorts_join_button", titleKey = "morphe_hide_join_button_title"),
             SwitchPreference("morphe_hide_shorts_subscribe_button", titleKey = "morphe_hide_subscribe_button_title"),
             SwitchPreference("morphe_hide_shorts_ai_button"),

@@ -427,9 +427,7 @@ public final class GlassHeader {
                 content[1] = Math.max(content[1], extraContent[1]);
             }
             if (content[1] <= content[0]) {
-                float edge = Dim.dp(12);
-                capsule.set(bounds.left + edge, bounds.top + vertical,
-                        bounds.right - edge, bounds.bottom - vertical);
+                capsule.setEmpty();
                 return;
             }
             float padding = Dim.dp(8);

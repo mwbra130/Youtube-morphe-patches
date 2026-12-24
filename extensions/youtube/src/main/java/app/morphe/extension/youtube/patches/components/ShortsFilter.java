@@ -1361,6 +1361,81 @@ public final class ShortsFilter extends Filter {
         }
     }
 
+    private static final Set<View> backButtonPolling = Collections.newSetFromMap(new WeakHashMap<>());
+    private static boolean loggedBackButton;
+
+    public static void hideShortsBackButton(View toolbar) {
+        if (toolbar == null || !Settings.HIDE_SHORTS_BACK_BUTTON.get()
+                || !backButtonPolling.add(toolbar)) {
+            return;
+        }
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable[] poll = new Runnable[1];
+        poll[0] = () -> {
+            if (!toolbar.isAttachedToWindow()) return;
+            try {
+                if (ShortsPlayerState.isOpen()) {
+                    hideShortsBackButton(toolbar.getRootView(), toolbar, 0);
+                }
+            } catch (Exception ex) {
+                Logger.printException(() -> "hideShortsBackButton failure", ex);
+            }
+            handler.postDelayed(poll[0], 200);
+        };
+        toolbar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                handler.removeCallbacks(poll[0]);
+                handler.post(poll[0]);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                handler.removeCallbacks(poll[0]);
+            }
+        });
+        handler.post(poll[0]);
+    }
+
+    private static void hideShortsBackButton(@Nullable View view, View toolbar, int depth) {
+        if (view == null || depth > 24 || !view.isShown()) return;
+        int[] toolbarLocation = new int[2];
+        int[] location = new int[2];
+        toolbar.getLocationOnScreen(toolbarLocation);
+        view.getLocationOnScreen(location);
+        int top = location[1] - toolbarLocation[1];
+        int left = location[0] - toolbarLocation[0];
+        boolean inTopBar = top >= -toolbar.getHeight() / 2
+                && top + view.getHeight() <= toolbar.getHeight() + toolbar.getHeight() / 2;
+        if (inTopBar && view != toolbar && view.getWidth() > 0
+                && view.getWidth() < toolbar.getWidth() * 0.25f
+                && left < toolbar.getWidth() * 0.25f && isBackButtonText(view)) {
+            if (!loggedBackButton) {
+                loggedBackButton = true;
+                Logger.printDebug(() -> "Hide Shorts back button: "
+                        + view.getClass().getName() + " id=" + view.getId()
+                        + " desc=" + view.getContentDescription());
+            }
+            view.setVisibility(View.GONE);
+            return;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                hideShortsBackButton(group.getChildAt(i), toolbar, depth + 1);
+            }
+        }
+    }
+
+    private static boolean isBackButtonText(View view) {
+        CharSequence description = view.getContentDescription();
+        if (description != null) {
+            String trimmed = description.toString().trim();
+            if (trimmed.equals("Back") || trimmed.equals("Navigate up")) return true;
+        }
+        return view instanceof TextView text && text.getText() != null
+                && text.getText().toString().trim().equals("Back");
+    }
+
     private static boolean isShortsDropdownText(View view) {
         CharSequence description = view.getContentDescription();
         if (description != null && description.toString().trim().equals("Shorts")) return true;

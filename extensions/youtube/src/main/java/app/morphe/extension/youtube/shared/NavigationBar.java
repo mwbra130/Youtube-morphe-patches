@@ -182,6 +182,7 @@ public final class NavigationBar {
         toolbarLayoutRef = new WeakReference<>(layout);
         GlassHeader.apply((View) toolbar);
         ShortsFilter.hideShortsDropdownButton((View) toolbar);
+        ShortsFilter.hideShortsBackButton((View) toolbar);
 
         if (GhostPlayPatch.isPatchIncluded()) {
             GhostPlayToolbarButton.attachToToolbar(layout);

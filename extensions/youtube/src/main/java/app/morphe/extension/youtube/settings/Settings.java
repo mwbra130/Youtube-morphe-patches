@@ -1139,6 +1139,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_SHORTS_MESSAGE_ICON = new BooleanSetting("morphe_hide_shorts_message_icon", FALSE, true);
     public static final BooleanSetting HIDE_SHORTS_GEMINI_ICON = new BooleanSetting("morphe_hide_shorts_gemini_icon", FALSE, true);
     public static final BooleanSetting HIDE_SHORTS_DROPDOWN_BUTTON = new BooleanSetting("morphe_hide_shorts_dropdown_button", FALSE, true);
+    public static final BooleanSetting HIDE_SHORTS_BACK_BUTTON = new BooleanSetting("morphe_hide_shorts_back_button", FALSE, true);
     public static final BooleanSetting HIDE_SHORTS_INFO_PANEL = new BooleanSetting("morphe_hide_shorts_info_panel", TRUE);
     public static final BooleanSetting HIDE_SHORTS_JOIN_BUTTON = new BooleanSetting("morphe_hide_shorts_join_button", TRUE);
     public static final BooleanSetting HIDE_SHORTS_LIKE_BUTTON = new BooleanSetting("morphe_hide_shorts_like_button", FALSE);

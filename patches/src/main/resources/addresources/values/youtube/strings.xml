@@ -1922,6 +1922,7 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_hide_shorts_gemini_icon_title">Hide Gemini top icon</string>
     <string name="morphe_hide_shorts_message_icon_title">Hide direct message top icon</string>
     <string name="morphe_hide_shorts_dropdown_button_title">Hide Shorts dropdown button</string>
+    <string name="morphe_hide_shorts_back_button_title">Hide back button</string>
     <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
     <string name="morphe_hide_shorts_home_title">Hide in Home feed &amp; related videos</string>
     <string name="morphe_hide_shorts_info_panel_title">Hide info panel</string>
