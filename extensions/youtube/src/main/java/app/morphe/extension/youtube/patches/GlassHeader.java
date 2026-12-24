@@ -36,9 +36,64 @@ import app.morphe.extension.youtube.shared.ShortsPlayerState;
 public final class GlassHeader {
 
     private static final Set<View> applied = Collections.newSetFromMap(new WeakHashMap<>());
+    private static boolean lifecycleRegistered;
+
+    private static void registerLifecycle(View view) {
+        if (lifecycleRegistered) return;
+        lifecycleRegistered = true;
+        try {
+            android.app.Application app = (android.app.Application)
+                    view.getContext().getApplicationContext();
+            app.registerActivityLifecycleCallbacks(
+                    new android.app.Application.ActivityLifecycleCallbacks() {
+                        @Override public void onActivityCreated(android.app.Activity a,
+                                android.os.Bundle b) { }
+                        @Override public void onActivityStarted(android.app.Activity a) { }
+                        @Override public void onActivityResumed(android.app.Activity a) {
+                            View decor = a.getWindow().getDecorView();
+                            decor.post(() -> scanRootToolbars(decor, 0));
+                            decor.postDelayed(() -> scanRootToolbars(decor, 0), 500);
+                        }
+                        @Override public void onActivityPaused(android.app.Activity a) { }
+                        @Override public void onActivityStopped(android.app.Activity a) { }
+                        @Override public void onActivitySaveInstanceState(
+                                android.app.Activity a, android.os.Bundle b) { }
+                        @Override public void onActivityDestroyed(android.app.Activity a) { }
+                    });
+        } catch (Exception ex) {
+            Logger.printException(() -> "Glass header lifecycle failure", ex);
+        }
+    }
+
+    private static void scanRootToolbars(View view, int depth) {
+        if (depth > 24 || !view.isShown()) return;
+        View root = view.getRootView();
+        for (View existing : applied) {
+            if (existing != view && existing.isShown()
+                    && existing.getRootView() == root) {
+                return;
+            }
+        }
+        if (view.getClass().getName().contains("Toolbar")
+                && view.getWidth() > root.getWidth() * 0.7f
+                && view.getHeight() >= Dim.dp(40) && view.getHeight() <= Dim.dp(96)) {
+            int[] location = new int[2];
+            view.getLocationOnScreen(location);
+            if (location[1] <= Dim.dp(160)) {
+                apply(view);
+                return;
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                scanRootToolbars(group.getChildAt(i), depth + 1);
+            }
+        }
+    }
 
     public static void apply(View toolbar) {
         if (toolbar == null || !Settings.FROSTED_HEADER.get() || !applied.add(toolbar)) return;
+        registerLifecycle(toolbar);
 
         HeaderHost host = new HeaderHost(toolbar);
         GlassCapsuleDrawable glass = new GlassCapsuleDrawable(toolbar, host,
@@ -440,7 +495,8 @@ public final class GlassHeader {
                 view.getLocationOnScreen(location);
                 int[] toolbarLocation = new int[2];
                 toolbar.getLocationOnScreen(toolbarLocation);
-                if (Math.abs(location[1] - toolbarLocation[1]) <= Dim.dp(96)) {
+                if (Math.abs(location[1] - toolbarLocation[1]) <= Dim.dp(96)
+                        && !toolbar.isShown()) {
                     GlassHeader.apply(view);
                 }
             }
