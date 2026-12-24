@@ -1,25 +1,35 @@
 package app.morphe.extension.youtube.patches;
 
 import android.graphics.Canvas;
-import android.os.Handler;
-import android.os.Looper;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.ResourceType;
+import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 @SuppressWarnings("unused")
@@ -79,13 +89,19 @@ public final class GlassHeader {
         private final View toolbar;
         final RectF lastCapsule = new RectF();
 
-        private View pinnedHeader;
+        private final Set<View> clippedHeaders = Collections.newSetFromMap(new WeakHashMap<>());
+        private final Set<String> loggedHeaders = new HashSet<>();
         private long lastSearch;
-        private boolean loggedHeader;
+        private boolean loggedBarClear;
         private final float[] extraContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
         private long lastExtraSearch;
         private boolean loggedExtra;
         private final float[] lastContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
+
+        @Override
+        public float getCornerRadius(RectF capsule) {
+            return capsule.height() / 2;
+        }
 
         @Override
         public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
@@ -94,6 +110,7 @@ public final class GlassHeader {
         }
 
         void clipPinnedHeader() {
+            clearBarBackgrounds();
             scanExtraTopBarContent();
             float[] content = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
             if (toolbar instanceof ViewGroup group) {
@@ -111,36 +128,111 @@ public final class GlassHeader {
             if (lastCapsule.isEmpty()) return;
             int[] toolbarLocation = new int[2];
             toolbar.getLocationOnScreen(toolbarLocation);
+            int capsuleTop = toolbarLocation[1] + Math.round(lastCapsule.top);
             int capsuleBottom = toolbarLocation[1] + Math.round(lastCapsule.bottom);
             long now = android.os.SystemClock.uptimeMillis();
-            if ((pinnedHeader == null || !pinnedHeader.isAttachedToWindow()) && now - lastSearch > 500) {
-                lastSearch = now;
-                pinnedHeader = findPinnedHeader(toolbar.getRootView(), capsuleBottom);
-                if (pinnedHeader != null && !loggedHeader) {
-                    loggedHeader = true;
-                    Logger.printDebug(() -> "Glass header pinned channel header: "
-                            + pinnedHeader.getClass().getName() + " id=" + pinnedHeader.getId()
-                            + " desc=" + pinnedHeader.getContentDescription());
+            if (now - lastSearch < 100) {
+                updateClips(capsuleBottom);
+                return;
+            }
+            lastSearch = now;
+            Set<View> matches = Collections.newSetFromMap(new WeakHashMap<>());
+            if (NavigationBar.NavigationButton.getSelectedNavigationButton()
+                    == NavigationBar.NavigationButton.LIBRARY) {
+                View root = toolbar.getRootView();
+                if (root != null) {
+                    findPinnedHeaders(root, capsuleTop, capsuleBottom, root.getWidth(), matches, 0);
                 }
             }
-            View header = pinnedHeader;
-            if (header == null || !header.isAttachedToWindow()) return;
-            if (containsToolbar(header) || isInsideToolbar(header)) {
-                if (header.getClipBounds() != null) header.setClipBounds(null);
-                pinnedHeader = null;
-                return;
+            for (Iterator<View> iterator = clippedHeaders.iterator(); iterator.hasNext(); ) {
+                View clipped = iterator.next();
+                if (!matches.contains(clipped)) {
+                    if (clipped.getClipBounds() != null) clipped.setClipBounds(null);
+                    iterator.remove();
+                }
             }
-            int[] headerLocation = new int[2];
-            header.getLocationOnScreen(headerLocation);
-            int clipTop = capsuleBottom - headerLocation[1];
-            if (clipTop <= 0 || headerLocation[1] + header.getHeight() <= capsuleBottom) {
-                if (header.getClipBounds() != null) header.setClipBounds(null);
-                if (clipTop <= 0) pinnedHeader = null;
-                return;
+            clippedHeaders.addAll(matches);
+            updateClips(capsuleBottom);
+        }
+
+        private void updateClips(int capsuleBottom) {
+            for (View header : clippedHeaders) {
+                if (!header.isAttachedToWindow() || containsToolbar(header) || isInsideToolbar(header)) {
+                    if (header.getClipBounds() != null) header.setClipBounds(null);
+                    continue;
+                }
+                int[] location = new int[2];
+                header.getLocationOnScreen(location);
+                int clipTop = capsuleBottom - location[1];
+                if (clipTop <= 0) {
+                    if (header.getClipBounds() != null) header.setClipBounds(null);
+                    continue;
+                }
+                Rect clip = new Rect(0, clipTop, header.getWidth(), header.getHeight());
+                if (!clip.equals(header.getClipBounds())) {
+                    header.setClipBounds(clip);
+                }
             }
-            Rect clip = new Rect(0, clipTop, header.getWidth(), header.getHeight());
-            if (!clip.equals(header.getClipBounds())) {
-                header.setClipBounds(clip);
+        }
+
+        private void clearBarBackgrounds() {
+            int[] toolbarLocation = new int[2];
+            toolbar.getLocationOnScreen(toolbarLocation);
+            for (View parent = toolbar.getParent() instanceof View v ? v : null; parent != null;
+                    parent = parent.getParent() instanceof View v ? v : null) {
+                int[] location = new int[2];
+                parent.getLocationOnScreen(location);
+                if (location[1] <= toolbarLocation[1] + Dim.dp(4)
+                        && parent.getHeight() <= toolbar.getHeight() + Dim.dp(72)) {
+                    clearSolidBackground(parent);
+                    if (parent instanceof ViewGroup group) {
+                        for (int i = 0; i < group.getChildCount(); i++) {
+                            View child = group.getChildAt(i);
+                            if (child != toolbar && !containsToolbar(child) && !isInsideToolbar(child)) {
+                                int[] childLocation = new int[2];
+                                child.getLocationOnScreen(childLocation);
+                                if (childLocation[1] <= toolbarLocation[1] + Dim.dp(4)
+                                        && child.getHeight() <= toolbar.getHeight() + Dim.dp(72)
+                                        && child.getWidth() >= toolbar.getWidth() * 0.9f) {
+                                    clearSolidBackground(child);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            View root = toolbar.getRootView();
+            if (root != null) {
+                for (String name : new String[]{"appbar_layout", "toolbar_container",
+                        "frosted_top_bar_backdrop"}) {
+                    int id = ResourceUtils.getIdentifier(ResourceType.ID, name);
+                    View bar = id == 0 ? null : root.findViewById(id);
+                    if (bar != null && bar != toolbar && !isInsideToolbar(bar)) {
+                        int[] location = new int[2];
+                        bar.getLocationOnScreen(location);
+                        if (location[1] <= toolbarLocation[1] + Dim.dp(4)
+                                && bar.getHeight() <= toolbar.getHeight() + Dim.dp(72)) {
+                            clearSolidBackground(bar);
+                        }
+                    }
+                }
+            }
+        }
+
+        private void clearSolidBackground(View view) {
+            Drawable background = view.getBackground();
+            boolean solid = background instanceof ColorDrawable color
+                    ? Color.alpha(color.getColor()) > 0
+                    : background != null && background.getOpacity() == PixelFormat.OPAQUE;
+            if (solid) {
+                view.setBackground(null);
+                view.setElevation(0f);
+                if (!loggedBarClear) {
+                    loggedBarClear = true;
+                    Logger.printDebug(() -> "Glass header cleared bar background: "
+                            + view.getClass().getName() + " id=" + view.getId()
+                            + " bg=" + background.getClass().getName());
+                }
             }
         }
 
@@ -209,28 +301,47 @@ public final class GlassHeader {
         }
 
         @Nullable
-        private View findPinnedHeader(@Nullable View root, int capsuleBottom) {
-            if (root == null) return null;
-            View[] best = {null};
-            findPinnedHeader(root, capsuleBottom, root.getWidth(), best, 0);
-            return best[0];
-        }
-
-        private void findPinnedHeader(View view, int capsuleBottom, int rootWidth, View[] best, int depth) {
-            if (depth > 24 || view == toolbar || !view.isShown() || containsToolbar(view) || isInsideToolbar(view)) return;
+        private void findPinnedHeaders(View view, int capsuleTop, int capsuleBottom,
+                                       int rootWidth, Set<View> matches, int depth) {
+            if (depth > 24 || view == toolbar || !view.isShown()
+                    || containsToolbar(view) || isInsideToolbar(view)) return;
             int[] location = new int[2];
             view.getLocationOnScreen(location);
-            boolean overlaps = location[1] < capsuleBottom && location[1] + view.getHeight() > capsuleBottom - Dim.dp(120);
-            if (overlaps && view.getWidth() > rootWidth * 0.6f && view.getHeight() < Dim.dp(320)
-                    && view.getHeight() > 0 && hasChannelHeaderText(view, 0)
-                    && (best[0] == null || view.getHeight() < best[0].getHeight())) {
-                best[0] = view;
+            boolean overlaps = location[1] < capsuleBottom
+                    && location[1] + view.getHeight() > capsuleTop;
+            if (overlaps && view.getWidth() > rootWidth * 0.5f
+                    && view.getHeight() > 0 && view.getHeight() < Dim.dp(360)
+                    && hasChannelHeaderText(view)) {
+                View target = clipTarget(view, rootWidth);
+                matches.add(target);
+                String key = target.getClass().getName() + ":" + target.getId()
+                        + ":" + target.getWidth() + "x" + target.getHeight();
+                if (loggedHeaders.add(key)) {
+                    Logger.printDebug(() -> "Glass header pinned channel header: " + key
+                            + " desc=" + target.getContentDescription()
+                            + " top=" + location[1] + " capsuleBottom=" + capsuleBottom);
+                }
             }
             if (view instanceof ViewGroup group) {
                 for (int i = 0; i < group.getChildCount(); i++) {
-                    findPinnedHeader(group.getChildAt(i), capsuleBottom, rootWidth, best, depth + 1);
+                    findPinnedHeaders(group.getChildAt(i), capsuleTop, capsuleBottom,
+                            rootWidth, matches, depth + 1);
                 }
             }
+        }
+
+        private View clipTarget(View view, int rootWidth) {
+            View target = view;
+            for (View parent = view.getParent() instanceof View v ? v : null; parent != null;
+                    parent = parent.getParent() instanceof View v ? v : null) {
+                if (containsToolbar(parent) || isInsideToolbar(parent)
+                        || parent.getWidth() <= rootWidth * 0.5f
+                        || parent.getHeight() > Dim.dp(96) || parent.getHeight() <= 0) {
+                    break;
+                }
+                target = parent;
+            }
+            return target;
         }
 
         private boolean containsToolbar(View view) {
@@ -245,6 +356,36 @@ public final class GlassHeader {
             for (View parent = view.getParent() instanceof View v ? v : null; parent != null;
                     parent = parent.getParent() instanceof View v ? v : null) {
                 if (parent == toolbar) return true;
+            }
+            return false;
+        }
+
+        private boolean hasChannelHeaderText(View view) {
+            if (hasChannelHeaderText(view, 0)) return true;
+            AccessibilityNodeInfo node = null;
+            try {
+                node = view.createAccessibilityNodeInfo();
+                return node != null && hasChannelHeaderText(node, 0);
+            } catch (Exception ex) {
+                return false;
+            } finally {
+                if (node != null) node.recycle();
+            }
+        }
+
+        private boolean hasChannelHeaderText(AccessibilityNodeInfo node, int depth) {
+            if (depth > 6) return false;
+            CharSequence text = node.getText();
+            if (text != null && isChannelHeaderText(text.toString())) return true;
+            CharSequence description = node.getContentDescription();
+            if (description != null && isChannelHeaderText(description.toString())) return true;
+            for (int i = 0; i < node.getChildCount(); i++) {
+                AccessibilityNodeInfo child = node.getChild(i);
+                if (child != null) {
+                    boolean found = hasChannelHeaderText(child, depth + 1);
+                    child.recycle();
+                    if (found) return true;
+                }
             }
             return false;
         }
@@ -276,7 +417,7 @@ public final class GlassHeader {
 
         @Override
         public void getCapsule(Rect bounds, RectF capsule) {
-            float vertical = Dim.dp(4);
+            float vertical = Dim.dp(2);
             float[] content = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
             if (toolbar instanceof ViewGroup group) {
                 collectContent(group, 0f, bounds.width(), content);
@@ -286,13 +427,13 @@ public final class GlassHeader {
                 content[1] = Math.max(content[1], extraContent[1]);
             }
             if (content[1] <= content[0]) {
-                float edge = Dim.dp(8);
+                float edge = Dim.dp(12);
                 capsule.set(bounds.left + edge, bounds.top + vertical,
                         bounds.right - edge, bounds.bottom - vertical);
                 return;
             }
-            float padding = Dim.dp(6);
-            float edge = Dim.dp(8);
+            float padding = Dim.dp(8);
+            float edge = Dim.dp(12);
             float left = Math.max(bounds.left + edge, bounds.left + content[0] - padding);
             float right = Math.min(bounds.right - edge, bounds.left + content[1] + padding);
             float height = bounds.height() - 2 * vertical;
