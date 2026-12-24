@@ -43,6 +43,7 @@ public final class GlassHeader {
         HeaderHost host = new HeaderHost(toolbar);
         GlassCapsuleDrawable glass = new GlassCapsuleDrawable(toolbar, host,
                 SeekBarPreference.clampToRange(Settings.FROSTED_HEADER_OPACITY) / 50f, false, 1f);
+        glass.setSheenScale(SeekBarPreference.clampToRange(Settings.FROSTED_HEADER_OPACITY) / 100f);
         glass.setAppBackground(null);
 
         toolbar.getViewTreeObserver().addOnPreDrawListener(() -> {
