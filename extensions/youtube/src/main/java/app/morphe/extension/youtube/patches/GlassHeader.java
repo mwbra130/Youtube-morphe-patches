@@ -190,6 +190,15 @@ public final class GlassHeader {
         }
 
         private void clearBarBackgrounds() {
+            if (toolbar instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View child = group.getChildAt(i);
+                    if (child.getWidth() > toolbar.getWidth() * 0.5f
+                            && child.getBackground() != null) {
+                        child.setBackground(null);
+                    }
+                }
+            }
             int[] toolbarLocation = new int[2];
             toolbar.getLocationOnScreen(toolbarLocation);
             for (View parent = toolbar.getParent() instanceof View v ? v : null; parent != null;
