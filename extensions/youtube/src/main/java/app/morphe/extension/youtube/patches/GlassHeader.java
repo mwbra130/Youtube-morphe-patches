@@ -235,6 +235,7 @@ public final class GlassHeader {
             lastSearch = now;
             View root = toolbar.getRootView();
             if (root != null) {
+                applySettingsSubpageHeader(root);
                 unpinCollapsingHeaders(root, 0);
                 findStickyElements(root, capsuleTop, capsuleBottom, root.getWidth(), 0);
                 applyCommentsHeader(root);
@@ -324,6 +325,37 @@ public final class GlassHeader {
                     Logger.printDebug(() -> "Glass header cleared sticky behavior: " + name);
                 }
             } catch (Exception ignored) {
+            }
+        }
+
+        private void applySettingsSubpageHeader(View root) {
+            int id = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_search_view_container");
+            View container = id == 0 ? null : root.findViewById(id);
+            if (container == null || !(toolbar instanceof ViewGroup group)) return;
+            TextView titleView = null;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child instanceof TextView text && text.getText() != null
+                        && text.getText().length() > 0) {
+                    titleView = text;
+                    break;
+                }
+            }
+            if (titleView == null) return;
+            if (container.getVisibility() != View.VISIBLE) {
+                container.setVisibility(View.VISIBLE);
+            }
+            container.bringToFront();
+            blendSearchPill(container, 0);
+            if (titleView.getTranslationY() != Dim.dp(64)) {
+                titleView.setTranslationY(Dim.dp(64));
+                titleView.setAlpha(1f);
+                View content = root.findViewById(android.R.id.content);
+                if (content != null && content.getPaddingTop() < Dim.dp(56)) {
+                    content.setPadding(content.getPaddingLeft(), Dim.dp(56),
+                            content.getPaddingRight(), content.getPaddingBottom());
+                }
+                toolbar.invalidate();
             }
         }
 
@@ -717,6 +749,8 @@ public final class GlassHeader {
         }
 
         private void updateCollapsingTitle(View root, int capsuleTop, int capsuleBottom) {
+            int searchId = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_search_view_container");
+            if (searchId != 0 && root.findViewById(searchId) != null) return;
             String title = toolbarTitle();
             if (title == null || title.isEmpty()) return;
             int[] bigTop = {Integer.MAX_VALUE};
@@ -961,6 +995,7 @@ public final class GlassHeader {
             for (int i = 0; i < parent.getChildCount(); i++) {
                 View child = parent.getChildAt(i);
                 if (child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0.01f
+                        || child.getTranslationY() > Dim.dp(16)
                         || child.getWidth() <= 0 || child.getHeight() <= 0) {
                     continue;
                 }
