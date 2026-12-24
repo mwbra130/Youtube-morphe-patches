@@ -25,6 +25,7 @@ import android.widget.TextView;
 import android.view.ViewGroup;
 import android.view.ViewStub;
 import android.view.ViewTreeObserver;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
@@ -38,6 +39,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -1434,6 +1436,176 @@ public final class ShortsFilter extends Filter {
         }
         return view instanceof TextView text && text.getText() != null
                 && text.getText().toString().trim().equals("Back");
+    }
+
+    private static final Set<View> menuPolling = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<String> loggedMenuItems = new HashSet<>();
+
+    public static void hideShortsMenuItems(View toolbar) {
+        if (toolbar == null || !menuPolling.add(toolbar)) return;
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable[] poll = new Runnable[1];
+        poll[0] = () -> {
+            if (!toolbar.isAttachedToWindow()) return;
+            try {
+                if (ShortsPlayerState.isOpen() && anyShortsMenuToggleOn()) {
+                    hideShortsMenuItems(toolbar.getRootView());
+                }
+            } catch (Exception ex) {
+                Logger.printException(() -> "hideShortsMenuItems failure", ex);
+            }
+            handler.postDelayed(poll[0], 200);
+        };
+        toolbar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                handler.removeCallbacks(poll[0]);
+                handler.post(poll[0]);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                handler.removeCallbacks(poll[0]);
+            }
+        });
+        handler.post(poll[0]);
+    }
+
+    private static boolean anyShortsMenuToggleOn() {
+        return Settings.HIDE_SHORTS_FLYOUT_DESCRIPTION.get()
+                || Settings.HIDE_SHORTS_FLYOUT_SAVE_TO_PLAYLIST.get()
+                || Settings.HIDE_SHORTS_FLYOUT_CLEAR_SCREEN.get()
+                || Settings.HIDE_SHORTS_FLYOUT_QUALITY.get()
+                || Settings.HIDE_SHORTS_FLYOUT_NOT_INTERESTED.get()
+                || Settings.HIDE_SHORTS_FLYOUT_DONT_RECOMMEND_CHANNEL.get()
+                || Settings.HIDE_SHORTS_FLYOUT_REPORT.get()
+                || Settings.HIDE_SHORTS_FLYOUT_SEND_FEEDBACK.get();
+    }
+
+    private static BooleanSetting shortsMenuSetting(String label) {
+        return switch (label) {
+            case "Description" -> Settings.HIDE_SHORTS_FLYOUT_DESCRIPTION;
+            case "Save to playlist" -> Settings.HIDE_SHORTS_FLYOUT_SAVE_TO_PLAYLIST;
+            case "Clear Screen", "Clear screen" -> Settings.HIDE_SHORTS_FLYOUT_CLEAR_SCREEN;
+            case "Quality" -> Settings.HIDE_SHORTS_FLYOUT_QUALITY;
+            case "Not interested" -> Settings.HIDE_SHORTS_FLYOUT_NOT_INTERESTED;
+            case "Don't recommend this channel", "Do not recommend this channel" ->
+                    Settings.HIDE_SHORTS_FLYOUT_DONT_RECOMMEND_CHANNEL;
+            case "Report" -> Settings.HIDE_SHORTS_FLYOUT_REPORT;
+            case "Send feedback" -> Settings.HIDE_SHORTS_FLYOUT_SEND_FEEDBACK;
+            default -> label.startsWith("Quality") ? Settings.HIDE_SHORTS_FLYOUT_QUALITY : null;
+        };
+    }
+
+    private static void hideShortsMenuItems(@Nullable View root) {
+        if (root == null) return;
+        List<View> rows = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        boolean[] menuOpen = {false};
+        collectMenuRows(root, root.getWidth(), rows, labels, menuOpen, 0);
+        if (!menuOpen[0]) return;
+        for (int i = 0; i < rows.size(); i++) {
+            BooleanSetting setting = shortsMenuSetting(labels.get(i));
+            if (setting != null && setting.get() && rows.get(i).getVisibility() == View.VISIBLE) {
+                if (loggedMenuItems.add(labels.get(i))) {
+                    View row = rows.get(i);
+                    String label = labels.get(i);
+                    Logger.printDebug(() -> "Hide Shorts menu item " + label + ": "
+                            + row.getClass().getName() + " id=" + row.getId());
+                }
+                rows.get(i).setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private static void collectMenuRows(View view, int rootWidth, List<View> rows,
+                                        List<String> labels, boolean[] menuOpen, int depth) {
+        if (depth > 24 || !view.isShown()) return;
+        String label = menuLabel(view);
+        if (label != null) {
+            if (label.startsWith("Playback speed") || label.startsWith("Autoplay Shorts")) {
+                menuOpen[0] = true;
+            } else if (shortsMenuSetting(label) != null) {
+                View row = menuRow(view, rootWidth);
+                if (row != null && !rows.contains(row)) {
+                    rows.add(row);
+                    labels.add(label);
+                }
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectMenuRows(group.getChildAt(i), rootWidth, rows, labels, menuOpen, depth + 1);
+            }
+        }
+    }
+
+    @Nullable
+    private static View menuRow(View view, int rootWidth) {
+        View row = view;
+        for (View parent = view.getParent() instanceof View v ? v : null; parent != null;
+                parent = parent.getParent() instanceof View v ? v : null) {
+            float density = view.getResources().getDisplayMetrics().density;
+            if (parent.getWidth() > rootWidth * 0.7f && parent.getHeight() >= 40 * density
+                    && parent.getHeight() <= 96 * density) {
+                row = parent;
+            } else if (parent.getHeight() > 96 * density) {
+                break;
+            }
+        }
+        float density = view.getResources().getDisplayMetrics().density;
+        return row.getWidth() > rootWidth * 0.7f && row.getHeight() <= 96 * density ? row : null;
+    }
+
+    @Nullable
+    private static String menuLabel(View view) {
+        CharSequence description = view.getContentDescription();
+        if (description != null && isMenuLabel(description.toString().trim())) {
+            return description.toString().trim();
+        }
+        if (view instanceof TextView text && text.getText() != null
+                && isMenuLabel(text.getText().toString().trim())) {
+            return text.getText().toString().trim();
+        }
+        float density = view.getResources().getDisplayMetrics().density;
+        if (view.getHeight() >= 32 * density && view.getHeight() <= 96 * density
+                && view.getWidth() > 0) {
+            AccessibilityNodeInfo node = null;
+            try {
+                node = view.createAccessibilityNodeInfo();
+                if (node != null) return menuLabel(node, 0);
+            } catch (Exception ex) {
+                return null;
+            } finally {
+                if (node != null) node.recycle();
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static String menuLabel(AccessibilityNodeInfo node, int depth) {
+        if (depth > 4) return null;
+        CharSequence text = node.getText();
+        if (text != null && isMenuLabel(text.toString().trim())) return text.toString().trim();
+        CharSequence description = node.getContentDescription();
+        if (description != null && isMenuLabel(description.toString().trim())) {
+            return description.toString().trim();
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) {
+                String label = menuLabel(child, depth + 1);
+                child.recycle();
+                if (label != null) return label;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isMenuLabel(String label) {
+        return label.startsWith("Playback speed") || label.startsWith("Autoplay Shorts")
+                || shortsMenuSetting(label) != null;
     }
 
     private static boolean isShortsDropdownText(View view) {

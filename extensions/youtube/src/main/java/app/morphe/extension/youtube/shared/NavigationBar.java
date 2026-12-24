@@ -183,6 +183,7 @@ public final class NavigationBar {
         GlassHeader.apply((View) toolbar);
         ShortsFilter.hideShortsDropdownButton((View) toolbar);
         ShortsFilter.hideShortsBackButton((View) toolbar);
+        ShortsFilter.hideShortsMenuItems((View) toolbar);
 
         if (GhostPlayPatch.isPatchIncluded()) {
             GhostPlayToolbarButton.attachToToolbar(layout);
