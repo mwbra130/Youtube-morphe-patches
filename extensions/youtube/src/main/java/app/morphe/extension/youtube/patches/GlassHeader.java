@@ -61,7 +61,7 @@ public final class GlassHeader {
                         @Override public void onActivityDestroyed(android.app.Activity a) { }
                     });
         } catch (Exception ex) {
-            Logger.printException(() -> "Glass header lifecycle failure", ex);
+            Logger.printDebug(() -> "Glass header lifecycle failure: " + ex);
         }
     }
 
@@ -70,6 +70,7 @@ public final class GlassHeader {
         View root = view.getRootView();
         for (View existing : applied) {
             if (existing != view && existing.isShown()
+                    && existing.getWidth() > root.getWidth() * 0.7f
                     && existing.getRootView() == root) {
                 return;
             }
@@ -110,7 +111,7 @@ public final class GlassHeader {
                 glass.updateStyle();
                 host.clipPinnedHeader();
             } catch (Exception ex) {
-                Logger.printException(() -> "Glass header pre draw failure", ex);
+                Logger.printDebug(() -> "Glass header pre draw failure: " + ex);
             }
             return true;
         });
@@ -125,7 +126,7 @@ public final class GlassHeader {
                 host.clipPinnedHeader();
                 toolbar.invalidate();
             } catch (Exception ex) {
-                Logger.printException(() -> "Glass header poll failure", ex);
+                Logger.printDebug(() -> "Glass header poll failure: " + ex);
             }
             handler.postDelayed(poll[0], 250);
         };
@@ -371,13 +372,17 @@ public final class GlassHeader {
         private boolean isExtraTopBarControl(View view) {
             CharSequence description = view.getContentDescription();
             if (description != null && isExtraTopBarText(description.toString())) return true;
-            return view instanceof TextView text && text.getText() != null
-                    && isExtraTopBarText(text.getText().toString());
+            if (view instanceof TextView text && text.getText() != null
+                    && isExtraTopBarText(text.getText().toString())) return true;
+            return view.isClickable() && view.getWidth() <= Dim.dp(96)
+                    && view.getHeight() <= Dim.dp(96);
         }
 
         private boolean isExtraTopBarText(String text) {
             String trimmed = text.trim();
-            return trimmed.equals("Shorts") || trimmed.equals("Mute") || trimmed.equals("Unmute");
+            return trimmed.equals("Shorts") || trimmed.equals("Mute") || trimmed.equals("Unmute")
+                    || trimmed.equals("Search") || trimmed.equals("More options")
+                    || trimmed.equals("Back") || trimmed.equals("Navigate up");
         }
 
         @Nullable
@@ -452,7 +457,6 @@ public final class GlassHeader {
             } catch (Exception ex) {
                 return false;
             } finally {
-                if (node != null) node.recycle();
             }
         }
 
@@ -464,7 +468,6 @@ public final class GlassHeader {
                 AccessibilityNodeInfo child = node.getChild(i);
                 if (child != null) {
                     boolean found = hasCommentsHeaderText(child, depth + 1);
-                    child.recycle();
                     if (found) return true;
                 }
             }
@@ -560,7 +563,6 @@ public final class GlassHeader {
             } catch (Exception ex) {
                 return false;
             } finally {
-                if (node != null) node.recycle();
             }
         }
 
@@ -572,7 +574,6 @@ public final class GlassHeader {
                 AccessibilityNodeInfo child = node.getChild(i);
                 if (child != null) {
                     boolean found = hasExactText(child, title, depth + 1);
-                    child.recycle();
                     if (found) return true;
                 }
             }
@@ -618,7 +619,6 @@ public final class GlassHeader {
             } catch (Exception ex) {
                 return false;
             } finally {
-                if (node != null) node.recycle();
             }
         }
 
@@ -632,7 +632,6 @@ public final class GlassHeader {
                 AccessibilityNodeInfo child = node.getChild(i);
                 if (child != null) {
                     boolean found = hasChannelHeaderText(child, depth + 1);
-                    child.recycle();
                     if (found) return true;
                 }
             }
@@ -709,9 +708,16 @@ public final class GlassHeader {
                     if (inner[1] > inner[0]) {
                         content[0] = Math.min(content[0], inner[0]);
                         content[1] = Math.max(content[1], inner[1]);
+                        if (child.getWidth() <= toolbarWidth * 0.6f
+                                && (child.isClickable() || child.getBackground() != null
+                                || child.getContentDescription() != null)) {
+                            content[0] = Math.min(content[0], left);
+                            content[1] = Math.max(content[1], right);
+                        }
                         continue;
                     }
-                    if (!isContentLeaf(child)) continue;
+                    if (!isContentLeaf(child)
+                            && child.getWidth() > toolbarWidth * 0.6f) continue;
                 } else if (!isContentLeaf(child)) {
                     continue;
                 }
