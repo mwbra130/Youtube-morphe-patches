@@ -11,8 +11,6 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patches.music.misc.command.commandResolverHookPatch
 import app.morphe.patches.music.misc.extension.sharedExtensionPatch
-import app.morphe.patches.music.misc.playservice.is_9_39_or_greater
-import app.morphe.patches.music.misc.playservice.versionCheckPatch
 import app.morphe.patches.music.misc.proto.elementProtoParserHookPatch
 import app.morphe.patches.music.misc.settings.PreferenceScreen
 import app.morphe.patches.music.misc.settings.settingsPatch
@@ -35,7 +33,6 @@ val compactPlayerLayoutPatch = patch(
     dependsOn(
         sharedExtensionPatch,
         settingsPatch,
-        versionCheckPatch,
         elementProtoParserHookPatch,
         commandResolverHookPatch,
         musicVideoInformationPatch,
@@ -62,17 +59,13 @@ val compactPlayerLayoutPatch = patch(
 
         hookElement("L${EXTENSION_CLASS.replace('.', '/')};->captureActionTitles")
 
-        val layouts = mutableListOf("res/layout/watch_while_layout.xml")
-        if (is_9_39_or_greater) layouts += "res/layout/watch_while_layout_player.xml"
-
-        layouts.forEach { playerLayout ->
-            resourceXml(playerLayout).use { layout ->
-                val actionBar = layout.elementByAttribute("android:id", "@id/video_action_bar")
-                actionBar.parent!!.insertChild(actionBar.index + 1, EXTENSION_CLASS) {
-                    setAttribute("android:layout_width", "0dp")
-                    setAttribute("android:layout_height", "0dp")
-                    setAttribute("android:visibility", "gone")
-                }
+        resourceXml("res/layout/playback_controls.xml").use { layout ->
+            val controls = layout.elementByAttribute("android:id", "@id/controls_container")
+            controls.parent!!.insertChild(controls.index + 1, EXTENSION_CLASS) {
+                setAttribute("android:layout_width", "match_parent")
+                setAttribute("android:layout_height", "wrap_content")
+                setAttribute("android:layout_below", "@id/controls_container")
+                setAttribute("android:visibility", "gone")
             }
         }
     }
