@@ -32,9 +32,6 @@ import androidx.annotation.Nullable;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-import app.morphe.extension.music.patches.lyrics.LyricsManager;
-import app.morphe.extension.music.patches.lyrics.model.Lyrics;
-import app.morphe.extension.music.patches.lyrics.model.LyricsLine;
 import app.morphe.extension.music.patches.lyrics.ui.LyricsPanelInstaller;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.CommandResolvers;
@@ -55,8 +52,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
 
     private static final String PREFIX = "morphe_music_compact_player_";
     private static final int BUTTON_HEIGHT_DP = 48;
-    private static final int LYRICS_HEIGHT_DP = 44;
-    private static final int LYRICS_SWIPE_DP = 24;
+    private static final int BOTTOM_ROW_HEIGHT_DP = 44;
+    private static final int BOTTOM_ROW_SWIPE_DP = 24;
     private static final long REFRESH_MS = 350;
     private static final int QUEUE_EXPANDED_STATE = 3;
 
@@ -134,8 +131,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     @Nullable private LinearLayout titleRow;
     @Nullable private LinearLayout titleColumn;
     @Nullable private LinearLayout.LayoutParams originalTitleParams;
-    @Nullable private LinearLayout lyricsCard;
-    @Nullable private TextView lyricsText;
+    @Nullable private LinearLayout bottomRow;
+    @Nullable private TextView bottomRowLabel;
     @Nullable private View collapsedActionBar;
     private int actionBarVisibility;
     private int actionBarHeight;
@@ -393,9 +390,15 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 });
             }
             setShown(toolbar, wantsToolbar);
-            setShown(lyricsCard, wantsLyrics);
+            setShown(bottomRow, canQueue || wantsLyrics);
             setShown(this, wantsToolbar || wantsLyrics);
-            if (wantsLyrics) updateLyrics();
+            if (canQueue || wantsLyrics) {
+                setText(bottomRowLabel, str(PREFIX + (canQueue ? "queue_action" : "lyrics_action")));
+                bottomRow.setContentDescription(str(PREFIX + (canQueue ? "queue_gesture" : "lyrics_gesture")));
+                bottomRow.setOnClickListener(canQueue
+                        ? view -> queue.performClick()
+                        : view -> LyricsPanelInstaller.openLyricsTab());
+            }
 
             View playlistSource = null;
             if ((nativePlaylist != null || playlistCommand != null) && title != null && placePlaylist(title)) {
@@ -448,7 +451,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         toolbar.addView(devices, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
         toolbar.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1));
         queue = action("queue_action");
-        queue.setText(str(PREFIX + "queue_action"));
+        queue.setText("");
+        queue.setContentDescription(str(PREFIX + "queue_action"));
+        addIcon(queue, "yt_outline_experimental_queue_vd_theme_24");
+        queue.setCompoundDrawablePadding(0);
         share = action("share_action");
         share.setText("");
         share.setContentDescription(str(PREFIX + "share_action"));
@@ -458,27 +464,25 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         toolbar.addView(share, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
         panel.addView(toolbar, new LinearLayout.LayoutParams(-1, Dim.dp(BUTTON_HEIGHT_DP)));
 
-        lyricsCard = new LinearLayout(context);
-        lyricsCard.setGravity(Gravity.CENTER_VERTICAL);
-        lyricsCard.setPadding(Dim.dp(12), 0, Dim.dp(12), 0);
+        bottomRow = new LinearLayout(context);
+        bottomRow.setGravity(Gravity.CENTER_VERTICAL);
+        bottomRow.setPadding(Dim.dp(12), 0, Dim.dp(12), 0);
         GradientDrawable background = new GradientDrawable();
         background.setCornerRadius(Dim.dp(12));
         background.setColor(0x16ffffff);
-        lyricsCard.setBackground(background);
-        lyricsText = new TextView(context);
-        lyricsText.setTextColor(Color.WHITE);
-        lyricsText.setTextSize(14);
-        lyricsText.setSingleLine(true);
-        lyricsText.setEllipsize(TextUtils.TruncateAt.END);
-        lyricsCard.addView(lyricsText, new LinearLayout.LayoutParams(0, -2, 1));
+        bottomRow.setBackground(background);
+        bottomRowLabel = new TextView(context);
+        bottomRowLabel.setTextColor(Color.WHITE);
+        bottomRowLabel.setTextSize(14);
+        bottomRowLabel.setSingleLine(true);
+        bottomRowLabel.setEllipsize(TextUtils.TruncateAt.END);
+        bottomRow.addView(bottomRowLabel, new LinearLayout.LayoutParams(0, -2, 1));
         TextView expand = new TextView(context);
         addIcon(expand, "yt_outline_experimental_chevron_up_vd_theme_24");
         expand.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        lyricsCard.addView(expand, new LinearLayout.LayoutParams(-2, -2));
-        lyricsCard.setFocusable(true);
-        lyricsCard.setContentDescription(str(PREFIX + "lyrics_gesture"));
-        lyricsCard.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
-        lyricsCard.setOnTouchListener(new OnTouchListener() {
+        bottomRow.addView(expand, new LinearLayout.LayoutParams(-2, -2));
+        bottomRow.setFocusable(true);
+        bottomRow.setOnTouchListener(new OnTouchListener() {
             private float downX;
             private float downY;
 
@@ -500,7 +504,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                         view.setPressed(false);
                         final float dx = Math.abs(event.getRawX() - downX);
                         final float dy = downY - event.getRawY();
-                        final int threshold = Dim.dp(LYRICS_SWIPE_DP);
+                        final int threshold = Dim.dp(BOTTOM_ROW_SWIPE_DP);
                         if (dy >= threshold && dy > dx
                                 || Math.abs(dy) < threshold && dx < threshold) {
                             view.performClick();
@@ -518,7 +522,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 }
             }
         });
-        panel.addView(lyricsCard, new LinearLayout.LayoutParams(-1, Dim.dp(LYRICS_HEIGHT_DP)));
+        panel.addView(bottomRow, new LinearLayout.LayoutParams(-1, Dim.dp(BOTTOM_ROW_HEIGHT_DP)));
         addView(panel, new LinearLayout.LayoutParams(-1, -2));
     }
 
@@ -585,27 +589,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         icon.setBounds(0, 0, Dim.dp(24), Dim.dp(24));
         button.setCompoundDrawablesRelative(icon, null, null, null);
         button.setCompoundDrawablePadding(Dim.dp(4));
-    }
-
-    private void updateLyrics() {
-        if (!Settings.LYRICS_ENABLED.get()) {
-            setText(lyricsText, str(PREFIX + "lyrics_action"));
-            return;
-        }
-        LyricsManager manager = LyricsManager.getInstance();
-        Lyrics lyrics = manager.getCurrentLyrics();
-        if (!manager.hasLyrics() || lyrics == null || lyrics.isEmpty()) {
-            setText(lyricsText, str(PREFIX + "lyrics_action"));
-            return;
-        }
-        final int start = Math.max(0, lyrics.indexForPosition(manager.getPositionMs(), -1));
-        for (int i = start; i < lyrics.lines().size(); i++) {
-            LyricsLine line = lyrics.lines().get(i);
-            if (line.isBG() || line.text().isBlank()) continue;
-            setText(lyricsText, line.text());
-            return;
-        }
-        setText(lyricsText, str(PREFIX + "lyrics_action"));
     }
 
     private static void setText(TextView view, CharSequence text) {
