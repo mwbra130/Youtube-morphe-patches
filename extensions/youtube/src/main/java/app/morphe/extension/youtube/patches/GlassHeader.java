@@ -332,8 +332,12 @@ public final class GlassHeader {
 
         private void blendSearchPill(View view, int depth) {
             if (depth > 8) return;
-            if (view.getClass().getSimpleName().equals("SearchView")) {
+            if (!(view instanceof android.widget.EditText)) {
                 if (view.getBackground() != null) view.setBackground(null);
+                if (view.getForeground() != null) view.setForeground(null);
+                view.setElevation(0f);
+            }
+            if (view.getClass().getSimpleName().equals("SearchView")) {
                 return;
             }
             if (view instanceof ViewGroup group) {
@@ -402,6 +406,7 @@ public final class GlassHeader {
             }
             View root = toolbar.getRootView();
             if (root != null) {
+                if (root.getBackground() != null) root.setBackground(null);
                 for (String name : new String[]{"appbar_layout", "toolbar_container",
                         "collapsing_header_container", "frosted_top_bar_backdrop",
                         "frosted_top_bar_backdrop_stub", "leading_accessories_container"}) {
@@ -433,7 +438,7 @@ public final class GlassHeader {
         }
 
         private void clearSolidBackground(View view) {
-            if (containsEditText(view)) return;
+            if (view instanceof android.widget.EditText) return;
             Drawable background = view.getBackground();
             boolean solid = background instanceof ColorDrawable color
                     ? Color.alpha(color.getColor()) > 0
