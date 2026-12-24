@@ -41,6 +41,7 @@ import app.morphe.extension.shared.ui.AfterDetached;
 import app.morphe.extension.shared.ui.ViewParents;
 import app.morphe.extension.youtube.patches.ClassicSubscriptionsLayoutPatch;
 import app.morphe.extension.youtube.patches.GlassHeader;
+import app.morphe.extension.youtube.patches.components.ShortsFilter;
 import app.morphe.extension.youtube.patches.UnwatchedVideosButton;
 import app.morphe.extension.youtube.patches.ghostplay.GhostPlayPatch;
 import app.morphe.extension.youtube.patches.ghostplay.GhostPlayToolbarButton;
@@ -180,6 +181,7 @@ public final class NavigationBar {
         toolbarResultsRef = new WeakReference<>(toolbar);
         toolbarLayoutRef = new WeakReference<>(layout);
         GlassHeader.apply((View) toolbar);
+        ShortsFilter.hideShortsDropdownButton((View) toolbar);
 
         if (GhostPlayPatch.isPatchIncluded()) {
             GhostPlayToolbarButton.attachToToolbar(layout);
