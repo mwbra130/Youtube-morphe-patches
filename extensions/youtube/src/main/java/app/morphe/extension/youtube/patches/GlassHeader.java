@@ -59,6 +59,8 @@ public final class GlassHeader {
             }
             return true;
         });
+        toolbar.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> toolbar.invalidate());
         toolbar.invalidate();
         Handler handler = new Handler(Looper.getMainLooper());
         Runnable[] poll = new Runnable[1];
@@ -66,6 +68,7 @@ public final class GlassHeader {
             if (!toolbar.isAttachedToWindow()) return;
             try {
                 host.clipPinnedHeader();
+                toolbar.invalidate();
             } catch (Exception ex) {
                 Logger.printException(() -> "Glass header poll failure", ex);
             }
@@ -95,6 +98,8 @@ public final class GlassHeader {
         private long lastSearch;
         private boolean loggedBarClear;
         private boolean loggedNoMatch;
+        private final java.util.Map<View, long[]> stationary = new WeakHashMap<>();
+        private final Set<View> commentsApplied = Collections.newSetFromMap(new WeakHashMap<>());
         private final float[] extraContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
         private long lastExtraSearch;
         private boolean loggedExtra;
@@ -139,12 +144,10 @@ public final class GlassHeader {
             }
             lastSearch = now;
             Set<View> matches = Collections.newSetFromMap(new WeakHashMap<>());
-            if (NavigationBar.NavigationButton.getSelectedNavigationButton()
-                    == NavigationBar.NavigationButton.LIBRARY) {
-                View root = toolbar.getRootView();
-                if (root != null) {
-                    findPinnedHeaders(root, capsuleTop, capsuleBottom, root.getWidth(), matches, 0);
-                }
+            View root = toolbar.getRootView();
+            if (root != null) {
+                findPinnedHeaders(root, capsuleTop, capsuleBottom, root.getWidth(), matches, 0);
+                applyCommentsHeader(root);
             }
             for (Iterator<View> iterator = clippedHeaders.iterator(); iterator.hasNext(); ) {
                 View clipped = iterator.next();
@@ -155,8 +158,7 @@ public final class GlassHeader {
             }
             clippedHeaders.addAll(matches);
             if (matches.isEmpty()) {
-                if (!loggedNoMatch && NavigationBar.NavigationButton.getSelectedNavigationButton()
-                        == NavigationBar.NavigationButton.LIBRARY) {
+                if (!loggedNoMatch) {
                     loggedNoMatch = true;
                     Logger.printDebug(() -> "Glass header no pinned header match: capsuleTop="
                             + capsuleTop + " capsuleBottom=" + capsuleBottom);
@@ -322,8 +324,8 @@ public final class GlassHeader {
             boolean overlaps = location[1] < capsuleBottom
                     && location[1] + view.getHeight() > capsuleTop;
             if (!containsToolbar(view) && overlaps && view.getWidth() > rootWidth * 0.5f
-                    && view.getHeight() > 0 && view.getHeight() < Dim.dp(360)
-                    && hasChannelHeaderText(view)) {
+                    && view.getHeight() > Dim.dp(24) && view.getHeight() < Dim.dp(360)
+                    && isStationary(view, location[1])) {
                 View target = clipTarget(view, rootWidth);
                 matches.add(target);
                 String key = target.getClass().getName() + ":" + target.getId()
@@ -340,6 +342,81 @@ public final class GlassHeader {
                             rootWidth, matches, depth + 1);
                 }
             }
+        }
+
+        private boolean isStationary(View view, int top) {
+            long now = android.os.SystemClock.uptimeMillis();
+            long[] state = stationary.get(view);
+            if (state == null || Math.abs(state[0] - top) > 2) {
+                stationary.put(view, new long[]{top, now});
+                return false;
+            }
+            return now - state[1] >= 400;
+        }
+
+        private void applyCommentsHeader(View view) {
+            applyCommentsHeader(view, 0);
+        }
+
+        private void applyCommentsHeader(View view, int depth) {
+            if (depth > 24 || view == toolbar || !view.isShown()
+                    || isInsideToolbar(view) || commentsApplied.contains(view)) return;
+            if (view.getWidth() > toolbar.getWidth() * 0.7f
+                    && view.getHeight() >= Dim.dp(40) && view.getHeight() <= Dim.dp(96)
+                    && hasCommentsHeaderText(view)) {
+                commentsApplied.add(view);
+                GlassHeader.apply(view);
+                Logger.printDebug(() -> "Glass header comments header: "
+                        + view.getClass().getName() + " id=" + view.getId());
+                return;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    applyCommentsHeader(group.getChildAt(i), depth + 1);
+                }
+            }
+        }
+
+        private boolean hasCommentsHeaderText(View view) {
+            if (hasCommentsHeaderText(view, 0)) return true;
+            AccessibilityNodeInfo node = null;
+            try {
+                node = view.createAccessibilityNodeInfo();
+                return node != null && hasCommentsHeaderText(node, 0);
+            } catch (Exception ex) {
+                return false;
+            } finally {
+                if (node != null) node.recycle();
+            }
+        }
+
+        private boolean hasCommentsHeaderText(AccessibilityNodeInfo node, int depth) {
+            if (depth > 6) return false;
+            CharSequence text = node.getText();
+            if (text != null && text.toString().trim().startsWith("Comments")) return true;
+            for (int i = 0; i < node.getChildCount(); i++) {
+                AccessibilityNodeInfo child = node.getChild(i);
+                if (child != null) {
+                    boolean found = hasCommentsHeaderText(child, depth + 1);
+                    child.recycle();
+                    if (found) return true;
+                }
+            }
+            return false;
+        }
+
+        private boolean hasCommentsHeaderText(View view, int depth) {
+            if (depth > 8) return false;
+            if (view instanceof TextView text && text.getText() != null
+                    && text.getText().toString().trim().startsWith("Comments")) {
+                return true;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    if (hasCommentsHeaderText(group.getChildAt(i), depth + 1)) return true;
+                }
+            }
+            return false;
         }
 
         private View clipTarget(View view, int rootWidth) {
@@ -466,8 +543,7 @@ public final class GlassHeader {
                 float left = offset + child.getLeft() + child.getTranslationX();
                 float right = left + child.getWidth();
                 if (right <= 0 || left >= toolbarWidth) continue;
-                if (child instanceof ViewGroup group && child.getWidth() > toolbarWidth * 0.6f
-                        && group.getChildCount() > 0) {
+                if (child instanceof ViewGroup group && group.getChildCount() > 0) {
                     float[] inner = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
                     collectContent(group, left, toolbarWidth, inner);
                     if (inner[1] > inner[0]) {
@@ -475,11 +551,26 @@ public final class GlassHeader {
                         content[1] = Math.max(content[1], inner[1]);
                         continue;
                     }
+                    if (!isContentLeaf(child)) continue;
+                } else if (!isContentLeaf(child)) {
+                    continue;
                 }
                 if (child.getWidth() >= toolbarWidth * 0.98f) continue;
                 content[0] = Math.min(content[0], left);
                 content[1] = Math.max(content[1], right);
             }
+        }
+
+        private boolean isContentLeaf(View view) {
+            if (view.getContentDescription() != null
+                    && view.getContentDescription().length() > 0) return true;
+            if (view instanceof TextView text) {
+                return text.getText() != null && text.getText().length() > 0;
+            }
+            if (view instanceof android.widget.ImageView image) {
+                return image.getDrawable() != null;
+            }
+            return view.isClickable() || view.getBackground() != null;
         }
 
         @Nullable
