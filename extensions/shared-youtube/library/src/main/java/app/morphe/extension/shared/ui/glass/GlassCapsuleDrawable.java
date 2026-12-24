@@ -103,6 +103,10 @@ public final class GlassCapsuleDrawable extends Drawable {
         default void drawBackdrop(Canvas canvas) {
         }
 
+        /** Optional colored light over the glass, below the indicator and buttons. */
+        default void drawReflections(Canvas canvas, RectF capsule, float radius) {
+        }
+
         /**
          * @return The corner radius of the capsule, by default half its height.
          */
@@ -187,6 +191,8 @@ public final class GlassCapsuleDrawable extends Drawable {
      * How bright the rim is: 1 keeps the default alphas, 0 draws no rim, 2 doubles them.
      */
     private float rimScale;
+
+    private float sheenScale = 1f;
 
     /**
      * The color the glass is tinted with, such as of the album art, or 0 for the colors of the theme.
@@ -384,6 +390,13 @@ public final class GlassCapsuleDrawable extends Drawable {
      *
      * @param color The color, made vivid with {@link #toTintColor(int)}, or 0 for the colors of the theme.
      */
+    public void setSheenScale(float sheenScale) {
+        if (this.sheenScale == sheenScale) return;
+        this.sheenScale = sheenScale;
+        style = STYLE_UNKNOWN;
+        updateStyle();
+    }
+
     public void setTintColor(@ColorInt int color) {
         final int newTint = color == 0 ? 0 : toTintColor(color);
         if (newTint == tintColor) return;
@@ -406,7 +419,7 @@ public final class GlassCapsuleDrawable extends Drawable {
             // The tint is drawn over the blurred background of the app as well.
             final int base = lightTint ? whiten(tintColor, 0.55f) : tintColor;
             fillColor = withOpacity(base, scaledAlpha(lightTint ? 0.44f : 0.54f));
-            sheenTopColor = withOpacity(whiten(tintColor, lightTint ? 0.75f : 0.45f), lightTint ? 0.28f : 0.18f);
+            sheenTopColor = withOpacity(whiten(tintColor, lightTint ? 0.75f : 0.45f), (lightTint ? 0.28f : 0.18f) * sheenScale);
             strokeTopColor = withOpacity(whiten(tintColor, 0.70f), 0.40f * rimScale);
             strokeBottomColor = withOpacity(tintColor, 0.12f * rimScale);
             rimEndColor = withOpacity(whiten(tintColor, 0.80f), 0.60f * rimScale);
@@ -418,7 +431,7 @@ public final class GlassCapsuleDrawable extends Drawable {
             case STYLE_DARK_PLAYER -> {
                 // The player is always dark, whatever the app theme.
                 fillColor = withOpacity(Color.BLACK, scaledAlpha(0.45f));
-                sheenTopColor = withOpacity(Color.WHITE, 0.06f);
+                sheenTopColor = withOpacity(Color.WHITE, (0.06f) * sheenScale);
                 strokeTopColor = withOpacity(Color.WHITE, 0.20f * rimScale);
                 strokeBottomColor = withOpacity(Color.WHITE, 0.05f * rimScale);
                 rimEndColor = withOpacity(Color.WHITE, 0.45f * rimScale);
@@ -432,7 +445,7 @@ public final class GlassCapsuleDrawable extends Drawable {
                 fillColor = lightTint
                         ? withOpacity(Color.WHITE, scaledAlpha(0.30f))
                         : withOpacity(whiten(background, 0.14f), scaledAlpha(0.50f));
-                sheenTopColor = withOpacity(Color.WHITE, lightTint ? 0.16f : 0.10f);
+                sheenTopColor = withOpacity(Color.WHITE, (lightTint ? 0.16f : 0.10f) * sheenScale);
                 strokeTopColor = withOpacity(Color.WHITE, 0.30f * rimScale);
                 strokeBottomColor = withOpacity(Color.WHITE, 0.06f * rimScale);
                 rimEndColor = withOpacity(Color.WHITE, 0.50f * rimScale);
@@ -444,7 +457,7 @@ public final class GlassCapsuleDrawable extends Drawable {
             default -> {
                 final int background = ThemeUtils.getAppBackgroundColor();
                 fillColor = withOpacity(whiten(background, 0.6f), scaledAlpha(0.50f));
-                sheenTopColor = withOpacity(Color.WHITE, 0.35f);
+                sheenTopColor = withOpacity(Color.WHITE, (0.35f) * sheenScale);
                 strokeTopColor = withOpacity(Color.WHITE, 0.95f * rimScale);
                 strokeBottomColor = withOpacity(Color.BLACK, 0.07f * rimScale);
                 rimEndColor = withOpacity(Color.WHITE, 0.95f * rimScale);
@@ -655,6 +668,7 @@ public final class GlassCapsuleDrawable extends Drawable {
             if (Color.alpha(fillPaint.getColor()) != 0) {
                 canvas.drawRoundRect(capsule, radius, radius, fillPaint);
             }
+            if (style != STYLE_DARK_PLAYER) host.drawReflections(canvas, capsule, radius);
             canvas.drawRoundRect(capsule, radius, radius, sheenPaint);
 
             drawIndicator(canvas);
