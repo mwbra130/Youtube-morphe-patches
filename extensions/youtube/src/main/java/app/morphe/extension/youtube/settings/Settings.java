@@ -422,6 +422,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting CHANGE_FORM_FACTOR_CAR_DISPLAY_ANY = new BooleanSetting("morphe_change_form_factor_car_display_any", FALSE, true, parentsAny(CHANGE_FORM_FACTOR_CAR_DISPLAY, CHANGE_FORM_FACTOR_CAR_DISPLAY_HIDE_NAVIGATION_BAR));
     public static final BooleanSetting GRADIENT_LOADING_SCREEN = new BooleanSetting("morphe_gradient_loading_screen", FALSE, true);
     public static final BooleanSetting FROSTED_HEADER = new BooleanSetting("morphe_frosted_header", FALSE, true);
+    public static final IntegerSetting FROSTED_HEADER_OPACITY = new IntegerSetting("morphe_frosted_header_opacity", 20, true, parent(FROSTED_HEADER));
     public static final IntegerSetting RIVE_SPLASH_SCREEN_STATE = new IntegerSetting("morphe_rive_splash_screen_state", 0, false, ImportExport.EXCLUDE);
     public static final IntegerSetting RIVE_SPLASH_SCREEN_DURATION = new IntegerSetting("morphe_splash_screen_duration", 1200, true, new RiveSplashScreenDurationAvailability());
     public static final EnumSetting<HeaderLogo> HEADER_LOGO = new EnumSetting<>("morphe_header_logo", HeaderLogo.DEFAULT, true);
@@ -1924,6 +1925,8 @@ public class Settings extends SharedYouTubeSettings {
         SeekBarPreference.register(new SeekBarConfig(MINIPLAYER_OPACITY,
                 0, 100, 1, "%"));
         SeekBarPreference.register(new SeekBarConfig(GLASS_PLAYER_CONTROL_BUTTONS_TINT_INTENSITY,
+                0, 100, 1, "%"));
+        SeekBarPreference.register(new SeekBarConfig(FROSTED_HEADER_OPACITY,
                 0, 100, 1, "%"));
         SeekBarPreference.register(new SeekBarConfig(NAVIGATION_BAR_GLASS_OPACITY,
                 0, 100, 1, "%"));

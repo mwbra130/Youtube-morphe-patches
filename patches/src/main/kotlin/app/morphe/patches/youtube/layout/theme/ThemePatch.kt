@@ -45,6 +45,7 @@ import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.TextPreference
 import app.morphe.patches.shared.misc.settings.preference.noTitleUnsortedPreferenceCategory
+import app.morphe.patches.shared.misc.settings.preference.seekBarPreference
 import app.morphe.patches.youtube.layout.seekbar.seekbarColorPatch
 import app.morphe.patches.youtube.misc.engagement.engagementPanelHookPatch
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
@@ -502,7 +503,8 @@ val themePatch = baseThemePatch(
         PreferenceScreen.APPEARANCE.addPreferences(
             themeColorsPreference(),
             SwitchPreference("morphe_gradient_loading_screen", summary = true),
-            SwitchPreference("morphe_frosted_header", summary = true)
+            SwitchPreference("morphe_frosted_header", summary = true),
+            seekBarPreference("morphe_frosted_header_opacity")
         )
         val preferences = mutableSetOf(
             SwitchPreference("morphe_seekbar_custom_color"),

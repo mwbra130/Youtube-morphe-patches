@@ -3,24 +3,19 @@ package app.morphe.extension.youtube.patches;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
-import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.Dim;
-import app.morphe.extension.shared.ui.glass.GlassBackdrop;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 import app.morphe.extension.youtube.settings.Settings;
 
@@ -34,7 +29,7 @@ public final class GlassHeader {
 
         HeaderHost host = new HeaderHost(toolbar);
         GlassCapsuleDrawable glass = new GlassCapsuleDrawable(toolbar, host,
-                SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_OPACITY) / 50f, false, 1f);
+                SeekBarPreference.clampToRange(Settings.FROSTED_HEADER_OPACITY) / 50f, false, 1f);
         glass.setAppBackground(null);
 
         toolbar.getViewTreeObserver().addOnPreDrawListener(() -> {
@@ -55,8 +50,6 @@ public final class GlassHeader {
 
     private static final class HeaderHost implements GlassCapsuleDrawable.Host {
         private final View toolbar;
-        @Nullable
-        private GlassBackdrop backdrop;
         final RectF lastCapsule = new RectF();
 
         private View pinnedHeader;
@@ -208,19 +201,6 @@ public final class GlassHeader {
             return null;
         }
 
-        @Override
-        public void drawBackdrop(Canvas canvas) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !canvas.isHardwareAccelerated()) {
-                canvas.drawColor(ThemeUtils.getAppBackgroundColor());
-                return;
-            }
-            if (backdrop == null) {
-                backdrop = new GlassBackdrop("GlassHeader", Dim.dp(20));
-            }
-            List<View> behind = new ArrayList<>();
-            GlassBackdrop.collectViewsBehind(toolbar, toolbar, behind);
-            backdrop.draw(canvas, toolbar, behind, ThemeUtils.getAppBackgroundColor());
-        }
     }
 
     private GlassHeader() {
