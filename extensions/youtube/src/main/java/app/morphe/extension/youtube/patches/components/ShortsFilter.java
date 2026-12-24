@@ -381,6 +381,11 @@ public final class ShortsFilter extends Filter {
                 "shorts_paused_state"
         );
 
+        StringFilterGroup lensButton = new StringFilterGroup(
+                Settings.HIDE_SHORTS_LENS_BUTTON,
+                "lens_paused_state"
+        );
+
         StringFilterGroup previewComment = new StringFilterGroup(
                 Settings.HIDE_SHORTS_PREVIEW_COMMENT,
                 // Preview comment that can popup while a Short is playing.
@@ -607,6 +612,7 @@ public final class ShortsFilter extends Filter {
                 likeButton,
                 likeFountain,
                 pausedOverlayButtons,
+                lensButton,
                 previewComment,
                 reelCarousel,
                 reelSoundMetadata,

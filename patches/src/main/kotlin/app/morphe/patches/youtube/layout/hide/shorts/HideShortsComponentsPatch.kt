@@ -125,6 +125,7 @@ private val hideShortsComponentsResourcePatch = patch {
         PreferenceScreen.SHORTS_PLAYER_OVERLAY.addPreferences(
             SwitchPreference("morphe_hide_shorts_gesture_hints"),
             SwitchPreference("morphe_hide_shorts_paused_overlay_buttons"),
+            SwitchPreference("morphe_hide_shorts_lens_button"),
             SwitchPreference("morphe_hide_shorts_navigation_bar", titleKey = "morphe_hide_navigation_bar_title")
         )
 
