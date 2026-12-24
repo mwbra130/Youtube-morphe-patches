@@ -364,17 +364,26 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         devices = action("devices_action");
+        devices.setText("");
+        devices.setContentDescription(str(PREFIX + "devices_action"));
         addIcon(devices, "yt_outline_experimental_chromecast_vd_theme_24");
+        devices.setCompoundDrawablePadding(0);
         toolbar.addView(devices, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
         toolbar.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1));
         queue = action("queue_action");
+        queue.setText("");
+        queue.setContentDescription(str(PREFIX + "queue_action"));
         addIcon(queue, "yt_outline_experimental_queue_vd_theme_24");
+        queue.setCompoundDrawablePadding(0);
         share = action("share_action");
+        share.setText("");
+        share.setContentDescription(str(PREFIX + "share_action"));
         addIcon(share, "yt_outline_experimental_share_vd_theme_24");
+        share.setCompoundDrawablePadding(0);
         toolbar.addView(queue, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
         toolbar.addView(share, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
         panel.addView(toolbar, new LinearLayout.LayoutParams(-1, Dim.dp(BUTTON_HEIGHT_DP)));
-
+        
         lyricsCard = new LinearLayout(context);
         lyricsCard.setOrientation(LinearLayout.VERTICAL);
         lyricsCard.setPadding(Dim.dp(12), 0, Dim.dp(12), Dim.dp(8));
