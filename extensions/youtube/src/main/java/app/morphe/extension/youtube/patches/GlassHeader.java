@@ -1,6 +1,8 @@
 package app.morphe.extension.youtube.patches;
 
 import android.graphics.Canvas;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.view.View;
@@ -46,6 +48,30 @@ public final class GlassHeader {
             return true;
         });
         toolbar.invalidate();
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable[] poll = new Runnable[1];
+        poll[0] = () -> {
+            if (!toolbar.isAttachedToWindow()) return;
+            try {
+                host.clipPinnedHeader();
+            } catch (Exception ex) {
+                Logger.printException(() -> "Glass header poll failure", ex);
+            }
+            handler.postDelayed(poll[0], 100);
+        };
+        toolbar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                handler.removeCallbacks(poll[0]);
+                handler.post(poll[0]);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                handler.removeCallbacks(poll[0]);
+            }
+        });
+        handler.post(poll[0]);
     }
 
     private static final class HeaderHost implements GlassCapsuleDrawable.Host {
