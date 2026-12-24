@@ -118,7 +118,15 @@ val hidePlayerFlyoutMenuComponentsPatch = patch(
             SwitchPreference(
                 "morphe_hide_shorts_flyout_captions",
                 titleKey = "morphe_hide_player_flyout_captions_title"
-            )
+            ),
+            SwitchPreference("morphe_hide_shorts_flyout_description"),
+            SwitchPreference("morphe_hide_shorts_flyout_save_to_playlist"),
+            SwitchPreference("morphe_hide_shorts_flyout_clear_screen"),
+            SwitchPreference("morphe_hide_shorts_flyout_quality"),
+            SwitchPreference("morphe_hide_shorts_flyout_not_interested"),
+            SwitchPreference("morphe_hide_shorts_flyout_dont_recommend_channel"),
+            SwitchPreference("morphe_hide_shorts_flyout_report"),
+            SwitchPreference("morphe_hide_shorts_flyout_send_feedback")
         )
 
         addLithoFilter(EXTENSION_FILTER)

@@ -1083,6 +1083,14 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting SHORTS_PLAYBACK_SPEED_FLYOUT_BUTTON = new BooleanSetting("morphe_shorts_playback_speed_flyout_button", TRUE);
     public static final BooleanSetting HIDE_SHORTS_FLYOUT_AUDIO_TRACK = new BooleanSetting("morphe_hide_shorts_flyout_audio_track", FALSE, new HideAudioTrackFlyoutMenuAvailability());
     public static final BooleanSetting HIDE_SHORTS_FLYOUT_CAPTIONS = new BooleanSetting("morphe_hide_shorts_flyout_captions", FALSE);
+    public static final BooleanSetting HIDE_SHORTS_FLYOUT_DESCRIPTION = new BooleanSetting("morphe_hide_shorts_flyout_description", FALSE, true);
+    public static final BooleanSetting HIDE_SHORTS_FLYOUT_SAVE_TO_PLAYLIST = new BooleanSetting("morphe_hide_shorts_flyout_save_to_playlist", FALSE, true);
+    public static final BooleanSetting HIDE_SHORTS_FLYOUT_CLEAR_SCREEN = new BooleanSetting("morphe_hide_shorts_flyout_clear_screen", FALSE, true);
+    public static final BooleanSetting HIDE_SHORTS_FLYOUT_QUALITY = new BooleanSetting("morphe_hide_shorts_flyout_quality", FALSE, true);
+    public static final BooleanSetting HIDE_SHORTS_FLYOUT_NOT_INTERESTED = new BooleanSetting("morphe_hide_shorts_flyout_not_interested", FALSE, true);
+    public static final BooleanSetting HIDE_SHORTS_FLYOUT_DONT_RECOMMEND_CHANNEL = new BooleanSetting("morphe_hide_shorts_flyout_dont_recommend_channel", FALSE, true);
+    public static final BooleanSetting HIDE_SHORTS_FLYOUT_REPORT = new BooleanSetting("morphe_hide_shorts_flyout_report", FALSE, true);
+    public static final BooleanSetting HIDE_SHORTS_FLYOUT_SEND_FEEDBACK = new BooleanSetting("morphe_hide_shorts_flyout_send_feedback", FALSE, true);
     public static final BooleanSetting HIDE_SHORTS_CHANNEL = new BooleanSetting("morphe_hide_shorts_channel", FALSE);
     public static final BooleanSetting HIDE_SHORTS_HISTORY = new BooleanSetting("morphe_hide_shorts_history", FALSE);
     public static final BooleanSetting HIDE_SHORTS_HOME = new BooleanSetting("morphe_hide_shorts_home", FALSE);
