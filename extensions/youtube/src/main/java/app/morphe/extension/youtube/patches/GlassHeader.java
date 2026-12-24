@@ -94,6 +94,7 @@ public final class GlassHeader {
         private final Set<String> loggedHeaders = new HashSet<>();
         private long lastSearch;
         private boolean loggedBarClear;
+        private boolean loggedNoMatch;
         private final float[] extraContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
         private long lastExtraSearch;
         private boolean loggedExtra;
@@ -153,6 +154,16 @@ public final class GlassHeader {
                 }
             }
             clippedHeaders.addAll(matches);
+            if (matches.isEmpty()) {
+                if (!loggedNoMatch && NavigationBar.NavigationButton.getSelectedNavigationButton()
+                        == NavigationBar.NavigationButton.LIBRARY) {
+                    loggedNoMatch = true;
+                    Logger.printDebug(() -> "Glass header no pinned header match: capsuleTop="
+                            + capsuleTop + " capsuleBottom=" + capsuleBottom);
+                }
+            } else {
+                loggedNoMatch = false;
+            }
             updateClips(capsuleBottom);
         }
 
@@ -305,12 +316,12 @@ public final class GlassHeader {
         private void findPinnedHeaders(View view, int capsuleTop, int capsuleBottom,
                                        int rootWidth, Set<View> matches, int depth) {
             if (depth > 24 || view == toolbar || !view.isShown()
-                    || containsToolbar(view) || isInsideToolbar(view)) return;
+                    || isInsideToolbar(view)) return;
             int[] location = new int[2];
             view.getLocationOnScreen(location);
             boolean overlaps = location[1] < capsuleBottom
                     && location[1] + view.getHeight() > capsuleTop;
-            if (overlaps && view.getWidth() > rootWidth * 0.5f
+            if (!containsToolbar(view) && overlaps && view.getWidth() > rootWidth * 0.5f
                     && view.getHeight() > 0 && view.getHeight() < Dim.dp(360)
                     && hasChannelHeaderText(view)) {
                 View target = clipTarget(view, rootWidth);
@@ -431,8 +442,8 @@ public final class GlassHeader {
                 capsule.setEmpty();
                 return;
             }
-            float padding = Dim.dp(8);
-            float edge = Dim.dp(12);
+            float padding = Dim.dp(10);
+            float edge = Dim.dp(4);
             float left = Math.max(bounds.left + edge, bounds.left + content[0] - padding);
             float right = Math.min(bounds.right - edge, bounds.left + content[1] + padding);
             float height = bounds.height() - 2 * vertical;
