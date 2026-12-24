@@ -58,6 +58,7 @@ public final class GlassHeader {
         private final float[] extraContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
         private long lastExtraSearch;
         private boolean loggedExtra;
+        private final float[] lastContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
 
         @Override
         public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
@@ -67,6 +68,19 @@ public final class GlassHeader {
 
         void clipPinnedHeader() {
             scanExtraTopBarContent();
+            float[] content = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
+            if (toolbar instanceof ViewGroup group) {
+                collectContent(group, 0f, toolbar.getWidth(), content);
+            }
+            if (extraContent[1] > extraContent[0]) {
+                content[0] = Math.min(content[0], extraContent[0]);
+                content[1] = Math.max(content[1], extraContent[1]);
+            }
+            if (content[0] != lastContent[0] || content[1] != lastContent[1]) {
+                lastContent[0] = content[0];
+                lastContent[1] = content[1];
+                toolbar.invalidate();
+            }
             if (lastCapsule.isEmpty()) return;
             int[] toolbarLocation = new int[2];
             toolbar.getLocationOnScreen(toolbarLocation);
@@ -100,7 +114,7 @@ public final class GlassHeader {
 
         private void scanExtraTopBarContent() {
             long now = android.os.SystemClock.uptimeMillis();
-            if (now - lastExtraSearch < 250) return;
+            if (now - lastExtraSearch < 50) return;
             lastExtraSearch = now;
             float[] found = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
             int[] toolbarLocation = new int[2];
