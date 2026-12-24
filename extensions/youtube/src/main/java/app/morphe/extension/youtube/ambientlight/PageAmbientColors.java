@@ -2346,9 +2346,15 @@ public final class PageAmbientColors {
                 if (Color.alpha(primary) == 0) return;
                 paint.setColor(ThemeUtils.getAppBackgroundColor() | 0xFF000000);
                 canvas.drawRect(bounds, paint);
-                // As strong as the top of the glow below the player.
-                paint.setColor(withAlpha(primary, glowStrength(true)));
-                canvas.drawRect(bounds, paint);
+                View root = rootRef.get();
+                if (root == null) return;
+                root.getLocationInWindow(location);
+                final int origin = glowOrigin(root, location[0], location[1]);
+                final int save = canvas.save();
+                canvas.translate(0, bounds.bottom);
+                canvas.scale(1, -1);
+                drawGlow(canvas, bounds, 0, origin, false);
+                canvas.restoreToCount(save);
             }
         }
 

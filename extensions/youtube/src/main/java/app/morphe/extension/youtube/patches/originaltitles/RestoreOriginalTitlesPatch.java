@@ -1229,7 +1229,7 @@ public final class RestoreOriginalTitlesPatch {
      */
     @Nullable
     private static String selectedOriginalTitle(String videoId) {
-        if (!DeArrowTitleIcon.isOriginalBrandingSelected(videoId)) {
+        if (!DeArrowTitleIcon.isOriginalTitleSelected(videoId)) {
             return null;
         }
         OriginalTitleRequest.OriginalVideo original = OriginalTitleRequest.getOriginalIfFetched(videoId);
@@ -1246,8 +1246,12 @@ public final class RestoreOriginalTitlesPatch {
      */
     private static void toggleOriginalBranding(String videoId, boolean isDeArrowTitle, boolean showsOriginal) {
         try {
-            if (showsOriginal || !isDeArrowTitle) {
+            if (!isDeArrowTitle) {
                 DeArrowTitleIcon.setOriginalBrandingSelected(videoId, !showsOriginal);
+                return;
+            }
+            if (showsOriginal) {
+                DeArrowTitleIcon.setOriginalTitleSelected(videoId, false);
                 return;
             }
 
@@ -1256,7 +1260,7 @@ public final class RestoreOriginalTitlesPatch {
                     Logger.printDebug(() -> "No original title to show instead of the DeArrow title of: " + videoId);
                     return;
                 }
-                DeArrowTitleIcon.setOriginalBrandingSelected(videoId, true);
+                DeArrowTitleIcon.setOriginalTitleSelected(videoId, true);
             });
         } catch (Exception ex) {
             Logger.printException(() -> "toggleOriginalBranding failure", ex);

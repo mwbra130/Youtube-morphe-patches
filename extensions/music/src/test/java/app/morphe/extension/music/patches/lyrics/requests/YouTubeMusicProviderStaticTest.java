@@ -229,6 +229,38 @@ public class YouTubeMusicProviderStaticTest {
         assertNull(YouTubeMusicProvider.extractPlainTextLyrics(response));
     }
 
+    @Test
+    public void optionalRendererAndFooterAreNotRequired() throws JSONException {
+        JSONObject response = buildSectionListResponse(new JSONObject()
+                .put("musicDescriptionShelfRenderer", new JSONObject()
+                        .put("description", new JSONObject().put("runs",
+                                new JSONArray().put(new JSONObject().put("text", "Plain lyrics"))))));
+        assertNull(YouTubeMusicProvider.navigateTimedLyricsModel(response));
+        assertNull(YouTubeMusicProvider.extractSourceProvider(null, response));
+        assertEquals("Plain lyrics", YouTubeMusicProvider.extractPlainTextLyrics(response));
+    }
+
+    @Test
+    public void findsSourceAfterNonDescriptionShelf() throws JSONException {
+        JSONObject footer = new JSONObject().put("runs",
+                new JSONArray().put(new JSONObject().put("text", "Source: Genius")));
+        JSONObject shelf = new JSONObject().put("musicDescriptionShelfRenderer",
+                new JSONObject().put("footer", footer));
+        JSONObject response = new JSONObject().put("contents", new JSONObject()
+                .put("sectionListRenderer", new JSONObject().put("contents",
+                        new JSONArray().put(new JSONObject()).put(shelf))));
+        assertEquals("Genius", YouTubeMusicProvider.extractSourceProvider(null, response));
+    }
+
+    @Test
+    public void missingOrMalformedSectionsReturnNull() throws JSONException {
+        JSONObject response = new JSONObject().put("contents",
+                new JSONObject().put("sectionListRenderer", new JSONObject().put("contents", "invalid")));
+        assertNull(YouTubeMusicProvider.extractPlainTextLyrics(response));
+        assertNull(YouTubeMusicProvider.extractSourceProvider(null, response));
+        assertNull(YouTubeMusicProvider.navigateTimedLyricsModel(response));
+    }
+
     private static JSONObject buildSectionListResponse(JSONObject shelf) throws JSONException {
         return new JSONObject()
                 .put("contents", new JSONObject()

@@ -14,6 +14,8 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -22,8 +24,10 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -34,6 +38,7 @@ import app.morphe.extension.youtube.patches.LoadVideoPatch;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.patches.utils.SearchResultsSheet;
 import app.morphe.extension.youtube.patches.videobookmarks.VideoBookmarks.Bookmark;
+import app.morphe.extension.youtube.patches.videobookmarks.VideoBookmarks.BookmarkKey;
 import app.morphe.extension.youtube.patches.videobookmarks.VideoBookmarks.Video;
 
 /**
@@ -61,6 +66,12 @@ public final class VideoBookmarksSheet {
     private final SheetBottomDialog.SlideDialog dialog;
     private final LinearLayout listContainer;
     private String query = "";
+    private final Set<BookmarkKey> selection = new HashSet<>();
+    private final Button selectModeButton;
+    private final Button selectAllButton;
+    private final Button deleteSelectedButton;
+    private final LinearLayout deleteSelectedRow;
+    private boolean selecting;
 
     /**
      * Shows the bookmarks of the video playing.
@@ -94,6 +105,7 @@ public final class VideoBookmarksSheet {
             EditText searchBar = CustomDialog.createSearchBar(context,
                     str("morphe_video_bookmarks_search_hint"), text -> {
                         query = text.trim().toLowerCase(Locale.getDefault());
+                        selection.clear();
                         showBookmarks();
                     });
             LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
@@ -101,6 +113,17 @@ public final class VideoBookmarksSheet {
             searchParams.setMargins(Dim.dp16, 0, Dim.dp16, Dim.dp8);
             mainLayout.addView(searchBar, searchParams);
         }
+
+        selectModeButton = CustomDialog.createButton(context, str("morphe_video_bookmarks_select"), () -> {
+            selecting = !selecting;
+            selection.clear();
+            showBookmarks();
+        });
+        selectAllButton = CustomDialog.createButton(context, str("morphe_video_bookmarks_select_all"), this::selectAllShown);
+        deleteSelectedButton = CustomDialog.createButton(context, str("morphe_video_bookmarks_delete_selected", 0), this::confirmDeleteSelected);
+        mainLayout.addView(CustomDialog.createButtonRow(context, selectModeButton, selectAllButton));
+        deleteSelectedRow = CustomDialog.createButtonRow(context, deleteSelectedButton);
+        mainLayout.addView(deleteSelectedRow);
 
         listContainer = new LinearLayout(context);
         listContainer.setOrientation(LinearLayout.VERTICAL);
@@ -117,6 +140,7 @@ public final class VideoBookmarksSheet {
 
     private void showBookmarks() {
         listContainer.removeAllViews();
+        updateSelectionControls();
 
         if (videoId != null) {
             Video video = VideoBookmarks.get(videoId);
@@ -167,6 +191,46 @@ public final class VideoBookmarksSheet {
         return matches;
     }
 
+    private void updateSelectionControls() {
+        selectModeButton.setText(str(selecting ? "morphe_cancel" : "morphe_video_bookmarks_select"));
+        selectAllButton.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        deleteSelectedRow.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        deleteSelectedButton.setText(str("morphe_video_bookmarks_delete_selected", selection.size()));
+        deleteSelectedButton.setEnabled(!selection.isEmpty());
+    }
+
+    private void selectAllShown() {
+        if (videoId != null) {
+            Video video = VideoBookmarks.get(videoId);
+            if (video != null) {
+                for (Bookmark bookmark : video.bookmarks)
+                    selection.add(BookmarkKey.of(video, bookmark));
+            }
+        } else {
+            for (Video video : VideoBookmarks.getAll()) {
+                for (Bookmark bookmark : filter(video))
+                    selection.add(BookmarkKey.of(video, bookmark));
+            }
+        }
+        showBookmarks();
+    }
+
+    private void confirmDeleteSelected() {
+        if (selection.isEmpty()) return;
+        Set<BookmarkKey> confirmed = new HashSet<>(selection);
+        new CustomDialog.Builder(context)
+                .setTitle(str("morphe_video_bookmarks_delete_selected", confirmed.size()))
+                .setMessage(str("morphe_video_bookmarks_delete_selected_message", confirmed.size()))
+                .setCancelButton()
+                .setOkButton(str("morphe_video_bookmarks_delete"), () -> {
+                    VideoBookmarks.removeSelected(confirmed);
+                    selection.clear();
+                    selecting = false;
+                    showBookmarks();
+                })
+                .show();
+    }
+
     private boolean matches(String text) {
         return text.toLowerCase(Locale.getDefault()).contains(query);
     }
@@ -177,7 +241,7 @@ public final class VideoBookmarksSheet {
 
     private View createVideoRow(Video video) {
         LinearLayout row = SearchResultsSheet.createRowContainer(context);
-        row.setOnClickListener(view -> {
+        if (!selecting) row.setOnClickListener(view -> {
             // The videos are listed by their last bookmark, which is where the video opens.
             long createdMillis = -1;
             long timeMillis = 0;
@@ -214,11 +278,25 @@ public final class VideoBookmarksSheet {
     private View createBookmarkRow(Video video, Bookmark bookmark) {
         LinearLayout row = SearchResultsSheet.createRowContainer(context);
         row.setMinimumHeight(Dim.dp48);
-        row.setOnClickListener(view -> open(video.videoId, bookmark.timeMillis));
-        row.setOnLongClickListener(view -> {
-            edit(video, bookmark);
-            return true;
-        });
+        if (selecting) {
+            BookmarkKey key = BookmarkKey.of(video, bookmark);
+            CheckBox checkbox = CustomDialog.createCheckBox(context, "", selection.contains(key));
+            checkbox.setContentDescription(str("morphe_video_bookmarks_select_at",
+                    VideoBookmarks.formatTime(bookmark.timeMillis)));
+            checkbox.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) selection.add(key);
+                else selection.remove(key);
+                updateSelectionControls();
+            });
+            row.addView(checkbox);
+            row.setOnClickListener(view -> checkbox.setChecked(!checkbox.isChecked()));
+        } else {
+            row.setOnClickListener(view -> open(video.videoId, bookmark.timeMillis));
+            row.setOnLongClickListener(view -> {
+                edit(video, bookmark);
+                return true;
+            });
+        }
 
         TextView time = CustomDialog.createBoldText(context, VideoBookmarks.formatTime(bookmark.timeMillis), 14);
         time.setMinWidth(TIME_MIN_WIDTH);

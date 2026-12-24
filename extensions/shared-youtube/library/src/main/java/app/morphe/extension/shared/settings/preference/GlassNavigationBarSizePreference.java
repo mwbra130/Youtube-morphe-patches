@@ -201,6 +201,14 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
         return false;
     }
 
+    protected int getWidthPercent(int sliderValue) {
+        return sliderValue;
+    }
+
+    protected int getHorizontalShift(int padding) {
+        return 0;
+    }
+
     @Override
     protected View createPreview(Context context, int[] values) {
         PreviewView preview = new PreviewView(context, getButtons(), values, getHorizontalMargin(),
@@ -234,7 +242,7 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
      * The bottom of the screen with the glass navigation bar, scaled to the width of the preview.
      * The buttons are laid out as in the navigation bar, see {@link GlassNavigationBarLayout}.
      */
-    private static final class PreviewView extends View implements GlassCapsuleDrawable.Host {
+    private final class PreviewView extends View implements GlassCapsuleDrawable.Host {
         private static final int ICON_SIZE = Dim.dp24;
         private static final float LABEL_SIZE_SP = 12;
 
@@ -334,7 +342,7 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
         int[] getButtonsLayout() {
             return GlassNavigationBarLayout.getButtonsLayout(getResources().getDisplayMetrics().widthPixels,
                     Math.max(1, labels.size()), selected, kept, getContentWidth(),
-                    GlassNavigationBarLayout.lastMinButtonWidth, values[1], Dim.dp(values[2]), margin, fullWidth);
+                    GlassNavigationBarLayout.lastMinButtonWidth, getWidthPercent(values[1]), Dim.dp(values[2]), margin, fullWidth);
         }
 
         @Override
@@ -361,7 +369,8 @@ public abstract class GlassNavigationBarSizePreference extends SeekBarsPreviewPr
             final float buttonWidth = layout[1] * scale;
             final float capsuleHeight = GlassNavigationBarLayout.getCapsuleHeight(baseHeight, contentHeight, values[0]) * scale;
             final float capsuleWidth = shownButtons * buttonWidth;
-            final float left = (width - capsuleWidth) / 2;
+            final int padding = (screenWidth - shownButtons * layout[1]) / 2;
+            final float left = (width - capsuleWidth) / 2 + getHorizontalShift(padding) * scale;
             final float bottom = height - Dim.dp10 * scale;
             final float top = bottom - capsuleHeight;
             capsule.set(Math.round(left), Math.round(top), Math.round(left + capsuleWidth), Math.round(bottom));

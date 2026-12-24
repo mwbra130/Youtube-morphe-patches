@@ -248,6 +248,7 @@
         <item>TV Simply</item>
         <item>TV Downgraded</item>
         <item>visionOS</item>
+        <item>visionOS Experimental (1.06)</item>
         <item>Web</item>
     </string-array>
     <string-array name="morphe_spoof_video_streams_client_type_entry_values">
@@ -260,6 +261,7 @@
         <item>TV_SIMPLY</item>
         <item>TV_DASH</item>
         <item>VISIONOS_1_02</item>
+        <item>VISIONOS_1_06</item>
         <item>WEB</item>
     </string-array>
     <string-array name="morphe_spoof_video_streams_player_js_variant_entries">

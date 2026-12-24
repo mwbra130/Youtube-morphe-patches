@@ -54,6 +54,7 @@ import app.morphe.patches.shared.misc.spans.inclusiveSpanPatch
 import app.morphe.patches.shared.misc.textcomponent.hookLithoSpannableString
 import app.morphe.patches.shared.misc.textcomponent.hookSpannableStringResult
 import app.morphe.patches.shared.misc.textcomponent.lithoSpannableStringPatch
+import app.morphe.patches.youtube.misc.playertype.playerTypeHookPatch
 import app.morphe.patches.youtube.ad.injectHideViewCall
 import app.morphe.patches.youtube.layout.hide.shelves.hideHorizontalShelvesPatch
 import app.morphe.patches.youtube.layout.hide.updatescreen.hideUpdateScreenPatch
@@ -128,6 +129,8 @@ private const val VIDEO_DURATION_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/VideoDurationFilter;"
 private const val FEED_TITLE_CLASS =
     "Lapp/morphe/extension/youtube/patches/components/FeedTitlePatch;"
+private const val HOME_MOVIE_FILTER =
+    "Lapp/morphe/extension/youtube/patches/components/HomeMovieFilter;"
 private const val WATCHED_VIDEO_FILTER =
     "Lapp/morphe/extension/youtube/patches/components/WatchedVideoFilter;"
 private const val UNWATCHED_VIDEOS_BUTTON =
@@ -161,6 +164,7 @@ val hideLayoutComponentsPatch = patch(
     description = "Adds options to hide general layout components."
 ) {
     dependsOn(
+        playerTypeHookPatch,
         lithoFilterPatch,
         settingsPatch,
         engagementPanelHookPatch,
@@ -277,6 +281,12 @@ val hideLayoutComponentsPatch = patch(
                 )
             ),
             SwitchPreference("morphe_disable_comment_replies_collapse", summary = true),
+            NonInteractivePreference(
+                "morphe_comment_reply_controls",
+                tag = "app.morphe.extension.youtube.settings.preference.CommentReplyControlsPreference",
+                selectable = true,
+                summaryKey = "morphe_comment_reply_controls_summary"
+            ),
             SwitchPreference("morphe_sanitize_comments_highlighted_search_links", summary = true),
             PreferenceScreenPreference(
                 "morphe_live_chat_screen",
@@ -524,6 +534,10 @@ val hideLayoutComponentsPatch = patch(
                         SwitchPreference("morphe_hide_account_menu_downloads"),
                         SwitchPreference("morphe_hide_account_menu_liked_videos"),
                         SwitchPreference("morphe_hide_account_menu_watch_later"),
+                        SwitchPreference("morphe_hide_library_channel_info", summary = true),
+                        SwitchPreference("morphe_hide_history_shelf"),
+                        SwitchPreference("morphe_hide_library_movies"),
+                        SwitchPreference("morphe_hide_account_menu_your_videos"),
                         SwitchPreference("morphe_hide_account_menu_privacy_tos_footer")
                     )
                 )
@@ -534,13 +548,13 @@ val hideLayoutComponentsPatch = patch(
             SwitchPreference("morphe_hide_album_cards", summary = true),
             SwitchPreference("morphe_hide_artist_cards", summary = true),
             SwitchPreference("morphe_hide_course_cards"),
-            SwitchPreference("morphe_hide_history_shelf"),
             SwitchPreference("morphe_hide_horizontal_shelves", summary = true),
             SwitchPreference("morphe_hide_image_shelf", summary = true),
             SwitchPreference("morphe_hide_live_streams", summary = true),
             SwitchPreference("morphe_hide_members_only_videos", summary = true),
             SwitchPreference("morphe_hide_mix_playlists"),
             SwitchPreference("morphe_hide_movies_section"),
+            SwitchPreference("morphe_hide_home_movies", summary = true),
             SwitchPreference("morphe_hide_playables", summary = true),
             SwitchPreference("morphe_hide_playlist_cards"),
             SwitchPreference("morphe_hide_podcast_cards"),
@@ -706,6 +720,7 @@ val hideLayoutComponentsPatch = patch(
         }
 
         addLithoFilter(WATCHED_VIDEO_FILTER)
+        addLithoFilter(HOME_MOVIE_FILTER)
         // The rows of the channel pages have no video in the buffer of their path.
         hookElement("$WATCHED_VIDEO_FILTER->filterElement")
         hookToolBar("$UNWATCHED_VIDEOS_BUTTON->onToolbarIcon")

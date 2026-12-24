@@ -18,9 +18,11 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.preference.SharedPrefCategory;
@@ -162,6 +164,24 @@ public final class VideoBookmarks {
 
     public static void removeAll(String videoId) {
         prefs.edit().remove(videoId).apply();
+    }
+
+    record BookmarkKey(String videoId, long timeMillis, long createdMillis) {
+        static BookmarkKey of(Video video, Bookmark bookmark) {
+            return new BookmarkKey(video.videoId, bookmark.timeMillis, bookmark.createdMillis);
+        }
+    }
+
+    static void removeSelected(Set<BookmarkKey> selection) {
+        Set<String> videoIds = new HashSet<>();
+        for (BookmarkKey key : selection) videoIds.add(key.videoId());
+        for (String videoId : videoIds) {
+            Video video = get(videoId);
+            if (video != null && video.bookmarks.removeIf(bookmark ->
+                    selection.contains(BookmarkKey.of(video, bookmark)))) {
+                save(video);
+            }
+        }
     }
 
     /**

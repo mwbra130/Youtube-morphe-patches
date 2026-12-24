@@ -103,6 +103,10 @@ public final class GlassCapsuleDrawable extends Drawable {
         default void drawBackdrop(Canvas canvas) {
         }
 
+        /** Optional colored light over the glass, below the indicator and buttons. */
+        default void drawReflections(Canvas canvas, RectF capsule, float radius) {
+        }
+
         /**
          * @return The corner radius of the capsule, by default half its height.
          */
@@ -655,6 +659,7 @@ public final class GlassCapsuleDrawable extends Drawable {
             if (Color.alpha(fillPaint.getColor()) != 0) {
                 canvas.drawRoundRect(capsule, radius, radius, fillPaint);
             }
+            if (style != STYLE_DARK_PLAYER) host.drawReflections(canvas, capsule, radius);
             canvas.drawRoundRect(capsule, radius, radius, sheenPaint);
 
             drawIndicator(canvas);

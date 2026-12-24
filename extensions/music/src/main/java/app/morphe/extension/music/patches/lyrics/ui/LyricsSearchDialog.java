@@ -28,6 +28,7 @@ import app.morphe.extension.music.patches.lyrics.derive.QuickLRCClient;
 import app.morphe.extension.music.patches.lyrics.derive.SectionDetector;
 import app.morphe.extension.music.patches.lyrics.model.Lyrics;
 import app.morphe.extension.music.patches.lyrics.model.TrackInfo;
+import app.morphe.extension.music.patches.lyrics.requests.LyricsContribution;
 import app.morphe.extension.music.patches.lyrics.requests.LyricsRequests;
 import app.morphe.extension.music.patches.lyrics.storage.ImportedLyricsStore;
 import app.morphe.extension.music.settings.preference.ThemedInput;
@@ -146,7 +147,7 @@ final class LyricsSearchDialog {
             Button importButton = CustomDialog.createButton(context, str("morphe_music_lyrics_import_ttml"), null);
             addTallButton(content, importButton);
             importButton.setOnClickListener(view -> TTMLFilePicker.pick(
-                    uri -> importLyrics(manager, track, importVideoId, uri, dialogRef)));
+                    uri -> importLyrics(context, manager, track, importVideoId, uri, dialogRef)));
             importButton.setOnLongClickListener(view -> {
                 manager.clearImported(importVideoId, cleared -> {
                     if (!cleared) {
@@ -300,7 +301,7 @@ final class LyricsSearchDialog {
      * Parses and saves the picked file off the main thread. The file is kept for the song the
      * dialog was opened on, and only shown if that song is still the one playing.
      */
-    private static void importLyrics(LyricsManager manager, TrackInfo track, String videoId,
+    private static void importLyrics(Context context, LyricsManager manager, TrackInfo track, String videoId,
                                      @Nullable Uri uri, SlideDialog[] dialogRef) {
         if (uri == null) {
             return;
@@ -321,8 +322,59 @@ final class LyricsSearchDialog {
                 if (dialog != null) {
                     dialog.dismissImmediately();
                 }
+                showImportChoice(context, manager, track, videoId, imported);
             });
         });
+    }
+
+    private static void showImportChoice(Context context, LyricsManager manager,
+                                         TrackInfo track, String videoId, Lyrics imported) {
+        LyricsContribution.Payload payload = LyricsContribution.prepare(track, imported);
+        if (payload == null) {
+            Utils.showToastShort(str("morphe_music_lyrics_publish_metadata_missing"));
+            return;
+        }
+        new CustomDialog.Builder(context)
+                .setTitle(str("morphe_music_lyrics_import_visibility_title"))
+                .setMessage(str("morphe_music_lyrics_import_visibility_message",
+                        track.title(), track.artist(), track.album(), track.durationSeconds(),
+                        payload.preview(), str(payload.syncedLyrics().isEmpty()
+                                ? "morphe_music_lyrics_publish_plain"
+                                : "morphe_music_lyrics_publish_synced")))
+                .setCancelButton(str("morphe_music_lyrics_import_private"), null)
+                .setOkButton(str("morphe_music_lyrics_publish_public"), () -> {
+                    if (!videoId.equals(VideoInformation.getVideoId())
+                            || !track.equals(manager.getCurrentTrack())) {
+                        Utils.showToastShort(str("morphe_music_lyrics_import_ttml_stale"));
+                        return;
+                    }
+                    new CustomDialog.Builder(context)
+                            .setTitle(str("morphe_music_lyrics_publish_confirm_title"))
+                            .setMessage(str("morphe_music_lyrics_publish_confirm_message"))
+                            .setCancelButton()
+                            .setOkButton(str("morphe_music_lyrics_publish_public"), () -> {
+                                if (!videoId.equals(VideoInformation.getVideoId())
+                                        || !track.equals(manager.getCurrentTrack())) {
+                                    Utils.showToastShort(str("morphe_music_lyrics_import_ttml_stale"));
+                                    return;
+                                }
+                                Utils.showToastShort(str("morphe_music_lyrics_publish_in_progress"));
+                                Utils.runOnBackgroundThread(() -> {
+                                    LyricsContribution.Result result = LyricsContribution.publish(payload);
+                                    Utils.runOnMainThread(() -> {
+                                        String key = switch (result) {
+                                            case PUBLISHED -> "morphe_music_lyrics_publish_success";
+                                            case EXISTS -> "morphe_music_lyrics_publish_exists";
+                                            case RATE_LIMITED -> "morphe_music_lyrics_publish_rate_limited";
+                                            case FAILED -> "morphe_music_lyrics_publish_failed";
+                                        };
+                                        Utils.showToastShort(str(key));
+                                    });
+                                });
+                            })
+                            .show();
+                })
+                .show();
     }
 
     /** Adds a full-width 48dp button below the other search controls. */

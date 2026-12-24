@@ -47,7 +47,7 @@ import app.morphe.extension.youtube.shared.ShortsPlayerState;
 /**
  * Draws the bottom navigation bar as a floating, rounded, translucent capsule.
  * <p>
- * No extra copy of the content behind the bar is made. If the app draws its own blurred background
+ * The optional reflections sample a thin strip of the page. If the app draws its own blurred background
  * (the translucent navigation bar style, Android 12 and later), that background is kept and clipped
  * to the capsule. The frosted look otherwise comes from a tinted fill, a soft gradient, a gradient
  * edge and a shadow, all drawn by one drawable that is set as the background of the navigation bar.
@@ -149,7 +149,9 @@ public final class YouTubeGlassNavigationBar {
      * Room added between the bottom of the capsule and the system navigation buttons, gesture handle
      * or bottom of the screen, so the capsule floats higher.
      */
-    private static final int BOTTOM_MARGIN = Dim.dp(SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_BOTTOM_MARGIN));
+    private static final boolean MUSIC_MARGIN = Settings.NAVIGATION_BAR_GLASS_MUSIC_MARGIN.get();
+    private static final int BOTTOM_MARGIN = MUSIC_MARGIN ? 0
+            : Dim.dp(SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_BOTTOM_MARGIN));
 
     /**
      * The rooms below the buttons last returned by {@link #getFloatingRoom(View, int)} with the bottom margin,
@@ -281,6 +283,8 @@ public final class YouTubeGlassNavigationBar {
      * @return The room below the buttons the app added to the height of the bar itself.
      */
     private static int getAppRoom(View navigationBar) {
+        // The app can reserve more height than the Music padding, particularly with three buttons.
+        if (MUSIC_MARGIN) return getSystemButtonsRoom(navigationBar);
         final int padding = navigationBar.getPaddingBottom();
         // With the bottom margin, the app adds only the room for the system navigation buttons to the height,
         // not the margin, so the room seen is the room it added.
@@ -416,11 +420,21 @@ public final class YouTubeGlassNavigationBar {
      * @return The room below the buttons.
      */
     static int getFloatingRoom(View navigationBar, int room) {
-        if (!ENABLED || (BOTTOM_MARGIN == 0 && room >= FLOATING_ROOM)) return room;
+        if (!ENABLED || (!MUSIC_MARGIN && BOTTOM_MARGIN == 0 && room >= FLOATING_ROOM)) return room;
 
         try {
             final int width = navigationBar.getWidth();
             if (width > 0 && !GlassNavigationBarLayout.isHorizontalBottomBar(navigationBar)) return room;
+
+            if (MUSIC_MARGIN && (!navigationBar.isLaidOut() || navigationBar.getRootWindowInsets() == null)) {
+                return Math.max(room, FLOATING_ROOM);
+            }
+            if (MUSIC_MARGIN) {
+                // Recompute from window geometry, never from a previously adjusted padding.
+                final int systemRoom = GlassNavigationBarLayout.getSystemBottomRoom(navigationBar);
+                final int below = GlassNavigationBarLayout.getRoomBelow(navigationBar);
+                return Math.max(0, GlassNavigationBarLayout.getMusicBottomRoom(systemRoom) - below);
+            }
 
             if (BOTTOM_MARGIN > 0) {
                 synchronized (floatingRooms) {
@@ -630,6 +644,9 @@ public final class YouTubeGlassNavigationBar {
                         }
                     }
                     glass.updateStyle();
+                    if (capsuleHost.reflections != null && !heightAnimated && !capsuleHost.isOverDarkPlayer()) {
+                        capsuleHost.reflections.sample(pivotBar, capsuleHost.capsuleTop);
+                    }
 
                     // Without system navigation buttons, the app never sets the room below the buttons,
                     // so it is set here, for the capsule to float above the bottom of the screen.
@@ -751,6 +768,14 @@ public final class YouTubeGlassNavigationBar {
         private static final int MAX_MARGIN_BOTTOM = Dim.dp4;
 
         private final View host;
+        @Nullable
+        private final GlassBarReflections reflections = Settings.NAVIGATION_BAR_GLASS_REFLECTIONS.get()
+                ? new GlassBarReflections() : null;
+
+        @Override
+        public void drawReflections(Canvas canvas, RectF capsule, float radius) {
+            if (reflections != null) reflections.draw(canvas, capsule, radius);
+        }
 
         /**
          * The room between the top of the bar and the top of the capsule, if the capsule is lower than the
@@ -773,8 +798,11 @@ public final class YouTubeGlassNavigationBar {
             // buttons or gesture handle. The capsule holds the whole height of the buttons
             // and reaches only slightly into that room, so it floats above the gesture handle.
             final int bottomRoom = host.getPaddingBottom();
-            float bottom = bounds.bottom - bottomRoom
-                    + Math.max(0, Math.min(bottomRoom - FLOATING_ROOM - BOTTOM_MARGIN, MAX_MARGIN_BOTTOM));
+            // Music already accounts for the small overlap with the system inset.
+            float bottom = bounds.bottom - bottomRoom;
+            if (!MUSIC_MARGIN) {
+                bottom += Math.max(0, Math.min(bottomRoom - FLOATING_ROOM - BOTTOM_MARGIN, MAX_MARGIN_BOTTOM));
+            }
             // Some accounts lay the slim status bar ("No connection", "You're incognito") out over the room
             // below the buttons, and it is drawn over the bar. The capsule then does not reach into the room
             // the slim status bar covers, or its edge is cut. The bar's own translation is left out,

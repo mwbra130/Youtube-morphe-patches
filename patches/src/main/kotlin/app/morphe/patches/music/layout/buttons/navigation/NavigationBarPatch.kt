@@ -38,6 +38,7 @@ import app.morphe.patches.shared.misc.fix.proto.addParseWithRegistryMethod
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.mediasession.addSetPlaybackStateHook
 import app.morphe.patches.shared.misc.mediasession.mediaSessionHookPatch
+import app.morphe.patches.shared.misc.settings.preference.ListPreference
 import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceCategory
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
@@ -124,6 +125,12 @@ val navigationBarPatch = patch(
                         sorting = Sorting.UNSORTED,
                         preferences = setOf(
                             SwitchPreference("morphe_music_navigation_bar_glass", titleKey = "morphe_navigation_bar_glass_title", summary = true),
+                            ListPreference("morphe_music_navigation_bar_glass_width_mode"),
+                            ListPreference("morphe_music_navigation_bar_glass_alignment"),
+                            NonInteractivePreference(
+                                key = "morphe_music_navigation_bar_glass_offset",
+                                tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference"
+                            ),
                             // Height, width, button spacing, opacity and rim brightness, with a preview.
                             NonInteractivePreference(
                                 key = "morphe_music_navigation_bar_glass_height",

@@ -13,6 +13,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -25,8 +27,10 @@ import app.morphe.extension.youtube.innertube.NextResponseOuterClass.FilterOptio
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.Model;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.NewElement;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.SortOptions;
+import app.morphe.extension.youtube.innertube.NextResponseOuterClass.ViewRepliesButtonViewModel;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.YoutubeModel;
 import app.morphe.extension.youtube.patches.utils.Elements;
+import app.morphe.extension.youtube.patches.utils.ProtoNode;
 import app.morphe.extension.youtube.settings.DiscoveredNames;
 
 /**
@@ -43,6 +47,8 @@ final class CommentsElements {
     static final String EMPTY_PAGE_TITLE_MARKER = CAROUSEL_TITLE_MARKER + CAROUSEL_TITLE_MARKER;
 
     private static final int NO_REPLIES_SHOWN = 0;
+    private static final int MORE_REPLIES = 1;
+    private static final Pattern REPLY_NUMBER = Pattern.compile("\\p{Nd}+(?:[,.\\u066C\\u00A0\\u202F ]\\p{Nd}+)*");
 
     /**
      * Type of the carousel page with the comments.
@@ -58,6 +64,110 @@ final class CommentsElements {
             Utils.createSizeRestrictedMap(MAX_COLLAPSED_REPLIES));
 
     private CommentsElements() {
+    }
+
+    @Nullable
+    private static ViewRepliesButtonViewModel findRepliesButton(NewElement element) {
+        var viewModel = element.getType().getComponentType().getModel().getYoutubeModel().getViewModel();
+        if (viewModel.hasViewRepliesButtonViewModel()) {
+            return viewModel.getViewRepliesButtonViewModel();
+        }
+        for (NewElement child : element.getChildElementsList()) {
+            var button = findRepliesButton(child);
+            if (button != null) {
+                return button;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isReplyId(String commentId) {
+        final int separator = commentId.indexOf('.');
+        return separator > 0 && separator < commentId.length() - 1;
+    }
+
+    static boolean hideRepliesButton(NewElement element, String accessibility,
+                                     boolean hideCount, int limit, boolean hideMore, boolean hideNested) {
+        var button = findRepliesButton(element);
+        if (button == null) {
+            return false;
+        }
+        if (hideNested && isReplyId(button.getCommentId())) {
+            return true;
+        }
+        final int state = button.getState().getType();
+        if (state == MORE_REPLIES) {
+            return hideMore;
+        }
+        if (!hideCount || state != NO_REPLIES_SHOWN) {
+            return false;
+        }
+        if (limit == 0) {
+            return true;
+        }
+
+        final int separator = accessibility.lastIndexOf('|');
+        final long accessibleCount = parseReplyCount(accessibility.substring(separator + 1));
+        if (accessibleCount >= 0) {
+            return accessibleCount > limit;
+        }
+        var fields = ProtoNode.parse(button.toBuilder().clearCommentId().clearCollapsedReplies().build().toByteArray());
+        if (fields == null) {
+            return false;
+        }
+        long count = -1;
+        for (String text : ProtoNode.texts(fields)) {
+            final long candidate = parseReplyCount(text);
+            if (candidate < 0) {
+                continue;
+            }
+            if (count >= 0 && count != candidate) {
+                return false;
+            }
+            count = candidate;
+        }
+        return count > limit;
+    }
+
+    static long parseReplyCount(String label) {
+        Matcher matcher = REPLY_NUMBER.matcher(label);
+        if (!matcher.find()) {
+            return -1;
+        }
+        final int start = matcher.start();
+        final int end = matcher.end();
+        if ((start > 0 && isAsciiWord(label.charAt(start - 1)))
+                || (end < label.length() && isAsciiWord(label.charAt(end)))) {
+            return -1;
+        }
+        String number = matcher.group();
+        if (matcher.find()) {
+            return -1;
+        }
+        long count = 0;
+        int digits = 0;
+        boolean grouped = false;
+        for (int i = 0; i < number.length(); i++) {
+            final int digit = Character.digit(number.charAt(i), 10);
+            if (digit < 0) {
+                if (digits == 0 || (grouped ? digits != 3 : digits > 3)) {
+                    return -1;
+                }
+                grouped = true;
+                digits = 0;
+            } else {
+                count = count * 10 + digit;
+                if (count > Integer.MAX_VALUE) {
+                    return -1;
+                }
+                digits++;
+            }
+        }
+        return grouped && digits != 3 ? -1 : count;
+    }
+
+    private static boolean isAsciiWord(char c) {
+        return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_' || c == '-';
     }
 
     /**

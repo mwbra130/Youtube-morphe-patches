@@ -187,7 +187,7 @@ final class OriginalTitleRequest {
                         try {
                             DeArrowTitle deArrow = DeArrowBrandingRequest.fetchTitle(videoId);
                             String originalTitle = fetchedTitles.originalTitle();
-                            if (originalTitle == null && deArrow.needsOriginalTitle()) {
+                            if (originalTitle == null && (deArrow.needsOriginalTitle() || DeArrowTitleIcon.reverseTitleDefault())) {
                                 originalTitle = fetchOriginalTitle(videoId);
                             }
                             Titles titles = new Titles(videoId, deArrow.titleFor(videoId, originalTitle),
@@ -225,7 +225,7 @@ final class OriginalTitleRequest {
                     // The original title is not needed if the DeArrow title is used for all navigations.
                     final boolean fetchOriginal = RestoreOriginalTitlesPatch.RESTORE_ORIGINAL
                             && (deArrowTitle == null || !DeArrowTitlesAvailability.usingDeArrowTitlesEverywhere());
-                    if (fetchOriginal && !originalFetched) {
+                    if ((fetchOriginal || (deArrowTitle != null && DeArrowTitleIcon.reverseTitleDefault())) && !originalFetched) {
                         originalTitle = fetchOriginalTitle(videoId);
                     }
                     if (!RestoreOriginalTitlesPatch.USE_DEARROW) {

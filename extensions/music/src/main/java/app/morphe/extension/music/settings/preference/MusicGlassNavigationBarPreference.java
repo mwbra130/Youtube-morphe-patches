@@ -12,10 +12,12 @@ import static app.morphe.extension.shared.StringRef.str;
 import android.content.Context;
 import android.util.AttributeSet;
 
+import app.morphe.extension.music.patches.MusicBarPosition;
 import app.morphe.extension.music.patches.MusicGlassNavigationBar;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.preference.GlassNavigationBarSizePreference;
+import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 
 /**
  * Sets the height, the width, the button spacing, the opacity and the rim brightness of the glass navigation bar,
@@ -94,7 +96,19 @@ public class MusicGlassNavigationBarPreference extends GlassNavigationBarSizePre
 
     @Override
     protected boolean isFullWidth() {
-        return Settings.NAVIGATION_BAR_GLASS_FULL_WIDTH.get();
+        return MusicBarPosition.stretch(Settings.NAVIGATION_BAR_GLASS_WIDTH_MODE.get(),
+                Settings.NAVIGATION_BAR_GLASS_FULL_WIDTH.get());
+    }
+
+    @Override
+    protected int getWidthPercent(int sliderValue) {
+        return MusicBarPosition.widthPercent(Settings.NAVIGATION_BAR_GLASS_WIDTH_MODE.get(), sliderValue);
+    }
+
+    @Override
+    protected int getHorizontalShift(int padding) {
+        return MusicBarPosition.shift(padding, getHorizontalMargin(), Settings.NAVIGATION_BAR_GLASS_ALIGNMENT.get(),
+                SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_OFFSET));
     }
 
     @Override

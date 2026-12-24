@@ -109,6 +109,27 @@ public final class DeArrowTitleIcon {
     private static final Set<String> originalBrandingVideoIds = Collections.newSetFromMap(
             Collections.synchronizedMap(Utils.createSizeRestrictedMap(1000)));
 
+    private static final Set<String> revealedDeArrowTitleVideoIds = Collections.newSetFromMap(
+            Collections.synchronizedMap(Utils.createSizeRestrictedMap(1000)));
+
+    public static boolean reverseTitleDefault() {
+        return SHOW_ICON && Settings.DEARROW_ORIGINAL_TITLE_FIRST.get();
+    }
+
+    public static boolean isOriginalTitleSelected(String videoId) {
+        return reverseTitleDefault() ? !revealedDeArrowTitleVideoIds.contains(videoId)
+                : isOriginalBrandingSelected(videoId);
+    }
+
+    public static void setOriginalTitleSelected(String videoId, boolean selected) {
+        if (reverseTitleDefault()) {
+            if (selected) revealedDeArrowTitleVideoIds.remove(videoId);
+            else revealedDeArrowTitleVideoIds.add(videoId);
+        }
+        setOriginalBrandingSelected(videoId, selected);
+    }
+
+
     /**
      * The touch area around an icon.
      */

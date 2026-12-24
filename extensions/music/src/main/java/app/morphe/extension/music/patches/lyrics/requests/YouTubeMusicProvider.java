@@ -89,6 +89,10 @@ public final class YouTubeMusicProvider implements LyricsProvider {
     @Nullable
     static Lyrics parseLyricsResponse(JSONObject response) {
         JSONObject lyricsData = navigateTimedLyricsModel(response);
+        JSONObject contents = response.optJSONObject("contents");
+        if (contents != null && !contents.has("elementRenderer") && !contents.has("sectionListRenderer")) {
+            Logger.printDebug(() -> "Unrecognized YTMusic lyrics renderer");
+        }
         String viaProvider = extractSourceProvider(lyricsData, response);
         String sourceTag = viaProvider != null
                 ? "YouTube Music (via " + viaProvider + ")"
@@ -152,7 +156,7 @@ public final class YouTubeMusicProvider implements LyricsProvider {
     }
 
     @Nullable
-    private static String extractSourceProvider(@Nullable JSONObject lyricsData,
+    static String extractSourceProvider(@Nullable JSONObject lyricsData,
                                                 JSONObject response) {
         if (lyricsData != null) {
             String source = lyricsData.optString("sourceMessage", "");
@@ -161,11 +165,19 @@ public final class YouTubeMusicProvider implements LyricsProvider {
                 return parsed;
             }
         }
-        JSONObject section = JsonUtils.findObject(JsonUtils.findArray(response,
-                "contents", "sectionListRenderer", "contents"), 0);
-        JSONObject run = JsonUtils.findObject(JsonUtils.findArray(section,
-                "musicDescriptionShelfRenderer", "footer", "runs"), 0);
-        return run == null ? null : parseSourceProvider(run.optString("text", ""));
+        JSONArray sections = JsonUtils.findArray(response,
+                "contents", "sectionListRenderer", "contents");
+        for (JSONObject section : JsonUtils.objects(sections)) {
+            JSONObject run = JsonUtils.findObject(JsonUtils.findArray(section,
+                    "musicDescriptionShelfRenderer", "footer", "runs"), 0);
+            if (run != null) {
+                String provider = parseSourceProvider(run.optString("text", ""));
+                if (provider != null) {
+                    return provider;
+                }
+            }
+        }
+        return null;
     }
 
     @Nullable

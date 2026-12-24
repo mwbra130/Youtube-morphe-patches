@@ -501,9 +501,9 @@ val themePatch = baseThemePatch(
 
         PreferenceScreen.APPEARANCE.addPreferences(
             themeColorsPreference(),
-            SwitchPreference("morphe_gradient_loading_screen", summary = true)
+            SwitchPreference("morphe_gradient_loading_screen", summary = true),
+            SwitchPreference("morphe_frosted_header", summary = true)
         )
-
         val preferences = mutableSetOf(
             SwitchPreference("morphe_seekbar_custom_color"),
             TextPreference(

@@ -199,6 +199,9 @@ Export folder: %s"</string>
 
     <!-- layout.hide.general.hideLayoutComponentsPatch -->
     <string name="morphe_music_hide_ask_for_music_shelf_title">Hide \'Ask for music\' shelf</string>
+    <string name="morphe_music_disable_layout_updates_title">Disable layout updates</string>
+    <string name="morphe_music_disable_layout_updates_summary">Prevents the app from sending layout configuration headers so the server may use older layouts</string>
+    <string name="morphe_music_disable_layout_updates_user_dialog_message">Some server-side layouts may not revert. Features or layouts may work differently while this is enabled. Disable this setting if you encounter problems.</string>
     <string name="morphe_music_hide_podcast_episode_download_button_summary">Hides the Download button in podcast show</string>
     <string name="morphe_music_hide_explore_shelf_title">Hide Explore shelf</string>
     <string name="morphe_music_hide_filter_bar_title">Hide filter bar</string>
@@ -547,10 +550,20 @@ Pausing crossfade to watch a music video can leave some videos black. Pausing cr
     <string name="morphe_music_show_navigation_bar_downloads_button_title">Show Downloads button</string>
     <string name="morphe_music_show_navigation_bar_settings_button_type_summary">When enabled, tap opens Morphe settings and long press opens YouTube Music settings, disable to swap</string>
     <string name="morphe_music_navigation_bar_glass_summary">Shows the navigation bar as a floating, rounded, translucent capsule</string>
+    <string name="morphe_music_navigation_bar_glass_width_mode_title">Glass navigation bar width</string>
+    <string name="morphe_music_navigation_bar_glass_width_mode_compact">Compact</string>
+    <string name="morphe_music_navigation_bar_glass_width_mode_expanded">Expanded</string>
+    <string name="morphe_music_navigation_bar_glass_width_mode_custom">Custom</string>
+    <string name="morphe_music_navigation_bar_glass_alignment_title">Horizontal alignment</string>
+    <string name="morphe_music_navigation_bar_glass_alignment_left">Left</string>
+    <string name="morphe_music_navigation_bar_glass_alignment_center">Center</string>
+    <string name="morphe_music_navigation_bar_glass_alignment_right">Right</string>
+    <string name="morphe_music_navigation_bar_glass_offset_title">Horizontal offset</string>
+    <string name="morphe_music_navigation_bar_glass_offset_summary">Move left or right by a percentage of the free space. A full-width bar has no room to move</string>
     <string name="morphe_music_navigation_bar_glass_size_title">Glass navigation bar size and style</string>
-    <string name="morphe_music_navigation_bar_glass_size_summary">Adjust the height, the width, the button spacing, the opacity and the rim brightness of the glass navigation bar, with a preview. Buttons that do not fit in the width of the screen are hidden</string>
-    <string name="morphe_music_navigation_bar_glass_full_width_title">Full width glass navigation bar</string>
-    <string name="morphe_music_navigation_bar_glass_full_width_summary">Stretches the glass navigation bar to the width set in its size, as wide as the miniplayer at 100%, also with few buttons</string>
+    <string name="morphe_music_navigation_bar_glass_size_summary">Adjust height, button spacing, opacity and rim brightness. The width slider applies in Custom mode. Buttons that do not fit are hidden</string>
+    <string name="morphe_music_navigation_bar_glass_full_width_title">Stretch to custom width</string>
+    <string name="morphe_music_navigation_bar_glass_full_width_summary">Fills the selected custom width even when the buttons need less space</string>
     <string name="morphe_music_navigation_bar_glass_round_title">Round glass navigation bar</string>
     <string name="morphe_music_navigation_bar_glass_round_summary">Gives the glass navigation bar round ends, instead of corners like the glass miniplayer</string>
     <string name="morphe_music_navigation_bar_glass_blur_title">Glass blur</string>
@@ -1081,6 +1094,21 @@ Required cookies: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAPISID
     <string name="morphe_music_lyrics_import_ttml_cleared">Imported lyrics cleared</string>
     <string name="morphe_music_lyrics_import_ttml_clear_failed">Could not clear the imported lyrics</string>
     <string name="morphe_music_lyrics_import_ttml_stale">The song changed while importing the file</string>
+    <string name="morphe_music_lyrics_empty_import_action">Search or import lyrics</string>
+    <string name="morphe_music_lyrics_import_visibility_title">Imported lyrics</string>
+    <string name="morphe_music_lyrics_publish_plain">Plain text</string>
+    <string name="morphe_music_lyrics_publish_synced">Line-synced lyrics</string>
+    <string name="morphe_music_lyrics_import_visibility_message">Saved on this device. You can keep these lyrics private or contribute them to LRCLIB.\n\nSong: %1$s\nArtist: %2$s\nAlbum: %3$s\nDuration: %4$s seconds\nFormat: %6$s\n\nPreview:\n%5$s</string>
+    <string name="morphe_music_lyrics_import_private">Keep private</string>
+    <string name="morphe_music_lyrics_publish_public">Publish to LRCLIB</string>
+    <string name="morphe_music_lyrics_publish_confirm_title">Publish lyrics publicly?</string>
+    <string name="morphe_music_lyrics_publish_confirm_message">The complete imported lyrics and song information will be sent to the public LRCLIB database. Other apps and users can access them. Only continue if you have permission to distribute these lyrics and have checked the song and timing. Your local copy will remain even if publishing fails.</string>
+    <string name="morphe_music_lyrics_publish_metadata_missing">Saved privately. Publishing requires usable lyrics and complete song, artist, album and duration information.</string>
+    <string name="morphe_music_lyrics_publish_in_progress">Checking and preparing public contribution</string>
+    <string name="morphe_music_lyrics_publish_success">Published to LRCLIB</string>
+    <string name="morphe_music_lyrics_publish_exists">LRCLIB already has a record for this track. Your local copy was kept.</string>
+    <string name="morphe_music_lyrics_publish_rate_limited">LRCLIB is temporarily limiting requests. Your local copy was kept.</string>
+    <string name="morphe_music_lyrics_publish_failed">Could not publish lyrics. Your local copy was kept.</string>
     <string name="morphe_music_lyrics_saved">Saved</string>
     <string name="morphe_music_lyrics_written_by">Written by: %s</string>
     <string name="morphe_music_lyrics_word_sync_title">Highlight synced words or syllables</string>

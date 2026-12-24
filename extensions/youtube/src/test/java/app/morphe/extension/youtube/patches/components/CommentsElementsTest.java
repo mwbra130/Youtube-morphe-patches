@@ -86,6 +86,56 @@ public class CommentsElementsTest {
     }
 
     @Test
+    public void identifiesNestedRepliesButtons() throws Exception {
+        var nested = repliesButton("parent.reply", 0, null);
+        assertTrue(CommentsElements.hideRepliesButton(NewElement.parseFrom(nested.toByteArray()), "", false, 5, false, true));
+        assertTrue(CommentsElements.hideRepliesButton(repliesButton("parent.reply", 1, nested), "", false, 5, false, true));
+        assertTrue(CommentsElements.hideRepliesButton(repliesButton("parent.reply.child", 0, null), "", false, 5, false, true));
+    }
+
+    @Test
+    public void keepsOriginalRepliesButtons() {
+        assertFalse(CommentsElements.hideRepliesButton(repliesButton("parent", 0, null), "", false, 5, false, true));
+        assertFalse(CommentsElements.hideRepliesButton(repliesButton("parent", 1, null), "", false, 5, false, true));
+        assertFalse(CommentsElements.hideRepliesButton(repliesButton("", 0, null), "", false, 5, false, true));
+        assertFalse(CommentsElements.hideRepliesButton(repliesButton(".reply", 0, null), "", false, 5, false, true));
+        assertFalse(CommentsElements.hideRepliesButton(repliesButton("parent.", 0, null), "", false, 5, false, true));
+        assertFalse(CommentsElements.hideRepliesButton(commentThread(1), "", false, 5, false, true));
+    }
+
+    @Test
+    public void filtersReplyButtonsIndependently() {
+        var original = repliesButton("parent", 0, null);
+        var more = repliesButton("parent", 1, null);
+        var nested = repliesButton("parent.reply", 0, null);
+        assertFalse(CommentsElements.hideRepliesButton(original, "5 replies", false, 0, false, false));
+        assertFalse(CommentsElements.hideRepliesButton(original, "5 replies", true, 5, false, false));
+        assertTrue(CommentsElements.hideRepliesButton(original, "27 replies", true, 5, false, false));
+        assertTrue(CommentsElements.hideRepliesButton(original, "", true, 0, false, false));
+        assertFalse(CommentsElements.hideRepliesButton(original, "", true, 5, false, false));
+        assertTrue(CommentsElements.hideRepliesButton(more, "", false, 5, true, false));
+        assertFalse(CommentsElements.hideRepliesButton(more, "More replies", true, 0, false, false));
+        assertTrue(CommentsElements.hideRepliesButton(nested, "", false, 5, false, true));
+        assertFalse(CommentsElements.hideRepliesButton(original, "", false, 5, false, true));
+        assertFalse(CommentsElements.hideRepliesButton(commentThread(1), "", true, 0, true, true));
+        var wrapped = NewElement.newBuilder().addChildElements(original).build();
+        assertTrue(CommentsElements.hideRepliesButton(wrapped, "27 replies", true, 5, false, false));
+    }
+
+    @Test
+    public void parsesReplyCounts() {
+        assertEquals(5L, CommentsElements.parseReplyCount("5 replies"));
+        assertEquals(27L, CommentsElements.parseReplyCount("27 replies"));
+        assertEquals(1234L, CommentsElements.parseReplyCount("1,234 replies"));
+        assertEquals(1234L, CommentsElements.parseReplyCount("1.234 replies"));
+        assertEquals(27L, CommentsElements.parseReplyCount("٢٧ ردًا"));
+        assertEquals(-1L, CommentsElements.parseReplyCount("More replies"));
+        assertEquals(-1L, CommentsElements.parseReplyCount("1.2K replies"));
+        assertEquals(-1L, CommentsElements.parseReplyCount("reply123abc"));
+        assertEquals(-1L, CommentsElements.parseReplyCount("5 of 27 replies"));
+    }
+
+    @Test
     public void removesCollapsedReplies() {
         var closed = repliesButton("a", 0, null);
 
