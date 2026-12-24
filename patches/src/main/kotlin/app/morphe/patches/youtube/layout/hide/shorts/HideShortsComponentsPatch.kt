@@ -146,6 +146,7 @@ private val hideShortsComponentsResourcePatch = patch {
 
         PreferenceScreen.SHORTS_PLAYER_VIDEO_DETAILS.addPreferences(
             SwitchPreference("morphe_hide_shorts_header", summary = true),
+            SwitchPreference("morphe_hide_shorts_dropdown_button"),
             SwitchPreference("morphe_hide_shorts_join_button", titleKey = "morphe_hide_join_button_title"),
             SwitchPreference("morphe_hide_shorts_subscribe_button", titleKey = "morphe_hide_subscribe_button_title"),
             SwitchPreference("morphe_hide_shorts_ai_button"),

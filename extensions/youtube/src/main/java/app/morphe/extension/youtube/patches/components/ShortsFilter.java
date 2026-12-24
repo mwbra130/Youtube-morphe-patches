@@ -24,6 +24,7 @@ import android.view.ViewGroup;
 import android.view.ViewStub;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
@@ -39,6 +40,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.ByteTrieSearch;
 import app.morphe.extension.shared.Logger;
@@ -1638,4 +1641,82 @@ public final class ShortsFilter extends Filter {
         }
         shortShowsBottomActionBar = showsBottomActionBar;
     }
+
+    private static final Set<View> dropdownPolling = Collections.newSetFromMap(new WeakHashMap<>());
+    private static boolean loggedDropdown;
+
+    public static void hideShortsDropdownButton(View toolbar) {
+        if (toolbar == null || !Settings.HIDE_SHORTS_DROPDOWN_BUTTON.get()
+                || !dropdownPolling.add(toolbar)) {
+            return;
+        }
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable[] poll = new Runnable[1];
+        poll[0] = () -> {
+            if (!toolbar.isAttachedToWindow()) return;
+            try {
+                if (ShortsPlayerState.isOpen()) {
+                    hideShortsDropdownButton(toolbar.getRootView(), toolbar, 0);
+                }
+            } catch (Exception ex) {
+                Logger.printException(() -> "hideShortsDropdownButton failure", ex);
+            }
+            handler.postDelayed(poll[0], 200);
+        };
+        toolbar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                handler.removeCallbacks(poll[0]);
+                handler.post(poll[0]);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                handler.removeCallbacks(poll[0]);
+            }
+        });
+        handler.post(poll[0]);
+    }
+
+    private static void hideShortsDropdownButton(@Nullable View view, View toolbar, int depth) {
+        if (view == null || depth > 24 || !view.isShown()) return;
+        int[] toolbarLocation = new int[2];
+        int[] location = new int[2];
+        toolbar.getLocationOnScreen(toolbarLocation);
+        view.getLocationOnScreen(location);
+        int top = location[1] - toolbarLocation[1];
+        boolean inTopBar = top >= -toolbar.getHeight() / 2
+                && top + view.getHeight() <= toolbar.getHeight() + toolbar.getHeight() / 2;
+        if (inTopBar && view != toolbar && view.getWidth() > 0
+                && view.getWidth() < toolbar.getWidth() * 0.6f && isShortsDropdownText(view)) {
+            View target = view;
+            if (view.getParent() instanceof View parent && parent != toolbar
+                    && parent.getWidth() < toolbar.getWidth() * 0.6f
+                    && parent.getHeight() <= toolbar.getHeight() * 2) {
+                target = parent;
+            }
+            if (!loggedDropdown) {
+                loggedDropdown = true;
+                View logged = target;
+                Logger.printDebug(() -> "Hide Shorts dropdown button: "
+                        + logged.getClass().getName() + " id=" + logged.getId()
+                        + " desc=" + logged.getContentDescription());
+            }
+            target.setVisibility(View.GONE);
+            return;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                hideShortsDropdownButton(group.getChildAt(i), toolbar, depth + 1);
+            }
+        }
+    }
+
+    private static boolean isShortsDropdownText(View view) {
+        CharSequence description = view.getContentDescription();
+        if (description != null && description.toString().trim().equals("Shorts")) return true;
+        return view instanceof TextView text && text.getText() != null
+                && text.getText().toString().trim().equals("Shorts");
+    }
+
 }
