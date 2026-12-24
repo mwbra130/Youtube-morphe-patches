@@ -166,9 +166,12 @@ public final class GlassHeader {
         private boolean loggedBarClear;
         private boolean loggedNoMatch;
         private final java.util.Map<View, long[]> stationary = new WeakHashMap<>();
+        private final java.util.Map<View, Float> clipProgress = new WeakHashMap<>();
+        private long lastClipFrame;
         private final Set<View> commentsApplied = Collections.newSetFromMap(new WeakHashMap<>());
         private final float[] extraContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
         private long lastExtraSearch;
+        private long lastExtraFound;
         private boolean loggedExtra;
         private final float[] lastContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
         private final float[] searchContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
@@ -228,6 +231,7 @@ public final class GlassHeader {
                 View clipped = iterator.next();
                 if (!matches.contains(clipped)) {
                     if (clipped.getClipBounds() != null) clipped.setClipBounds(null);
+                    clipProgress.remove(clipped);
                     iterator.remove();
                 }
             }
@@ -245,6 +249,10 @@ public final class GlassHeader {
         }
 
         private void updateClips(int capsuleBottom) {
+            long now = android.os.SystemClock.uptimeMillis();
+            float step = lastClipFrame == 0 ? 1f
+                    : Math.min(1f, (now - lastClipFrame) / 300f);
+            lastClipFrame = now;
             for (View header : clippedHeaders) {
                 if (!header.isAttachedToWindow() || containsToolbar(header) || isInsideToolbar(header)
                         || isProtectedOverlay(header)) {
@@ -258,10 +266,16 @@ public final class GlassHeader {
                     if (header.getClipBounds() != null) header.setClipBounds(null);
                     continue;
                 }
-                Rect clip = new Rect(0, clipTop, header.getWidth(), header.getHeight());
+                float progress = clipProgress.getOrDefault(header, 0f);
+                progress = Math.min(1f, progress + step);
+                clipProgress.put(header, progress);
+                float eased = progress * progress * (3f - 2f * progress);
+                int smoothClipTop = Math.round(clipTop * eased);
+                Rect clip = new Rect(0, smoothClipTop, header.getWidth(), header.getHeight());
                 if (!clip.equals(header.getClipBounds())) {
                     header.setClipBounds(clip);
                 }
+                if (progress < 1f) toolbar.invalidate();
             }
         }
 
@@ -273,9 +287,23 @@ public final class GlassHeader {
             int id = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_search_view_container");
             View container = id == 0 ? null : root.findViewById(id);
             if (container == null || !container.isShown()) return;
+            blendSearchPill(container, 0);
             int[] toolbarLocation = new int[2];
             toolbar.getLocationOnScreen(toolbarLocation);
             collectSearchField(container, toolbarLocation, 0);
+        }
+
+        private void blendSearchPill(View view, int depth) {
+            if (depth > 8) return;
+            if (view.getClass().getSimpleName().equals("SearchView")) {
+                if (view.getBackground() != null) view.setBackground(null);
+                return;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    blendSearchPill(group.getChildAt(i), depth + 1);
+                }
+            }
         }
 
         private void collectSearchField(View view, int[] toolbarLocation, int depth) {
@@ -391,6 +419,12 @@ public final class GlassHeader {
             if (root != null) {
                 scanExtraTopBarContent(root, toolbarLocation, found, 0);
             }
+            if (found[1] > found[0]) {
+                lastExtraFound = now;
+            } else if (extraContent[1] > extraContent[0]
+                    && now - lastExtraFound < 3000) {
+                return;
+            }
             boolean changed = found[0] != extraContent[0] || found[1] != extraContent[1];
             extraContent[0] = found[0];
             extraContent[1] = found[1];
@@ -478,7 +512,7 @@ public final class GlassHeader {
                 stationary.put(view, new long[]{top, now});
                 return false;
             }
-            return now - state[1] >= 400;
+            return now - state[1] >= 100;
         }
 
         private void applyCommentsHeader(View view) {

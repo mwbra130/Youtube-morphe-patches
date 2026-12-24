@@ -49,7 +49,10 @@ public final class TapDump {
             if (activity == null) return;
             activityRef = new WeakReference<>(activity);
             rootRef = new WeakReference<>(activity.getWindow().getDecorView());
-            if (!installed.add(activity)) return;
+            if (!installed.add(activity)) {
+                registerTorch(activity.getApplicationContext());
+                return;
+            }
             Window window = activity.getWindow();
             Window.Callback original = window.getCallback();
             window.setCallback(new Window.Callback() {
@@ -149,17 +152,29 @@ public final class TapDump {
 
     private static void registerTorch(Context context) {
         if (torchRegistered) return;
-        torchRegistered = true;
         CameraManager manager = context.getSystemService(CameraManager.class);
-        if (manager == null) return;
+        if (manager == null) {
+            Logger.printDebug(() -> "TapDump no CameraManager");
+            return;
+        }
+        torchRegistered = true;
         manager.registerTorchCallback(new CameraManager.TorchCallback() {
             @Override
             public void onTorchModeChanged(String cameraId, boolean enabled) {
                 Boolean previous = torchStates.put(cameraId, enabled);
-                if (previous == null || previous == enabled) return;
+                Logger.printDebug(() -> "TapDump torch " + cameraId + " " + previous
+                        + " -> " + enabled);
+                if (previous != null && previous == enabled) return;
+                if (previous == null && !enabled) return;
                 dump(context, "torch " + cameraId + " enabled=" + enabled);
             }
-        }, null);
+
+            @Override
+            public void onTorchModeUnavailable(String cameraId) {
+                Logger.printDebug(() -> "TapDump torch unavailable " + cameraId);
+            }
+        }, new android.os.Handler(android.os.Looper.getMainLooper()));
+        Logger.printDebug(() -> "TapDump torch callback registered");
     }
 
     private static void recordTap(Activity activity, float rawX, float rawY) {
@@ -260,6 +275,7 @@ public final class TapDump {
 
     private static void dump(Context context, String trigger) {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            Toast.makeText(context, "TapDump: saving dump", Toast.LENGTH_SHORT).show();
             try {
                 StringBuilder out = new StringBuilder();
                 out.append("TapDump ").append(new Date()).append(" trigger=").append(trigger)
@@ -294,10 +310,15 @@ public final class TapDump {
                                         Toast.LENGTH_LONG).show());
                     } catch (Exception ex) {
                         Logger.printDebug(() -> "TapDump write failure: " + ex);
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                                Toast.makeText(context, "TapDump save failed: " + ex,
+                                        Toast.LENGTH_LONG).show());
                     }
                 }).start();
             } catch (Exception ex) {
                 Logger.printDebug(() -> "TapDump dump failure: " + ex);
+                Toast.makeText(context, "TapDump dump failed: " + ex,
+                        Toast.LENGTH_LONG).show();
             }
         });
     }
