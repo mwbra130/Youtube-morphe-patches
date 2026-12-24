@@ -148,6 +148,8 @@ public final class GlassHeader {
             if (root != null) {
                 findPinnedHeaders(root, capsuleTop, capsuleBottom, root.getWidth(), matches, 0);
                 applyCommentsHeader(root);
+                scanToolbars(root, 0);
+                hideDuplicateTitle(root, capsuleBottom);
             }
             for (Iterator<View> iterator = clippedHeaders.iterator(); iterator.hasNext(); ) {
                 View clipped = iterator.next();
@@ -423,6 +425,99 @@ public final class GlassHeader {
             if (view instanceof ViewGroup group) {
                 for (int i = 0; i < group.getChildCount(); i++) {
                     if (hasCommentsHeaderText(group.getChildAt(i), depth + 1)) return true;
+                }
+            }
+            return false;
+        }
+
+        private void scanToolbars(View view, int depth) {
+            if (depth > 24 || !view.isShown()) return;
+            if (view != toolbar && !isInsideToolbar(view)
+                    && view.getClass().getName().contains("Toolbar")
+                    && view.getWidth() > toolbar.getWidth() * 0.7f
+                    && view.getHeight() >= Dim.dp(40) && view.getHeight() <= Dim.dp(96)) {
+                int[] location = new int[2];
+                view.getLocationOnScreen(location);
+                int[] toolbarLocation = new int[2];
+                toolbar.getLocationOnScreen(toolbarLocation);
+                if (Math.abs(location[1] - toolbarLocation[1]) <= Dim.dp(96)) {
+                    GlassHeader.apply(view);
+                }
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    scanToolbars(group.getChildAt(i), depth + 1);
+                }
+            }
+        }
+
+        private void hideDuplicateTitle(View root, int capsuleBottom) {
+            String title = toolbarTitle();
+            if (title == null || title.isEmpty()) return;
+            hideDuplicateTitle(root, title, capsuleBottom, 0);
+        }
+
+        private String toolbarTitle() {
+            if (!(toolbar instanceof ViewGroup group)) return null;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child instanceof TextView text && text.getText() != null
+                        && text.getVisibility() == View.VISIBLE) {
+                    String value = text.getText().toString().trim();
+                    if (!value.isEmpty() && !value.equals("YouTube")) return value;
+                }
+            }
+            return null;
+        }
+
+        private void hideDuplicateTitle(View view, String title, int capsuleBottom, int depth) {
+            if (depth > 24 || view == toolbar || !view.isShown()
+                    || isInsideToolbar(view) || containsToolbar(view)) return;
+            int[] location = new int[2];
+            view.getLocationOnScreen(location);
+            if (view.getWidth() > toolbar.getWidth() * 0.5f
+                    && view.getHeight() > Dim.dp(24) && view.getHeight() < Dim.dp(120)
+                    && location[1] >= capsuleBottom - Dim.dp(8)
+                    && location[1] < capsuleBottom + Dim.dp(160)
+                    && hasExactText(view, title)) {
+                if (view.getAlpha() != 0f) {
+                    view.setAlpha(0f);
+                    Logger.printDebug(() -> "Glass header duplicate title hidden: " + title
+                            + " view=" + view.getClass().getName() + " id=" + view.getId());
+                }
+                return;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    hideDuplicateTitle(group.getChildAt(i), title, capsuleBottom, depth + 1);
+                }
+            }
+        }
+
+        private boolean hasExactText(View view, String title) {
+            if (view instanceof TextView text && text.getText() != null
+                    && text.getText().toString().trim().equals(title)) return true;
+            AccessibilityNodeInfo node = null;
+            try {
+                node = view.createAccessibilityNodeInfo();
+                return node != null && hasExactText(node, title, 0);
+            } catch (Exception ex) {
+                return false;
+            } finally {
+                if (node != null) node.recycle();
+            }
+        }
+
+        private boolean hasExactText(AccessibilityNodeInfo node, String title, int depth) {
+            if (depth > 6) return false;
+            CharSequence text = node.getText();
+            if (text != null && text.toString().trim().equals(title)) return true;
+            for (int i = 0; i < node.getChildCount(); i++) {
+                AccessibilityNodeInfo child = node.getChild(i);
+                if (child != null) {
+                    boolean found = hasExactText(child, title, depth + 1);
+                    child.recycle();
+                    if (found) return true;
                 }
             }
             return false;
