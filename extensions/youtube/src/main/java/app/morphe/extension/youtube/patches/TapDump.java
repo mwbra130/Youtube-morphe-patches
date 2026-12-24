@@ -132,7 +132,7 @@ public final class TapDump {
             registerTorch(activity.getApplicationContext());
             Logger.printDebug(() -> "TapDump installed");
         } catch (Exception ex) {
-            Logger.printException(() -> "TapDump install failure", ex);
+            Logger.printDebug(() -> "TapDump install failure: " + ex);
         }
     }
 
@@ -172,20 +172,23 @@ public final class TapDump {
                     entry.append("  ").append(describe(view)).append('\n');
                 }
             }
-            AccessibilityNodeInfo node = root.createAccessibilityNodeInfo();
-            if (node != null) {
-                List<String> chain = new ArrayList<>();
-                nodeAt(node, Math.round(rawX), Math.round(rawY), chain, 0);
-                entry.append(" accessibility chain:\n");
-                for (String line : chain) entry.append("  ").append(line).append('\n');
-                node.recycle();
+            try {
+                AccessibilityNodeInfo node = root.createAccessibilityNodeInfo();
+                if (node != null) {
+                    List<String> chain = new ArrayList<>();
+                    nodeAt(node, Math.round(rawX), Math.round(rawY), chain, 0);
+                    entry.append(" accessibility chain:\n");
+                    for (String line : chain) entry.append("  ").append(line).append('\n');
+                }
+            } catch (Exception ex) {
+                entry.append(" accessibility chain failed: ").append(ex).append('\n');
             }
             synchronized (taps) {
                 taps.add(entry.toString());
                 if (taps.size() > 200) taps.remove(0);
             }
         } catch (Exception ex) {
-            Logger.printException(() -> "TapDump record failure", ex);
+            Logger.printDebug(() -> "TapDump record failure: " + ex);
         }
     }
 
@@ -217,7 +220,6 @@ public final class TapDump {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child != null) {
                 boolean found = nodeAt(child, x, y, chain, depth + 1);
-                child.recycle();
                 if (found) return true;
             }
         }
@@ -252,7 +254,7 @@ public final class TapDump {
     }
 
     private static void dump(Context context, String trigger) {
-        new Thread(() -> {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             try {
                 StringBuilder out = new StringBuilder();
                 out.append("TapDump ").append(new Date()).append(" trigger=").append(trigger)
@@ -271,22 +273,27 @@ public final class TapDump {
                     if (node != null) {
                         int[] nodeLines = {0};
                         dumpNode(node, 0, out, nodeLines);
-                        node.recycle();
                     }
                 } else {
                     out.append("no root view captured\n");
                 }
                 String name = "morphe-dump-" + new SimpleDateFormat("yyyyMMdd-HHmmss",
                         Locale.US).format(new Date()) + ".txt";
-                writeDownloads(context, name, out.toString());
-                android.os.Handler handler = new android.os.Handler(
-                        android.os.Looper.getMainLooper());
-                handler.post(() -> Toast.makeText(context, "Saved " + name + " to Downloads",
-                        Toast.LENGTH_LONG).show());
+                String content = out.toString();
+                new Thread(() -> {
+                    try {
+                        writeDownloads(context, name, content);
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                                Toast.makeText(context, "Saved " + name + " to Downloads",
+                                        Toast.LENGTH_LONG).show());
+                    } catch (Exception ex) {
+                        Logger.printDebug(() -> "TapDump write failure: " + ex);
+                    }
+                }).start();
             } catch (Exception ex) {
-                Logger.printException(() -> "TapDump dump failure", ex);
+                Logger.printDebug(() -> "TapDump dump failure: " + ex);
             }
-        }).start();
+        });
     }
 
     private static void dumpView(View view, int depth, StringBuilder out, int[] lines) {
@@ -311,7 +318,6 @@ public final class TapDump {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child != null) {
                 dumpNode(child, depth + 1, out, lines);
-                child.recycle();
             }
         }
     }
