@@ -113,6 +113,8 @@ public final class PlayerFlyoutMenuComponentsFilter extends Filter {
     private final ByteArrayFilterGroup flyoutLoopVideoMenuBuffer;
     private final StringFilterGroup flyoutMenu;
     private final ByteArrayFilterGroupList flyoutMenuBufferGroupList = new ByteArrayFilterGroupList();
+    private final ByteArrayFilterGroupList shortsFlyoutMenuBufferGroupList = new ByteArrayFilterGroupList();
+    private static boolean loggedShortsFlyoutItem;
     private final StringFilterGroup qualityMenuFooter;
     private final ByteArrayFilterGroup shortsPlayerSettingsAudioTrackButton = new ByteArrayFilterGroup(
             null,
@@ -278,6 +280,23 @@ public final class PlayerFlyoutMenuComponentsFilter extends Filter {
                         "yt_outline_experimental_vr_"
                 )
         );
+
+        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+                Settings.HIDE_SHORTS_FLYOUT_DESCRIPTION, "Description"));
+        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+                Settings.HIDE_SHORTS_FLYOUT_SAVE_TO_PLAYLIST, "Save to playlist", "yt_outline_playlist_add_", "yt_outline_experimental_playlist_add_"));
+        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+                Settings.HIDE_SHORTS_FLYOUT_CLEAR_SCREEN, "Clear Screen", "Clear screen"));
+        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+                Settings.HIDE_SHORTS_FLYOUT_QUALITY, "yt_outline_adjust_", "yt_outline_experimental_adjust_", "quick_quality_sheet_content", "quality_sheet_header"));
+        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+                Settings.HIDE_SHORTS_FLYOUT_NOT_INTERESTED, "Not interested"));
+        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+                Settings.HIDE_SHORTS_FLYOUT_DONT_RECOMMEND_CHANNEL, "Don't recommend this channel", "Do not recommend this channel"));
+        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+                Settings.HIDE_SHORTS_FLYOUT_REPORT, "Report", "yt_outline_flag_", "yt_outline_experimental_flag_"));
+        shortsFlyoutMenuBufferGroupList.add(new ByteArrayFilterGroup(
+                Settings.HIDE_SHORTS_FLYOUT_SEND_FEEDBACK, "Send feedback"));
     }
 
     @Override
@@ -330,10 +349,15 @@ public final class PlayerFlyoutMenuComponentsFilter extends Filter {
 
             // Shorts also use this player flyout panel
             if (ShortsPlayerState.isOpen()) {
+                if (!loggedShortsFlyoutItem) {
+                    loggedShortsFlyoutItem = true;
+                    Logger.printDebug(() -> "Shorts flyout menu item: " + asciiStrings.getStrings());
+                }
                 return (Settings.HIDE_SHORTS_FLYOUT_CAPTIONS.get()
                         && shortsPlayerSettingsCaptionsButton.check(buffer).isFiltered())
                         || (Settings.HIDE_SHORTS_FLYOUT_AUDIO_TRACK.get()
-                        && shortsPlayerSettingsAudioTrackButton.check(buffer).isFiltered());
+                        && shortsPlayerSettingsAudioTrackButton.check(buffer).isFiltered())
+                        || shortsFlyoutMenuBufferGroupList.check(buffer).isFiltered();
             }
 
             // 21.x+ fix.
