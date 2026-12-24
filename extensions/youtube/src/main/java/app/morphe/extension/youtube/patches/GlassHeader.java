@@ -1,10 +1,10 @@
 package app.morphe.extension.youtube.patches;
 
 import android.graphics.Canvas;
-import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.View;
@@ -25,6 +25,8 @@ import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.glass.GlassBackdrop;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.PlayerType;
+import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 @SuppressWarnings("unused")
 public final class GlassHeader {
@@ -35,7 +37,14 @@ public final class GlassHeader {
         if (toolbar == null || !Settings.FROSTED_HEADER.get() || !applied.add(toolbar)) return;
 
         HeaderHost host = new HeaderHost(toolbar);
-        host.setMaskBackground(toolbar.getBackground());
+        MaskOverlay overlay = new MaskOverlay(toolbar, host);
+        toolbar.post(() -> {
+            View root = toolbar.getRootView();
+            if (root != null) {
+                overlay.setBounds(0, 0, root.getWidth(), root.getHeight());
+                root.getOverlay().add(overlay);
+            }
+        });
         GlassCapsuleDrawable glass = new GlassCapsuleDrawable(toolbar, host,
                 SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_OPACITY) / 50f, false, 1f);
         glass.setAppBackground(null);
@@ -43,11 +52,11 @@ public final class GlassHeader {
         toolbar.getViewTreeObserver().addOnPreDrawListener(() -> {
             try {
                 if (toolbar.getBackground() != glass) {
-                    host.setMaskBackground(toolbar.getBackground());
                     toolbar.setBackground(glass);
                     glass.setAppBackground(null);
                 }
                 glass.updateStyle();
+                overlay.refresh();
             } catch (Exception ex) {
                 Logger.printException(() -> "Glass header pre draw failure", ex);
             }
@@ -60,22 +69,18 @@ public final class GlassHeader {
         private final View toolbar;
         @Nullable
         private GlassBackdrop backdrop;
-        @Nullable
-        private Drawable maskBackground;
+        final RectF lastCapsule = new RectF();
 
-        void setMaskBackground(@Nullable Drawable background) {
-            if (background instanceof ColorDrawable color && Color.alpha(color.getColor()) == 0) {
-                maskBackground = null;
-                return;
-            }
-            maskBackground = background;
+        static boolean maskEnabled() {
+            return !ShortsPlayerState.isOpen()
+                    && !PlayerType.getCurrent().isMaximizedOrFullscreen();
         }
 
         @Override
         public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
-            if (maskBackground != null) {
-                maskBackground.setBounds(0, 0, toolbar.getWidth(), toolbar.getHeight());
-                maskBackground.draw(canvas);
+            lastCapsule.set(capsule);
+            if (maskEnabled()) {
+                canvas.drawColor(ThemeUtils.getAppBackgroundColor());
             }
             return false;
         }
@@ -153,6 +158,66 @@ public final class GlassHeader {
             List<View> behind = new ArrayList<>();
             GlassBackdrop.collectViewsBehind(toolbar, toolbar, behind);
             backdrop.draw(canvas, toolbar, behind, ThemeUtils.getAppBackgroundColor());
+        }
+    }
+
+    private static final class MaskOverlay extends Drawable {
+        private final View toolbar;
+        private final HeaderHost host;
+        private final Paint paint = new Paint();
+        private int lastKey;
+
+        MaskOverlay(View toolbar, HeaderHost host) {
+            this.toolbar = toolbar;
+            this.host = host;
+        }
+
+        void refresh() {
+            View root = toolbar.getRootView();
+            if (root == null) return;
+            if (getBounds().width() != root.getWidth() || getBounds().height() != root.getHeight()) {
+                setBounds(0, 0, root.getWidth(), root.getHeight());
+            }
+            int[] toolbarLocation = new int[2];
+            int[] rootLocation = new int[2];
+            toolbar.getLocationOnScreen(toolbarLocation);
+            root.getLocationOnScreen(rootLocation);
+            int top = toolbarLocation[1] - rootLocation[1] + Math.round(host.lastCapsule.top);
+            int key = HeaderHost.maskEnabled() ? top : -1;
+            if (key != lastKey) {
+                lastKey = key;
+                invalidateSelf();
+            }
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (!HeaderHost.maskEnabled() || host.lastCapsule.isEmpty()) return;
+            View root = toolbar.getRootView();
+            if (root == null) return;
+            int[] toolbarLocation = new int[2];
+            int[] rootLocation = new int[2];
+            toolbar.getLocationOnScreen(toolbarLocation);
+            root.getLocationOnScreen(rootLocation);
+            int top = toolbarLocation[1] - rootLocation[1] + Math.round(host.lastCapsule.top);
+            if (top <= 0) return;
+            paint.setColor(ThemeUtils.getAppBackgroundColor());
+            canvas.drawRect(0, 0, getBounds().width(), top, paint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(@Nullable android.graphics.ColorFilter colorFilter) {
+            paint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.OPAQUE;
         }
     }
 
