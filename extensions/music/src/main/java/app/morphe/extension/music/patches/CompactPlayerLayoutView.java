@@ -20,6 +20,7 @@ import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -55,7 +56,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
 
     private static final String PREFIX = "morphe_music_compact_player_";
     private static final int BUTTON_HEIGHT_DP = 48;
-    private static final int LYRICS_HEIGHT_DP = 112;
+    private static final int LYRICS_HEIGHT_DP = 44;
+    private static final int LYRICS_SWIPE_DP = 24;
     private static final long REFRESH_MS = 350;
     private static final ByteArrayFilterGroup ACTION_BAR_TEMPLATE = new ByteArrayFilterGroup(
             null, "video_action_bar.e");
@@ -383,26 +385,67 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         toolbar.addView(queue, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
         toolbar.addView(share, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
         panel.addView(toolbar, new LinearLayout.LayoutParams(-1, Dim.dp(BUTTON_HEIGHT_DP)));
-        
+
         lyricsCard = new LinearLayout(context);
-        lyricsCard.setOrientation(LinearLayout.VERTICAL);
-        lyricsCard.setPadding(Dim.dp(12), 0, Dim.dp(12), Dim.dp(8));
+        lyricsCard.setGravity(Gravity.CENTER_VERTICAL);
+        lyricsCard.setPadding(Dim.dp(12), 0, Dim.dp(12), 0);
         GradientDrawable background = new GradientDrawable();
         background.setCornerRadius(Dim.dp(12));
         background.setColor(0x16ffffff);
         lyricsCard.setBackground(background);
-        TextView header = action("lyrics_action");
-        header.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        header.setContentDescription(str(PREFIX + "lyrics_open"));
-        header.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
-        lyricsCard.addView(header, new LinearLayout.LayoutParams(-1, Dim.dp(BUTTON_HEIGHT_DP)));
         lyricsText = new TextView(context);
         lyricsText.setTextColor(Color.WHITE);
-        lyricsText.setTextSize(15);
-        lyricsText.setMaxLines(3);
+        lyricsText.setTextSize(14);
+        lyricsText.setSingleLine(true);
         lyricsText.setEllipsize(TextUtils.TruncateAt.END);
-        lyricsText.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
-        lyricsCard.addView(lyricsText, new LinearLayout.LayoutParams(-1, -1));
+        lyricsCard.addView(lyricsText, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView expand = new TextView(context);
+        addIcon(expand, "yt_outline_experimental_chevron_up_vd_theme_24");
+        expand.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        lyricsCard.addView(expand, new LinearLayout.LayoutParams(-2, -2));
+        lyricsCard.setFocusable(true);
+        lyricsCard.setContentDescription(str(PREFIX + "lyrics_gesture"));
+        lyricsCard.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
+        lyricsCard.setOnTouchListener(new OnTouchListener() {
+            private float downX;
+            private float downY;
+
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN -> {
+                        downX = event.getRawX();
+                        downY = event.getRawY();
+                        view.getParent().requestDisallowInterceptTouchEvent(true);
+                        view.setPressed(true);
+                        return true;
+                    }
+                    case MotionEvent.ACTION_MOVE -> {
+                        return true;
+                    }
+                    case MotionEvent.ACTION_UP -> {
+                        view.getParent().requestDisallowInterceptTouchEvent(false);
+                        view.setPressed(false);
+                        final float dx = Math.abs(event.getRawX() - downX);
+                        final float dy = downY - event.getRawY();
+                        final int threshold = Dim.dp(LYRICS_SWIPE_DP);
+                        if (dy >= threshold && dy > dx
+                                || Math.abs(dy) < threshold && dx < threshold) {
+                            view.performClick();
+                        }
+                        return true;
+                    }
+                    case MotionEvent.ACTION_CANCEL -> {
+                        view.getParent().requestDisallowInterceptTouchEvent(false);
+                        view.setPressed(false);
+                        return true;
+                    }
+                    default -> {
+                        return false;
+                    }
+                }
+            }
+        });
         panel.addView(lyricsCard, new LinearLayout.LayoutParams(-1, Dim.dp(LYRICS_HEIGHT_DP)));
         addView(panel, new LinearLayout.LayoutParams(-1, -2));
     }
@@ -474,24 +517,23 @@ public final class CompactPlayerLayoutView extends LinearLayout {
 
     private void updateLyrics() {
         if (!Settings.LYRICS_ENABLED.get()) {
-            setText(lyricsText, str(PREFIX + "lyrics_open"));
+            setText(lyricsText, str(PREFIX + "lyrics_action"));
             return;
         }
         LyricsManager manager = LyricsManager.getInstance();
         Lyrics lyrics = manager.getCurrentLyrics();
         if (!manager.hasLyrics() || lyrics == null || lyrics.isEmpty()) {
-            setText(lyricsText, str(PREFIX + "lyrics_open"));
+            setText(lyricsText, str(PREFIX + "lyrics_action"));
             return;
         }
         final int start = Math.max(0, lyrics.indexForPosition(manager.getPositionMs(), -1));
-        StringBuilder preview = new StringBuilder();
-        for (int i = start; i < lyrics.lines().size() && i < start + 3; i++) {
+        for (int i = start; i < lyrics.lines().size(); i++) {
             LyricsLine line = lyrics.lines().get(i);
             if (line.isBG() || line.text().isBlank()) continue;
-            if (preview.length() != 0) preview.append('\n');
-            preview.append(line.text());
+            setText(lyricsText, line.text());
+            return;
         }
-        setText(lyricsText, preview.length() == 0 ? str(PREFIX + "lyrics_open") : preview.toString());
+        setText(lyricsText, str(PREFIX + "lyrics_action"));
     }
 
     private static void setText(TextView view, CharSequence text) {

@@ -442,7 +442,7 @@ Pausing crossfade to watch a music video can leave some videos black. Pausing cr
     <!-- 'Download' should be translated using the same localized wording YouTube Music displays for the button. -->
     <string name="morphe_music_hide_download_button_title">Hide Download button</string>
     <!-- 'Start radio' should be translated using the same localized wording YouTube Music displays for the button. -->
-    <string name="morphe_music_hide_radio_button_title">Hide \'Start radio\' button</string>
+    <string name="morphe_music_hide_radio_button_title">Hide Mix / Start radio button</string>
 
     <!-- layout.viewcount.playerViewCountPatch -->
     <string name="morphe_music_player_view_count_title">Show view count</string>
@@ -781,6 +781,7 @@ The database is licensed under the ODC Open Database License (ODbL). Entries fro
     <string name="morphe_music_compact_player_playlist_check">&#x2713;</string>
     <string name="morphe_music_compact_player_lyrics_action">Lyrics</string>
     <string name="morphe_music_compact_player_lyrics_open">Open lyrics</string>
+    <string name="morphe_music_compact_player_lyrics_gesture">Swipe up or tap to open lyrics</string>
     <string name="morphe_music_compact_player_share_title">Move share button</string>
     <string name="morphe_music_compact_player_queue_title">Queue shortcut</string>
     <string name="morphe_music_compact_player_devices_title">Move device button</string>
@@ -790,7 +791,7 @@ The database is licensed under the ODC Open Database License (ODbL). Entries fro
     <string name="morphe_music_compact_player_queue_summary">Places an Up next shortcut below the playback controls, on the right</string>
     <string name="morphe_music_compact_player_devices_summary">Places the Cast device action below the playback controls, on the left</string>
     <string name="morphe_music_compact_player_playlist_summary">Places the playlist action next to the song title. Shows a checkmark when the app reports a saved state</string>
-    <string name="morphe_music_compact_player_lyrics_summary">Shows a preview of available third-party lyrics and a shortcut to the full lyrics panel below the playback controls</string>
+    <string name="morphe_music_compact_player_lyrics_summary">Shows one line of available third-party lyrics below the player. Swipe up or tap to open the full lyrics panel</string>
     <!-- layout.applemusicplayer.appleMusicPlayerPatch -->
     <string name="morphe_music_apple_music_player_title">Apple Music player</string>
     <string name="morphe_music_apple_music_player_summary">Shows song artwork edge to edge at the top of the player, blended into the background. Music videos are not changed</string>
