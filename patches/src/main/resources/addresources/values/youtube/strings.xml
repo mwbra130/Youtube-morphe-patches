@@ -369,6 +369,11 @@ Export folder: %s"</string>
     <string name="morphe_video_bookmarks_label_hint">Bookmark name</string>
     <string name="morphe_video_bookmarks_delete">Delete</string>
     <string name="morphe_video_bookmarks_delete_all_confirm">Delete all bookmarks of this video (%s)?</string>
+    <string name="morphe_video_bookmarks_select">Select bookmarks</string>
+    <string name="morphe_video_bookmarks_select_all">Select all shown</string>
+    <string name="morphe_video_bookmarks_delete_selected">Delete selected (%s)</string>
+    <string name="morphe_video_bookmarks_delete_selected_message">Delete %s selected bookmarks? This cannot be undone.</string>
+    <string name="morphe_video_bookmarks_select_at">Select bookmark at %s</string>
 
     <!-- interaction.nativeplaylistqueue.nativePlaylistQueuePatch -->
     <string name="morphe_native_playlist_queue_clear">Clear queue</string>
@@ -809,9 +814,13 @@ To access Settings, enable the Settings button via:
     <string name="morphe_navigation_bar_glass_bottom_margin_summary">Adjust the space between the glass navigation bar and the bottom of the screen or the system navigation</string>
     <string name="morphe_navigation_bar_glass_edge_title">Glass navigation bar edge</string>
     <string name="morphe_navigation_bar_glass_edge_summary">Draws the light edge around the glass navigation bar</string>
+    <string name="morphe_navigation_bar_glass_reflections_title">Reflect background colors</string>
+    <string name="morphe_navigation_bar_glass_reflections_summary">Reflects nearby image colors across the glass as you scroll</string>
     <string name="morphe_navigation_bar_glass_opacity_summary">Adjust the transparency level of the glass navigation bar (0 is transparent, 100 is opaque)</string>
     <string name="morphe_navigation_bar_glass_round_title">Round glass navigation bar</string>
     <string name="morphe_navigation_bar_glass_round_summary">Gives the glass navigation bar round ends, instead of corners like the glass miniplayer</string>
+    <string name="morphe_navigation_bar_glass_music_margin_title">Match YouTube Music bottom margin</string>
+    <string name="morphe_navigation_bar_glass_music_margin_summary">Uses the same space above the gesture handle or system buttons as the Music glass bar. Overrides the custom bottom margin</string>
     <string name="morphe_navigation_bar_glass_size_title">Glass navigation bar size</string>
     <string name="morphe_navigation_bar_glass_size_summary">Adjust the height, the width and the button spacing of the glass navigation bar, with a preview. Buttons that do not fit in the width of the screen are hidden</string>
     <string name="morphe_navigation_downloads">Downloads</string>
@@ -1220,6 +1229,8 @@ Each response then holds more data, so titles and thumbnails may load slower."</
     <string name="morphe_dearrow_private_user_id_summary">The same user ID as SponsorBlock. This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you</string>
     <string name="morphe_dearrow_submitting_title">Submitting titles and thumbnails</string>
     <string name="morphe_dearrow_icon_title">Icon to show original title &amp; thumbnail</string>
+    <string name="morphe_dearrow_original_title_first_title">Show original title by default</string>
+    <string name="morphe_dearrow_original_title_first_summary">Show the original video title first and tap the DeArrow title icon to see its replacement. Requires the DeArrow icon for titles</string>
     <string name="morphe_dearrow_icon_entry_none">Never</string>
     <string name="morphe_dearrow_icon_entry_titles">Crowdsourced titles</string>
     <string name="morphe_dearrow_icon_entry_thumbnails">Replaced thumbnails</string>
@@ -1440,6 +1451,10 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
     <string name="morphe_hide_account_menu_liked_videos_title">Hide \'Liked videos\'</string>
     <string name="morphe_hide_account_menu_privacy_tos_footer_title">Hide \'Privacy Policy\' \'Terms of Service\' footer</string>
     <string name="morphe_hide_account_menu_watch_later_title">Hide \'Watch later\'</string>
+    <string name="morphe_hide_library_channel_info_title">Hide channel information</string>
+    <string name="morphe_hide_library_channel_info_summary">Hides profile information and its buttons on the You page</string>
+    <string name="morphe_hide_library_movies_title">Hide Your movies</string>
+    <string name="morphe_hide_account_menu_your_videos_title">Hide Your videos</string>
     <string name="morphe_hide_album_cards_title">Hide album cards</string>
     <string name="morphe_hide_album_cards_summary">Hides the album cards under the artist description</string>
     <string name="morphe_hide_artist_cards_title">Hide artist cards</string>
@@ -1504,6 +1519,8 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
     <string name="morphe_hide_playlist_cards_title">Hide playlist cards</string>
     <string name="morphe_hide_podcast_cards_title">Hide podcast cards</string>
     <string name="morphe_hide_movies_section_title">Hide movies section</string>
+    <string name="morphe_hide_home_movies_title">Hide movies on Home</string>
+    <string name="morphe_hide_home_movies_summary">Hides movie recommendations and movie shelves on Home, including movies shown as regular video cards</string>
     <!-- 'Notifications' should be translated using the same localized wording YouTube displays for the menu item. -->
     <string name="morphe_hide_notifications_menu_header_title">Hide Notifications menu header</string>
     <string name="morphe_hide_notifications_menu_header_summary">Hides the Notifications menu header when clicking the bell button</string>
@@ -1591,6 +1608,15 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
 
     <string name="morphe_disable_comment_replies_collapse_title">Disable collapsing of replies</string>
     <string name="morphe_disable_comment_replies_collapse_summary">Tapping a comment does not collapse its replies or open them on their own page, and tapping a reply does not shorten it</string>
+    <string name="morphe_comment_reply_controls_title">Comment reply controls</string>
+    <string name="morphe_comment_reply_controls_summary">Configure reply buttons separately for videos and Shorts</string>
+    <string name="morphe_comment_reply_controls_videos">Videos</string>
+    <string name="morphe_comment_reply_controls_enabled">Enable comment reply controls</string>
+    <string name="morphe_comment_reply_controls_hide_count">Hide reply count buttons</string>
+    <string name="morphe_comment_reply_controls_count_limit">Hide reply count buttons if the number of replies exceeds:</string>
+    <string name="morphe_comment_reply_controls_hide_more">Hide \'More replies\' buttons</string>
+    <string name="morphe_comment_reply_controls_hide_nested">Hide nested reply buttons</string>
+    <string name="morphe_comment_reply_controls_invalid_count">Enter a nonnegative whole number</string>
     <string name="morphe_hide_comments_by_members_header_title">Hide \'Comments by members\' header</string>
     <string name="morphe_hide_comments_carousel_title">Enable comments carousel filter</string>
     <string name="morphe_hide_comments_carousel_summary">"• Enter a keyword or full name (e.g., Ask, Community, Hype, Listen)
@@ -1893,6 +1919,10 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_hide_shorts_hashtag_button_title">Hide Hashtag button</string>
     <string name="morphe_hide_shorts_header_title">Hide header</string>
     <string name="morphe_hide_shorts_header_summary">Hides the back button, title, search and menu buttons at the top of the Shorts player. Search and the menu are then not available in Shorts, and only the system back gesture or button goes back</string>
+    <string name="morphe_hide_shorts_gemini_icon_title">Hide Gemini top icon</string>
+    <string name="morphe_hide_shorts_message_icon_title">Hide direct message top icon</string>
+    <string name="morphe_hide_shorts_dropdown_button_title">Hide Shorts dropdown button</string>
+    <string name="morphe_hide_shorts_back_button_title">Hide back button</string>
     <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
     <string name="morphe_hide_shorts_home_title">Hide in Home feed &amp; related videos</string>
     <string name="morphe_hide_shorts_info_panel_title">Hide info panel</string>
@@ -1902,6 +1932,15 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_hide_shorts_new_posts_button_title">Hide \'New posts\' button</string>
     <string name="morphe_hide_shorts_notifications_title">Hide in push notifications</string>
     <string name="morphe_hide_shorts_paused_overlay_buttons_title">Hide paused overlay buttons</string>
+    <string name="morphe_hide_shorts_lens_button_title">Hide Lens button</string>
+    <string name="morphe_hide_shorts_flyout_description_title">Hide Description</string>
+    <string name="morphe_hide_shorts_flyout_save_to_playlist_title">Hide Save to playlist</string>
+    <string name="morphe_hide_shorts_flyout_clear_screen_title">Hide Clear Screen</string>
+    <string name="morphe_hide_shorts_flyout_quality_title">Hide Quality</string>
+    <string name="morphe_hide_shorts_flyout_not_interested_title">Hide Not interested</string>
+    <string name="morphe_hide_shorts_flyout_dont_recommend_channel_title">Hide Don\'t recommend this channel</string>
+    <string name="morphe_hide_shorts_flyout_report_title">Hide Report</string>
+    <string name="morphe_hide_shorts_flyout_send_feedback_title">Hide Send feedback</string>
     <string name="morphe_hide_shorts_posts_title">Hide posts</string>
     <string name="morphe_hide_shorts_save_sound_button_title">Hide \'Save music\' button</string>
     <string name="morphe_hide_shorts_search_suggestions_title">Hide search suggestions</string>
@@ -1935,7 +1974,7 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_liquid_glass_miniplayer_title">Miniplayer</string>
     <string name="morphe_liquid_glass_navigation_bar_summary">Applies liquid glass to the glass navigation bar</string>
     <string name="morphe_liquid_glass_navigation_bar_title">Navigation bar</string>
-    <string name="morphe_liquid_glass_player_buttons_summary">Applies liquid glass to the glass player controls and to the miniplayer buttons if the glass player controls are turned on</string>
+    <string name="morphe_liquid_glass_player_buttons_summary">Applies liquid glass to the glass player controls and to the miniplayer buttons, in place of their blur</string>
     <string name="morphe_liquid_glass_player_buttons_title">Player and miniplayer buttons</string>
     <string name="morphe_liquid_glass_settings_summary_none">On, but not applied anywhere</string>
     <string name="morphe_liquid_glass_settings_summary_off">Off</string>
@@ -1946,7 +1985,7 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_liquid_glass_studio_hint">Drag the preview or tap the tabs</string>
     <string name="morphe_liquid_glass_studio_hold_drag_summary">Hold and drag across the tabs with a lifted glass lens</string>
     <string name="morphe_liquid_glass_studio_hold_drag_title">Hold and slide tabs</string>
-    <string name="morphe_liquid_glass_studio_note">Liquid glass is drawn over the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and glass player controls. Turn those on in their own settings. The miniplayer buttons use the setting of the glass player controls</string>
+    <string name="morphe_liquid_glass_studio_note">Liquid glass is drawn over the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and glass player controls. Turn those on in their own settings. The miniplayer buttons do not need another setting</string>
     <string name="morphe_liquid_glass_studio_preview_dark">Dark</string>
     <string name="morphe_liquid_glass_studio_preview_light">Light</string>
     <string name="morphe_liquid_glass_studio_preview_move">Move</string>
@@ -2349,6 +2388,8 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_frosted_header_summary">Draws the top header as a floating liquid glass capsule</string>
     <string name="morphe_frosted_header_opacity_title">Liquid glass header opacity</string>
     <string name="morphe_frosted_header_opacity_summary">Adjust the transparency level of the liquid glass header (0 is transparent, 100 is opaque)</string>
+    <string name="morphe_frosted_comments_header_title">Liquid glass comments header</string>
+    <string name="morphe_frosted_comments_header_summary">Draws the comments header as a floating liquid glass capsule</string>
     <string name="morphe_gradient_loading_screen_summary">Shows a gradient background on the loading screen instead of a solid color</string>
     <string name="morphe_seekbar_custom_color_title">Enable custom seekbar color</string>
     <string name="morphe_seekbar_custom_color_ai_hint">The color of the video progress bar, which is red by default</string>
@@ -2858,6 +2899,10 @@ Automatic recording is optional. It stops in incognito or when the account chang
     <string name="morphe_series_tracker_follow_unavailable">Episodes could not be loaded. You can save the playlist as a bookmark</string>
     <string name="morphe_series_tracker_followed">Following series</string>
     <string name="morphe_series_tracker_hide_watched">Hide watched</string>
+    <string name="morphe_series_tracker_hide_episode">Hide video in this series</string>
+    <string name="morphe_series_tracker_show_hidden_episodes">Show hidden videos</string>
+    <string name="morphe_series_tracker_restore_episode">Restore hidden video</string>
+    <string name="morphe_series_tracker_restore_all_episodes">Restore all hidden videos</string>
     <string name="morphe_series_tracker_identity_unavailable">Tracking cannot be enabled in incognito or before YouTube has loaded the current account state. Return to Home and try again. No sign-in is required</string>
     <string name="morphe_series_tracker_marked">Episodes marked watched</string>
     <string name="morphe_series_tracker_new_episode">1 new episode</string>
