@@ -1937,7 +1937,7 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_hide_shorts_flyout_clear_screen_title">Hide Clear Screen</string>
     <string name="morphe_hide_shorts_flyout_quality_title">Hide Quality</string>
     <string name="morphe_hide_shorts_flyout_not_interested_title">Hide Not interested</string>
-    <string name="morphe_hide_shorts_flyout_dont_recommend_channel_title">Hide Don't recommend this channel</string>
+    <string name="morphe_hide_shorts_flyout_dont_recommend_channel_title">Hide Don\'t recommend this channel</string>
     <string name="morphe_hide_shorts_flyout_report_title">Hide Report</string>
     <string name="morphe_hide_shorts_flyout_send_feedback_title">Hide Send feedback</string>
     <string name="morphe_hide_shorts_posts_title">Hide posts</string>
