@@ -37,6 +37,12 @@ public final class GlassHeader {
 
     private static final Set<View> applied = Collections.newSetFromMap(new WeakHashMap<>());
     private static boolean lifecycleRegistered;
+    private static long lastGlobalHeavyScan;
+    private static boolean dumpViewChannelDone;
+    private static boolean dumpSettingsDone;
+    private static long viewChannelStationarySince;
+    private static int viewChannelLastTop = Integer.MIN_VALUE;
+    private static final Set<View> overlayApplied = Collections.newSetFromMap(new WeakHashMap<>());
 
     private static void registerLifecycle(View view) {
         if (lifecycleRegistered) return;
@@ -206,7 +212,8 @@ public final class GlassHeader {
         private void unpinCollapsingHeaders(View view, int depth) {
             if (depth > 12 || !view.isShown()) return;
             if (view.getClass().getName().contains("CollapsingToolbarLayout")
-                    && view instanceof ViewGroup group && unpinnedCollapsing.add(view)) {
+                    && view instanceof ViewGroup group) {
+                boolean changed = false;
                 try {
                     Object params = view.getLayoutParams();
                     if (params != null) {
@@ -215,6 +222,7 @@ public final class GlassHeader {
                         if (wanted != flags) {
                             params.getClass().getMethod("setScrollFlags", int.class)
                                     .invoke(params, wanted);
+                            changed = true;
                         }
                     }
                 } catch (Exception ignored) {
@@ -225,8 +233,13 @@ public final class GlassHeader {
                     try {
                         Object params = child.getLayoutParams();
                         if (params == null) continue;
-                        params.getClass().getMethod("setCollapseMode", int.class)
-                                .invoke(params, 0);
+                        int mode = (int) params.getClass().getMethod("getCollapseMode")
+                                .invoke(params);
+                        if (mode != 0) {
+                            params.getClass().getMethod("setCollapseMode", int.class)
+                                    .invoke(params, 0);
+                            changed = true;
+                        }
                         try {
                             params.getClass().getMethod("setParallaxMultiplier", float.class)
                                     .invoke(params, 0f);
@@ -237,9 +250,12 @@ public final class GlassHeader {
                 }
                 if (view.getMinimumHeight() > toolbar.getHeight() && toolbar.getHeight() > 0) {
                     view.setMinimumHeight(toolbar.getHeight());
+                    changed = true;
                 }
-                Logger.printDebug(() -> "Glass header unpinned collapsing header");
-                if (view.getParent() instanceof View parent) parent.requestLayout();
+                if (changed) {
+                    Logger.printDebug(() -> "Glass header unpinned collapsing header");
+                    if (view.getParent() instanceof View parent) parent.requestLayout();
+                }
                 return;
             }
             if (view instanceof ViewGroup group) {
@@ -248,6 +264,244 @@ public final class GlassHeader {
                 }
             }
         }
+
+        private void applyContentOverlay() {
+            if (toolbar.getHeight() <= 0) return;
+            View appBar = null;
+            for (View parent = toolbar.getParent() instanceof View v ? v : null; parent != null;
+                    parent = parent.getParent() instanceof View v ? v : null) {
+                String name = parent.getClass().getName();
+                if (name.contains("AppBarLayout")) appBar = parent;
+                if (name.contains("CoordinatorLayout") && appBar != null
+                        && parent instanceof ViewGroup group) {
+                    for (int i = 0; i < group.getChildCount(); i++) {
+                        View child = group.getChildAt(i);
+                        if (child == appBar || containsToolbar(child)) continue;
+                        if (!overlayApplied.add(child)) continue;
+                        boolean done = false;
+                        try {
+                            Object params = child.getLayoutParams();
+                            Object behavior = params.getClass().getMethod("getBehavior")
+                                    .invoke(params);
+                            if (behavior != null) {
+                                for (Class<?> type = behavior.getClass(); type != null && !done;
+                                        type = type.getSuperclass()) {
+                                    for (java.lang.reflect.Method method
+                                            : type.getDeclaredMethods()) {
+                                        if (method.getName().toLowerCase()
+                                                .contains("overlay")
+                                                && method.getParameterCount() == 1
+                                                && method.getParameterTypes()[0] == int.class) {
+                                            method.setAccessible(true);
+                                            method.invoke(behavior, toolbar.getHeight());
+                                            done = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            if (!done && params instanceof ViewGroup.MarginLayoutParams margin
+                                    && margin.topMargin == 0) {
+                                margin.topMargin = -toolbar.getHeight();
+                                child.setLayoutParams(margin);
+                                done = true;
+                            }
+                        } catch (Exception ignored) {
+                        }
+                        if (done) {
+                            Logger.printDebug(() -> "Glass header content overlay applied");
+                            child.requestLayout();
+                        }
+                    }
+                    return;
+                }
+            }
+            View root = toolbar.getRootView();
+            if (root == null) return;
+            int id = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_toolbar_parent");
+            View bar = id == 0 ? null : root.findViewById(id);
+            if (bar == null || !(bar.getParent() instanceof ViewGroup group)) return;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child == bar || containsToolbar(child) || !overlayApplied.add(child)) {
+                    continue;
+                }
+                if (child.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margin
+                        && margin.topMargin == 0 && bar.getHeight() > 0) {
+                    margin.topMargin = -bar.getHeight();
+                    child.setLayoutParams(margin);
+                    child.setPadding(child.getPaddingLeft(),
+                            child.getPaddingTop() + bar.getHeight(),
+                            child.getPaddingRight(), child.getPaddingBottom());
+                    if (child instanceof ViewGroup childGroup) {
+                        childGroup.setClipToPadding(false);
+                    }
+                    Logger.printDebug(() -> "Glass header settings overlay applied");
+                    child.requestLayout();
+                }
+            }
+        }
+
+        private void maybeDumpEvidence() {
+            View root = toolbar.getRootView();
+            if (root == null) return;
+            if (!dumpSettingsDone) {
+                int id = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_toolbar_parent");
+                View bar = id == 0 ? null : root.findViewById(id);
+                if (bar != null && bar.isShown()) {
+                    dumpSettingsDone = true;
+                    root.postDelayed(() -> writeDump("settings"), 1000);
+                }
+            }
+            if (dumpViewChannelDone) return;
+            View target = findTextView(root, "View channel", 0);
+            if (target == null) {
+                viewChannelStationarySince = 0;
+                return;
+            }
+            int[] location = new int[2];
+            target.getLocationOnScreen(location);
+            int[] toolbarLocation = new int[2];
+            toolbar.getLocationOnScreen(toolbarLocation);
+            long now = android.os.SystemClock.uptimeMillis();
+            if (location[1] > toolbarLocation[1] + toolbar.getHeight()) {
+                viewChannelStationarySince = 0;
+                viewChannelLastTop = location[1];
+                return;
+            }
+            if (Math.abs(location[1] - viewChannelLastTop) > 2) {
+                viewChannelLastTop = location[1];
+                viewChannelStationarySince = now;
+                return;
+            }
+            if (viewChannelStationarySince == 0) {
+                viewChannelStationarySince = now;
+                return;
+            }
+            if (now - viewChannelStationarySince >= 800) {
+                dumpViewChannelDone = true;
+                writeDump("viewchannel");
+            }
+        }
+
+        private View findTextView(View view, String text, int depth) {
+            if (depth > 24 || !view.isShown()) return null;
+            CharSequence description = view.getContentDescription();
+            if (description != null && description.toString().trim().equals(text)) return view;
+            if (view instanceof TextView textView && textView.getText() != null
+                    && textView.getText().toString().trim().equals(text)) return view;
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View found = findTextView(group.getChildAt(i), text, depth + 1);
+                    if (found != null) return found;
+                }
+            }
+            return null;
+        }
+
+        private void writeDump(String reason) {
+            try {
+                View root = toolbar.getRootView();
+                if (root == null) return;
+                StringBuilder out = new StringBuilder();
+                out.append("glass dump ").append(reason).append('\n');
+                View target = findTextView(root, "View channel", 0);
+                if (target != null) {
+                    out.append("VIEW CHANNEL PARENT CHAIN\n");
+                    for (View view = target; view != null;
+                            view = view.getParent() instanceof View v ? v : null) {
+                        out.append(describe(view)).append('\n');
+                    }
+                }
+                out.append("TOOLBAR ANCESTORS\n");
+                for (View view = toolbar; view != null;
+                        view = view.getParent() instanceof View v ? v : null) {
+                    out.append(describe(view)).append('\n');
+                }
+                out.append("HIERARCHY\n");
+                dumpTree(root, 0, out);
+                String name = "glass-header-dump-" + reason + "-"
+                        + System.currentTimeMillis() + ".txt";
+                android.content.ContentValues values = new android.content.ContentValues();
+                values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                        android.os.Environment.DIRECTORY_DOWNLOADS);
+                android.net.Uri uri = toolbar.getContext().getContentResolver().insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri != null) {
+                    try (java.io.OutputStream stream = toolbar.getContext()
+                            .getContentResolver().openOutputStream(uri)) {
+                        stream.write(out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                    android.widget.Toast.makeText(toolbar.getContext(),
+                            "Glass dump saved: " + name, android.widget.Toast.LENGTH_LONG).show();
+                }
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "Glass header dump failure: " + ex);
+            }
+        }
+
+        private String describe(View view) {
+            int[] location = new int[2];
+            view.getLocationOnScreen(location);
+            String idName = "";
+            try {
+                if (view.getId() != View.NO_ID) {
+                    idName = view.getResources().getResourceEntryName(view.getId());
+                }
+            } catch (Exception ignored) {
+            }
+            Drawable background = view.getBackground();
+            String bg = background == null ? "null" : background.getClass().getName()
+                    + " alpha=" + background.getAlpha()
+                    + (background instanceof ColorDrawable color
+                    ? " color=" + Integer.toHexString(color.getColor()) : "");
+            String behavior = "";
+            try {
+                Object params = view.getLayoutParams();
+                if (params != null) {
+                    behavior = " params=" + params.getClass().getName();
+                    try {
+                        Object value = params.getClass().getMethod("getBehavior").invoke(params);
+                        if (value != null) behavior += " behavior=" + value.getClass().getName();
+                    } catch (Exception ignored) {
+                    }
+                    try {
+                        behavior += " collapseMode=" + params.getClass()
+                                .getMethod("getCollapseMode").invoke(params);
+                    } catch (Exception ignored) {
+                    }
+                    try {
+                        behavior += " scrollFlags=" + params.getClass()
+                                .getMethod("getScrollFlags").invoke(params);
+                    } catch (Exception ignored) {
+                    }
+                    if (params instanceof ViewGroup.MarginLayoutParams margin) {
+                        behavior += " topMargin=" + margin.topMargin;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            CharSequence text = view instanceof TextView textView ? textView.getText() : null;
+            return view.getClass().getName() + " id=" + idName
+                    + " bounds=" + location[0] + "," + location[1] + " "
+                    + view.getWidth() + "x" + view.getHeight()
+                    + " vis=" + view.getVisibility() + " alpha=" + view.getAlpha()
+                    + " elev=" + view.getElevation() + " bg=" + bg
+                    + " text=" + text + " desc=" + view.getContentDescription() + behavior;
+        }
+
+        private void dumpTree(View view, int depth, StringBuilder out) {
+            if (depth > 14) return;
+            out.append("  ".repeat(depth)).append(describe(view)).append('\n');
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    dumpTree(group.getChildAt(i), depth + 1, out);
+                }
+            }
+        }
+
 
         void resetState() {
             for (View header : clippedHeaders) {
@@ -267,9 +521,15 @@ public final class GlassHeader {
 
         void clipPinnedHeader() {
             long heavyNow = android.os.SystemClock.uptimeMillis();
-            if (heavyNow - lastHeavyScan >= 100) {
+            int[] heavyLocation = new int[2];
+            toolbar.getLocationOnScreen(heavyLocation);
+            if (heavyNow - lastHeavyScan >= 100 && heavyNow - lastGlobalHeavyScan >= 100
+                    && toolbar.isShown() && heavyLocation[1] <= Dim.dp(160)) {
                 lastHeavyScan = heavyNow;
+                lastGlobalHeavyScan = heavyNow;
                 clearBarBackgrounds();
+                applyContentOverlay();
+                maybeDumpEvidence();
                 scanExtraTopBarContent();
             }
             float[] content = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
@@ -425,22 +685,18 @@ public final class GlassHeader {
             toolbar.getLocationOnScreen(toolbarLocation);
             for (View parent = toolbar.getParent() instanceof View v ? v : null; parent != null;
                     parent = parent.getParent() instanceof View v ? v : null) {
-                int[] location = new int[2];
-                parent.getLocationOnScreen(location);
-                if (location[1] <= toolbarLocation[1] + Dim.dp(4)
-                        && parent.getHeight() <= toolbar.getHeight() + Dim.dp(72)) {
-                    clearSolidBackground(parent);
-                    if (parent instanceof ViewGroup group) {
-                        for (int i = 0; i < group.getChildCount(); i++) {
-                            View child = group.getChildAt(i);
-                            if (child != toolbar && !containsToolbar(child) && !isInsideToolbar(child)) {
-                                int[] childLocation = new int[2];
-                                child.getLocationOnScreen(childLocation);
-                                if (childLocation[1] <= toolbarLocation[1] + Dim.dp(4)
-                                        && child.getHeight() <= toolbar.getHeight() + Dim.dp(72)
-                                        && child.getWidth() >= toolbar.getWidth() * 0.9f) {
-                                    clearSolidBackground(child);
-                                }
+                clearSolidBackground(parent);
+                if (parent instanceof ViewGroup group) {
+                    for (int i = 0; i < group.getChildCount(); i++) {
+                        View child = group.getChildAt(i);
+                        if (child != toolbar && !containsToolbar(child) && !isInsideToolbar(child)
+                                && !child.getClass().getName().contains("RecyclerView")) {
+                            int[] childLocation = new int[2];
+                            child.getLocationOnScreen(childLocation);
+                            if (childLocation[1] <= toolbarLocation[1] + Dim.dp(4)
+                                    && child.getHeight() <= toolbar.getHeight() + Dim.dp(160)
+                                    && child.getWidth() >= toolbar.getWidth() * 0.5f) {
+                                clearSolidBackground(child);
                             }
                         }
                     }
@@ -453,20 +709,16 @@ public final class GlassHeader {
                     int id = ResourceUtils.getIdentifier(ResourceType.ID, name);
                     View bar = id == 0 ? null : root.findViewById(id);
                     if (bar != null && bar != toolbar && !isInsideToolbar(bar)) {
-                        int[] location = new int[2];
-                        bar.getLocationOnScreen(location);
-                        if (location[1] <= toolbarLocation[1] + Dim.dp(4)
-                                && bar.getHeight() <= toolbar.getHeight() + Dim.dp(72)) {
-                            clearSolidBackground(bar);
-                        }
+                        clearSolidBackground(bar);
                     }
                 }
                 int backdropId = ResourceUtils.getIdentifier(ResourceType.ID,
                         "frosted_top_bar_backdrop");
                 View backdrop = backdropId == 0 ? null : root.findViewById(backdropId);
-                if (backdrop != null && backdrop.getVisibility() == View.VISIBLE) {
-                    backdrop.setVisibility(View.INVISIBLE);
+                if (backdrop != null && backdrop.getVisibility() != View.GONE) {
+                    backdrop.setVisibility(View.GONE);
                 }
+                clearSolidBackground(root);
             }
             clearAncestorScrims();
         }
@@ -481,7 +733,6 @@ public final class GlassHeader {
         private void clearAncestorScrims() {
             for (View parent = toolbar.getParent() instanceof View v ? v : null; parent != null;
                     parent = parent.getParent() instanceof View v ? v : null) {
-                if (!scrimsCleared.add(parent)) continue;
                 boolean candidate = false;
                 for (Class<?> type = parent.getClass(); type != null && type != ViewGroup.class;
                         type = type.getSuperclass()) {
@@ -502,9 +753,17 @@ public final class GlassHeader {
                                 continue;
                             }
                             field.setAccessible(true);
-                            if (field.get(parent) instanceof ColorDrawable color
+                            Object value = field.get(parent);
+                            if (value instanceof ColorDrawable color
                                     && color != parent.getBackground()) {
-                                ((ColorDrawable) color.mutate()).setColor(Color.TRANSPARENT);
+                                if (Color.alpha(color.getColor()) != 0) {
+                                    ((ColorDrawable) color.mutate())
+                                            .setColor(Color.TRANSPARENT);
+                                }
+                            } else if (value instanceof Drawable drawable
+                                    && drawable != parent.getBackground()
+                                    && drawable.getAlpha() != 0) {
+                                drawable.mutate().setAlpha(0);
                             }
                         }
                     }
@@ -532,10 +791,7 @@ public final class GlassHeader {
             if (view instanceof android.widget.EditText
                     || view.getClass().getSimpleName().equals("SearchView")) return;
             Drawable background = view.getBackground();
-            boolean solid = background instanceof ColorDrawable color
-                    ? Color.alpha(color.getColor()) > 0
-                    : background != null && background.getOpacity() == PixelFormat.OPAQUE;
-            if (solid) {
+            if (background != null && !(background instanceof GlassCapsuleDrawable)) {
                 view.setBackground(null);
                 view.setElevation(0f);
                 if (!loggedBarClear) {
@@ -740,7 +996,7 @@ public final class GlassHeader {
                 if (location[1] <= Dim.dp(160)
                         && (!toolbar.isShown() || toolbarLocation[1] > Dim.dp(160)
                         || toolbar.getAlpha() <= 0.01f)) {
-                    GlassHeader.applyComments(view);
+                    GlassHeader.apply(view);
                 }
             }
             if (view instanceof ViewGroup group) {
