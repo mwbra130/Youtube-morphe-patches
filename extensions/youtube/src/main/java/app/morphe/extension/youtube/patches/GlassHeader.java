@@ -40,6 +40,7 @@ public final class GlassHeader {
     private static long lastGlobalHeavyScan;
     private static boolean dumpViewChannelDone;
     private static boolean dumpSettingsDone;
+    private static boolean dumpOverlayDone;
     private static long viewChannelStationarySince;
     private static int viewChannelLastTop = Integer.MIN_VALUE;
 
@@ -271,19 +272,98 @@ public final class GlassHeader {
             }
         }
 
-        private void resetSettingsOverlay() {
+        private final Set<View> overlayPadded = Collections.newSetFromMap(new WeakHashMap<>());
+        private int overlayTopApplied = -1;
+        private String overlayState = "none";
+
+        private void applyFloatingOverlay() {
             View root = toolbar.getRootView();
             if (root == null) return;
-            int id = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_settings_fragments");
-            View fragments = id == 0 ? null : root.findViewById(id);
-            if (fragments != null
-                    && fragments.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margin
-                    && margin.topMargin < 0) {
-                margin.topMargin = 0;
-                fragments.setLayoutParams(margin);
-                fragments.setPadding(fragments.getPaddingLeft(), 0,
-                        fragments.getPaddingRight(), fragments.getPaddingBottom());
-                if (fragments instanceof ViewGroup group) group.setClipToPadding(true);
+            int[] toolbarLocation = new int[2];
+            toolbar.getLocationOnScreen(toolbarLocation);
+            int toolbarBottom = toolbarLocation[1] + toolbar.getHeight();
+            int contentsId = ResourceUtils.getIdentifier(ResourceType.ID,
+                    "pane_fragment_contents");
+            View contents = contentsId == 0 ? null : root.findViewById(contentsId);
+            if (contents != null && contents.isShown()
+                    && contents.getParent() instanceof View coordinator) {
+                int[] coordinatorLocation = new int[2];
+                coordinator.getLocationOnScreen(coordinatorLocation);
+                int overlayTop = Math.max(0, toolbarBottom - coordinatorLocation[1]);
+                try {
+                    Object params = contents.getLayoutParams();
+                    Object behavior = params.getClass().getMethod("getBehavior").invoke(params);
+                    if (behavior != null) {
+                        int current = (int) behavior.getClass()
+                                .getMethod("getOverlayTop").invoke(behavior);
+                        if (current != overlayTop) {
+                            behavior.getClass().getMethod("setOverlayTop", int.class)
+                                    .invoke(behavior, overlayTop);
+                            contents.requestLayout();
+                        }
+                        overlayTopApplied = overlayTop;
+                        overlayState = "pane overlayTop=" + overlayTop
+                                + " contentsTop=" + contents.getTop()
+                                + " behavior=" + behavior.getClass().getName();
+                    }
+                } catch (Exception ex) {
+                    overlayState = "pane overlay failure: " + ex;
+                }
+                padScrollingContent(contents, overlayTopApplied, 0);
+            }
+            int fragmentsId = ResourceUtils.getIdentifier(ResourceType.ID,
+                    "morphe_settings_fragments");
+            View fragments = fragmentsId == 0 ? null : root.findViewById(fragmentsId);
+            if (fragments != null && fragments.isShown()
+                    && fragments.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margin) {
+                int wanted = -toolbar.getHeight();
+                if (margin.topMargin != wanted) {
+                    margin.topMargin = wanted;
+                    fragments.setLayoutParams(margin);
+                }
+                if (fragments.getBackground() == null) {
+                    fragments.setBackground(new ColorDrawable(themeBackgroundColor()));
+                }
+                padScrollingContent(fragments, toolbar.getHeight(), 0);
+                overlayState = "settings topMargin=" + margin.topMargin
+                        + " fragmentsTop=" + fragments.getTop();
+            }
+            if (!dumpOverlayDone && !"none".equals(overlayState)) {
+                dumpOverlayDone = true;
+                root.postDelayed(() -> writeDump("overlay"), 1500);
+            }
+        }
+
+        private int themeBackgroundColor() {
+            android.util.TypedValue value = new android.util.TypedValue();
+            if (toolbar.getContext().getTheme().resolveAttribute(
+                    android.R.attr.colorBackground, value, true)
+                    && value.type >= android.util.TypedValue.TYPE_FIRST_COLOR_INT
+                    && value.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT) {
+                return value.data | 0xFF000000;
+            }
+            return Color.BLACK;
+        }
+
+        private void padScrollingContent(View view, int paddingTop, int depth) {
+            if (depth > 10 || paddingTop <= 0) return;
+            String name = view.getClass().getName();
+            if (name.contains("RecyclerView") || view instanceof android.widget.ListView) {
+                if (view.getBackground() == null) {
+                    view.setBackground(new ColorDrawable(themeBackgroundColor()));
+                }
+                if (view instanceof ViewGroup group) group.setClipToPadding(false);
+                if (overlayPadded.add(view)) {
+                    view.setPadding(view.getPaddingLeft(),
+                            view.getPaddingTop() + paddingTop,
+                            view.getPaddingRight(), view.getPaddingBottom());
+                }
+                return;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    padScrollingContent(group.getChildAt(i), paddingTop, depth + 1);
+                }
             }
         }
 
@@ -353,6 +433,7 @@ public final class GlassHeader {
                 if (root == null) return;
                 StringBuilder out = new StringBuilder();
                 out.append("glass dump ").append(reason).append('\n');
+                out.append("OVERLAY ").append(overlayState).append('\n');
                 View target = findTextView(root, "View channel", 0);
                 if (target != null) {
                     out.append("VIEW CHANNEL PARENT CHAIN\n");
@@ -476,7 +557,7 @@ public final class GlassHeader {
                 lastHeavyScan = heavyNow;
                 lastGlobalHeavyScan = heavyNow;
                 clearBarBackgrounds();
-                resetSettingsOverlay();
+                applyFloatingOverlay();
                 maybeDumpEvidence();
                 scanExtraTopBarContent();
             }
