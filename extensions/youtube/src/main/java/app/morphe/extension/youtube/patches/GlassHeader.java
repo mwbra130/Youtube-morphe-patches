@@ -343,6 +343,20 @@ public final class GlassHeader {
                             if (overlayChanged) appbar.bringToFront();
                         }
                         if (overlayChanged) coordinator.requestLayout();
+                        int[] coordinatorLocation = new int[2];
+                        coordinator.getLocationOnScreen(coordinatorLocation);
+                        int[] toolbarNow = new int[2];
+                        toolbar.getLocationOnScreen(toolbarNow);
+                        int padTop = Math.max(0, toolbarNow[1] + toolbar.getHeight()
+                                - coordinatorLocation[1]);
+                        int collapsingId = ResourceUtils.getIdentifier(ResourceType.ID,
+                                "collapsing_header_container");
+                        View collapsing = collapsingId == 0 ? null
+                                : root.findViewById(collapsingId);
+                        if (collapsing != null && collapsing.isShown()) {
+                            padTop = Math.max(padTop, collapsing.getHeight());
+                        }
+                        padScrollingContentOnce(contents, padTop, 0);
                         overlayApplied.add(contents);
                         overlayState = "pane behavior=null once delayed contentsTop="
                                 + contents.getTop();
@@ -395,6 +409,28 @@ public final class GlassHeader {
           }
         }
 
+
+        private static final Set<View> overlayPadded =
+                Collections.newSetFromMap(new WeakHashMap<>());
+
+        private void padScrollingContentOnce(View view, int paddingTop, int depth) {
+            if (depth > 10 || paddingTop <= 0) return;
+            String name = view.getClass().getName();
+            if (name.contains("RecyclerView") || view instanceof android.widget.ListView) {
+                if (view instanceof ViewGroup group) group.setClipToPadding(false);
+                if (overlayPadded.add(view)) {
+                    view.setPadding(view.getPaddingLeft(),
+                            view.getPaddingTop() + paddingTop,
+                            view.getPaddingRight(), view.getPaddingBottom());
+                }
+                return;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    padScrollingContentOnce(group.getChildAt(i), paddingTop, depth + 1);
+                }
+            }
+        }
 
         private static java.lang.reflect.Field behaviorFieldOf(Object params)
                 throws Exception {
