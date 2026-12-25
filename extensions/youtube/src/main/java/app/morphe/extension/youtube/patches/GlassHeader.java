@@ -490,7 +490,13 @@ public final class GlassHeader {
                 int extra = Math.max(0, collapsing.getHeight() - toolbarBottom);
                 if (extra <= 0) return;
                 view.getViewTreeObserver().addOnScrollChangedListener(() -> {
-                    int offset = view.computeVerticalScrollOffset();
+                    int offset = 0;
+                    try {
+                        java.lang.reflect.Method method = view.getClass()
+                                .getMethod("computeVerticalScrollOffset");
+                        offset = (int) method.invoke(view);
+                    } catch (Exception ignored) {
+                    }
                     float fraction = Math.min(1f, offset / (float) extra);
                     collapsing.setTranslationY(-toolbarBottom * fraction);
                 });
