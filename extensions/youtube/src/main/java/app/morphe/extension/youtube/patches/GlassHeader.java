@@ -206,7 +206,7 @@ public final class GlassHeader {
 
         private final Set<View> unpinnedCollapsing = Collections.newSetFromMap(new WeakHashMap<>());
         private void unpinCollapsingHeaders(View view, int depth) {
-            if (depth > 12 || !view.isShown()) return;
+            if (depth > 24 || !view.isShown()) return;
             if (view.getClass().getName().contains("CollapsingToolbarLayout")
                     && view instanceof ViewGroup group) {
                 boolean changed = false;
@@ -244,9 +244,19 @@ public final class GlassHeader {
                     } catch (Exception ignored) {
                     }
                 }
-                if (view.getMinimumHeight() > toolbar.getHeight() && toolbar.getHeight() > 0) {
-                    view.setMinimumHeight(toolbar.getHeight());
+                if (view.getMinimumHeight() != 0) {
+                    view.setMinimumHeight(0);
                     changed = true;
+                }
+                for (View ancestor = view; ancestor != null;
+                        ancestor = ancestor.getParent() instanceof View v ? v : null) {
+                    if (ancestor instanceof ViewGroup ancestorGroup
+                            && ancestorGroup.getClipChildren()) {
+                        ancestorGroup.setClipChildren(false);
+                        ancestorGroup.setClipToPadding(false);
+                    }
+                    String ancestorName = ancestor.getClass().getName();
+                    if (ancestorName.contains("CoordinatorLayout")) break;
                 }
                 if (changed) {
                     Logger.printDebug(() -> "Glass header unpinned collapsing header");
@@ -626,7 +636,10 @@ public final class GlassHeader {
             toolbar.getLocationOnScreen(toolbarLocation);
             for (View parent = toolbar.getParent() instanceof View v ? v : null; parent != null;
                     parent = parent.getParent() instanceof View v ? v : null) {
-                if (parent.getHeight() <= toolbar.getHeight() + Dim.dp(160)) {
+                String parentName = parent.getClass().getName();
+                if (parent.getHeight() <= toolbar.getHeight() + Dim.dp(160)
+                        || parentName.contains("AppBarLayout")
+                        || parentName.contains("CollapsingToolbarLayout")) {
                     clearSolidBackground(parent);
                 }
                 if (parent instanceof ViewGroup group) {
@@ -648,11 +661,10 @@ public final class GlassHeader {
             View root = toolbar.getRootView();
             if (root != null) {
                 for (String name : new String[]{"appbar_layout", "toolbar_container",
-                        "morphe_toolbar_parent"}) {
+                        "collapsing_header_container", "morphe_toolbar_parent"}) {
                     int id = ResourceUtils.getIdentifier(ResourceType.ID, name);
                     View bar = id == 0 ? null : root.findViewById(id);
-                    if (bar != null && bar != toolbar && !isInsideToolbar(bar)
-                            && bar.getHeight() <= toolbar.getHeight() + Dim.dp(160)) {
+                    if (bar != null && bar != toolbar && !isInsideToolbar(bar)) {
                         clearSolidBackground(bar);
                     }
                 }
@@ -680,7 +692,7 @@ public final class GlassHeader {
                         break;
                     }
                 }
-                if (!candidate || !scrimsCleared.add(parent)) continue;
+                if (!candidate) continue;
                 try {
                     for (Class<?> type = parent.getClass(); type != null && type != ViewGroup.class;
                             type = type.getSuperclass()) {
