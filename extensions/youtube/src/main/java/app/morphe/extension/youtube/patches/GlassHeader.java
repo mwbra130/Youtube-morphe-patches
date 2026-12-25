@@ -279,6 +279,7 @@ public final class GlassHeader {
         private final Set<View> scrollLinked = Collections.newSetFromMap(new WeakHashMap<>());
 
         private void applyFloatingOverlay() {
+          try {
             View root = toolbar.getRootView();
             if (root == null) return;
             int[] toolbarLocation = new int[2];
@@ -293,25 +294,28 @@ public final class GlassHeader {
                 coordinator.getLocationOnScreen(coordinatorLocation);
                 int overlayTop = Math.max(0, toolbarBottom - coordinatorLocation[1]);
                 try {
+                    boolean overlayChanged = false;
                     java.lang.reflect.Field behaviorField =
                             behaviorFieldOf(contents.getLayoutParams());
                     if (behaviorField != null
                             && behaviorField.get(contents.getLayoutParams()) != null) {
                         behaviorField.set(contents.getLayoutParams(), null);
+                        overlayChanged = true;
                     }
                     if (contents.getLayoutParams()
                             instanceof ViewGroup.MarginLayoutParams margin
                             && margin.topMargin != 0) {
                         margin.topMargin = 0;
+                        overlayChanged = true;
                     }
                     int appbarId = ResourceUtils.getIdentifier(ResourceType.ID,
                             "appbar_layout");
                     View appbar = appbarId == 0 ? null : root.findViewById(appbarId);
                     if (appbar != null && appbar.getParent() == coordinator) {
-                        appbar.bringToFront();
-                        appbar.setElevation(8f);
+                        if (appbar.getElevation() != 8f) appbar.setElevation(8f);
+                        if (overlayChanged) appbar.bringToFront();
                     }
-                    coordinator.requestLayout();
+                    if (overlayChanged) coordinator.requestLayout();
                     overlayState = "pane behavior=null topMargin=0 contentsTop="
                             + contents.getTop();
                 } catch (Exception ex) {
@@ -364,6 +368,8 @@ public final class GlassHeader {
                 dumpOverlayDone = true;
                 root.postDelayed(() -> writeDump("overlay"), 1500);
             }
+          } catch (Throwable ignored) {
+          }
         }
 
 
@@ -489,16 +495,30 @@ public final class GlassHeader {
                 if (!scrollLinked.add(view)) return;
                 int extra = Math.max(0, collapsing.getHeight() - toolbarBottom);
                 if (extra <= 0) return;
+                if (!view.isAttachedToWindow()) {
+                    scrollLinked.remove(view);
+                    return;
+                }
                 view.getViewTreeObserver().addOnScrollChangedListener(() -> {
-                    int offset = 0;
                     try {
-                        java.lang.reflect.Method method = view.getClass()
-                                .getMethod("computeVerticalScrollOffset");
-                        offset = (int) method.invoke(view);
-                    } catch (Exception ignored) {
+                        if (!view.isAttachedToWindow()
+                                || !collapsing.isAttachedToWindow()) return;
+                        int offset = 0;
+                        try {
+                            java.lang.reflect.Method method = view.getClass()
+                                    .getMethod("computeVerticalScrollOffset");
+                            Object value = method.invoke(view);
+                            if (value instanceof Integer integer) offset = integer;
+                        } catch (Throwable ignored) {
+                        }
+                        float fraction = Math.min(1f,
+                                Math.max(0, offset) / (float) extra);
+                        float wanted = -toolbarBottom * fraction;
+                        if (Math.abs(collapsing.getTranslationY() - wanted) > 0.5f) {
+                            collapsing.setTranslationY(wanted);
+                        }
+                    } catch (Throwable ignored) {
                     }
-                    float fraction = Math.min(1f, offset / (float) extra);
-                    collapsing.setTranslationY(-toolbarBottom * fraction);
                 });
                 return;
             }
