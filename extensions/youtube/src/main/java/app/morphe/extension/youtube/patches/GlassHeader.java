@@ -291,18 +291,22 @@ public final class GlassHeader {
                 coordinator.getLocationOnScreen(coordinatorLocation);
                 int overlayTop = Math.max(0, toolbarBottom - coordinatorLocation[1]);
                 try {
-                    Object params = contents.getLayoutParams();
-                    Object behavior = params.getClass().getMethod("getBehavior").invoke(params);
-                    if (behavior != null) {
-                        int current = (int) behavior.getClass()
-                                .getMethod("getOverlayTop").invoke(behavior);
-                        if (current != overlayTop) {
-                            behavior.getClass().getMethod("setOverlayTop", int.class)
-                                    .invoke(behavior, overlayTop);
+                    Object behavior = behaviorOf(contents.getLayoutParams());
+                    if (behavior == null) {
+                        overlayState = "pane overlay failure: no behavior field on "
+                                + contents.getLayoutParams().getClass().getName();
+                    } else {
+                        java.lang.reflect.Field field = overlayTopField(behavior);
+                        int before = field.getInt(behavior);
+                        if (before != overlayTop) {
+                            field.setInt(behavior, overlayTop);
                             contents.requestLayout();
                         }
                         overlayTopApplied = overlayTop;
-                        overlayState = "pane overlayTop=" + overlayTop
+                        overlayState = "pane overlayTop before=" + before
+                                + " after=" + field.getInt(behavior)
+                                + " field=" + field.getDeclaringClass().getName()
+                                + "." + field.getName()
                                 + " contentsTop=" + contents.getTop()
                                 + " behavior=" + behavior.getClass().getName();
                     }
@@ -332,6 +336,66 @@ public final class GlassHeader {
                 dumpOverlayDone = true;
                 root.postDelayed(() -> writeDump("overlay"), 1500);
             }
+        }
+
+
+        private static Object behaviorOf(Object params) throws Exception {
+            if (params == null) return null;
+            try {
+                return params.getClass().getMethod("getBehavior").invoke(params);
+            } catch (NoSuchMethodException ignored) {
+            }
+            for (Class<?> type = params.getClass(); type != null; type = type.getSuperclass()) {
+                for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                    Class<?> fieldType = field.getType();
+                    if (fieldType.isPrimitive() || fieldType == String.class
+                            || View.class.isAssignableFrom(fieldType)
+                            || android.graphics.Rect.class.isAssignableFrom(fieldType)
+                            || java.util.Collection.class.isAssignableFrom(fieldType)) {
+                        continue;
+                    }
+                    field.setAccessible(true);
+                    Object value = field.get(params);
+                    if (value != null) return value;
+                }
+            }
+            return null;
+        }
+
+        private static java.lang.reflect.Field overlayTopField(Object behavior) throws Exception {
+            try {
+                java.lang.reflect.Field named = findField(behavior.getClass(), "mOverlayTop");
+                if (named != null) return named;
+            } catch (Exception ignored) {
+            }
+            for (Class<?> type = behavior.getClass(); type != null; type = type.getSuperclass()) {
+                java.util.List<java.lang.reflect.Field> ints = new java.util.ArrayList<>();
+                int rects = 0;
+                for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                    if (field.getType() == int.class) ints.add(field);
+                    if (field.getType() == android.graphics.Rect.class) rects++;
+                }
+                if (rects == 2 && ints.size() == 2) {
+                    java.lang.reflect.Field field = ints.get(1);
+                    field.setAccessible(true);
+                    return field;
+                }
+            }
+            throw new NoSuchFieldException("overlayTop on " + behavior.getClass().getName());
+        }
+
+        private static java.lang.reflect.Field findField(Class<?> type, String name)
+                throws Exception {
+            for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+                try {
+                    java.lang.reflect.Field field = current.getDeclaredField(name);
+                    field.setAccessible(true);
+                    return field;
+                } catch (NoSuchFieldException ignored) {
+                }
+            }
+            return null;
         }
 
         private int themeBackgroundColor() {
@@ -492,8 +556,14 @@ public final class GlassHeader {
                 if (params != null) {
                     behavior = " params=" + params.getClass().getName();
                     try {
-                        Object value = params.getClass().getMethod("getBehavior").invoke(params);
-                        if (value != null) behavior += " behavior=" + value.getClass().getName();
+                        Object value = behaviorOf(params);
+                        if (value != null) {
+                            behavior += " behavior=" + value.getClass().getName();
+                            java.lang.reflect.Field field = overlayTopField(value);
+                            behavior += " overlayTop=" + field.getInt(value)
+                                    + " overlayField=" + field.getDeclaringClass().getName()
+                                    + "." + field.getName();
+                        }
                     } catch (Exception ignored) {
                     }
                     try {
