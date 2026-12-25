@@ -291,25 +291,32 @@ public final class GlassHeader {
                 coordinator.getLocationOnScreen(coordinatorLocation);
                 int overlayTop = Math.max(0, toolbarBottom - coordinatorLocation[1]);
                 try {
-                    Object behavior = behaviorOf(contents.getLayoutParams());
-                    if (behavior == null) {
-                        overlayState = "pane overlay failure: no behavior field on "
-                                + contents.getLayoutParams().getClass().getName();
-                    } else {
-                        java.lang.reflect.Field field = overlayTopField(behavior);
-                        int before = field.getInt(behavior);
-                        if (before != overlayTop) {
-                            field.setInt(behavior, overlayTop);
-                            contents.requestLayout();
-                        }
-                        overlayTopApplied = overlayTop;
-                        overlayState = "pane overlayTop before=" + before
-                                + " after=" + field.getInt(behavior)
-                                + " field=" + field.getDeclaringClass().getName()
-                                + "." + field.getName()
-                                + " contentsTop=" + contents.getTop()
-                                + " behavior=" + behavior.getClass().getName();
+                    java.lang.reflect.Field behaviorField =
+                            behaviorFieldOf(contents.getLayoutParams());
+                    Object behavior = behaviorField == null ? null
+                            : behaviorField.get(contents.getLayoutParams());
+                    if (behaviorField != null && behavior != null) {
+                        behaviorField.set(contents.getLayoutParams(), null);
                     }
+                    if (contents.getLayoutParams()
+                            instanceof ViewGroup.MarginLayoutParams margin
+                            && margin.topMargin != 0) {
+                        margin.topMargin = 0;
+                    }
+                    int appbarId = ResourceUtils.getIdentifier(ResourceType.ID,
+                            "appbar_layout");
+                    View appbar = appbarId == 0 ? null : root.findViewById(appbarId);
+                    if (appbar != null && appbar.getParent() == coordinator) {
+                        appbar.bringToFront();
+                        appbar.setElevation(8f);
+                    }
+                    coordinator.requestLayout();
+                    overlayTopApplied = overlayTop;
+                    overlayState = "pane behaviorRemoved=" + (behavior != null)
+                            + " behaviorClass=" + (behavior == null ? "null"
+                            : behavior.getClass().getName())
+                            + " contentsTop=" + contents.getTop()
+                            + " overlayTopWas=" + overlayTop;
                 } catch (Exception ex) {
                     overlayState = "pane overlay failure: " + ex;
                 }
@@ -329,8 +336,16 @@ public final class GlassHeader {
                     fragments.setBackground(new ColorDrawable(themeBackgroundColor()));
                 }
                 padScrollingContent(fragments, toolbar.getHeight(), 0);
+                int parentId = ResourceUtils.getIdentifier(ResourceType.ID,
+                        "morphe_toolbar_parent");
+                View barParent = parentId == 0 ? null : root.findViewById(parentId);
+                if (barParent != null) {
+                    barParent.bringToFront();
+                    barParent.setElevation(8f);
+                }
                 overlayState = "settings topMargin=" + margin.topMargin
-                        + " fragmentsTop=" + fragments.getTop();
+                        + " fragmentsTop=" + fragments.getTop()
+                        + " barFront=" + (barParent != null);
             }
             if (!dumpOverlayDone && !"none".equals(overlayState)) {
                 dumpOverlayDone = true;
@@ -338,6 +353,26 @@ public final class GlassHeader {
             }
         }
 
+
+        private static java.lang.reflect.Field behaviorFieldOf(Object params)
+                throws Exception {
+            if (params == null) return null;
+            for (Class<?> type = params.getClass(); type != null;
+                    type = type.getSuperclass()) {
+                for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                    Class<?> fieldType = field.getType();
+                    if (fieldType.isPrimitive() || fieldType == String.class
+                            || View.class.isAssignableFrom(fieldType)
+                            || android.graphics.Rect.class.isAssignableFrom(fieldType)
+                            || java.util.Collection.class.isAssignableFrom(fieldType)) {
+                        continue;
+                    }
+                    field.setAccessible(true);
+                    if (field.get(params) != null) return field;
+                }
+            }
+            return null;
+        }
 
         private static Object behaviorOf(Object params) throws Exception {
             if (params == null) return null;
@@ -397,7 +432,6 @@ public final class GlassHeader {
             }
             return null;
         }
-
 
         private int themeBackgroundColor() {
             android.util.TypedValue value = new android.util.TypedValue();
