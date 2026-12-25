@@ -275,7 +275,8 @@ public final class GlassHeader {
         private final Set<View> overlayPadded = Collections.newSetFromMap(new WeakHashMap<>());
         private int overlayTopApplied = -1;
         private String overlayState = "none";
-        private boolean diagnosticDone;
+        private final java.util.Map<View, Integer> overlayBasePadding = new WeakHashMap<>();
+        private final Set<View> scrollLinked = Collections.newSetFromMap(new WeakHashMap<>());
 
         private void applyFloatingOverlay() {
             View root = toolbar.getRootView();
@@ -291,12 +292,43 @@ public final class GlassHeader {
                 int[] coordinatorLocation = new int[2];
                 coordinator.getLocationOnScreen(coordinatorLocation);
                 int overlayTop = Math.max(0, toolbarBottom - coordinatorLocation[1]);
-                if (!diagnosticDone) {
-                    diagnosticDone = true;
-                    runOverlayDiagnostic(root, contents, coordinator, overlayTop);
+                try {
+                    java.lang.reflect.Field behaviorField =
+                            behaviorFieldOf(contents.getLayoutParams());
+                    if (behaviorField != null
+                            && behaviorField.get(contents.getLayoutParams()) != null) {
+                        behaviorField.set(contents.getLayoutParams(), null);
+                    }
+                    if (contents.getLayoutParams()
+                            instanceof ViewGroup.MarginLayoutParams margin
+                            && margin.topMargin != 0) {
+                        margin.topMargin = 0;
+                    }
+                    int appbarId = ResourceUtils.getIdentifier(ResourceType.ID,
+                            "appbar_layout");
+                    View appbar = appbarId == 0 ? null : root.findViewById(appbarId);
+                    if (appbar != null && appbar.getParent() == coordinator) {
+                        appbar.bringToFront();
+                        appbar.setElevation(8f);
+                    }
+                    coordinator.requestLayout();
+                    overlayState = "pane behavior=null topMargin=0 contentsTop="
+                            + contents.getTop();
+                } catch (Exception ex) {
+                    overlayState = "pane overlay failure " + ex;
                 }
-                overlayTopApplied = overlayTop;
-                padScrollingContent(contents, overlayTopApplied, 0);
+                int collapsingId = ResourceUtils.getIdentifier(ResourceType.ID,
+                        "collapsing_header_container");
+                View collapsing = collapsingId == 0 ? null
+                        : root.findViewById(collapsingId);
+                int pad = overlayTop;
+                if (collapsing != null && collapsing.isShown()
+                        && collapsing.getHeight() > pad) {
+                    pad = collapsing.getHeight();
+                }
+                overlayTopApplied = pad;
+                padScrollingContent(contents, pad, 0);
+                linkCollapsingScroll(contents, collapsing, overlayTop, 0);
             }
             int fragmentsId = ResourceUtils.getIdentifier(ResourceType.ID,
                     "morphe_settings_fragments");
@@ -316,7 +348,9 @@ public final class GlassHeader {
                         "morphe_toolbar_parent");
                 View barParent = parentId == 0 ? null : root.findViewById(parentId);
                 if (barParent != null) {
-                    barParent.bringToFront();
+                    if (!(barParent.getParent() instanceof android.widget.LinearLayout)) {
+                        barParent.bringToFront();
+                    }
                     barParent.setElevation(8f);
                 }
                 overlayState = "settings topMargin=" + margin.topMargin
@@ -332,90 +366,6 @@ public final class GlassHeader {
             }
         }
 
-
-        private void runOverlayDiagnostic(View root, View contents,
-                View coordinator, int overlayTop) {
-            StringBuilder info = new StringBuilder("DIAG children:");
-            if (coordinator instanceof ViewGroup group) {
-                for (int i = 0; i < group.getChildCount(); i++) {
-                    View child = group.getChildAt(i);
-                    info.append(" [").append(i).append("] ")
-                            .append(child.getClass().getSimpleName())
-                            .append(" top=").append(child.getTop())
-                            .append(" h=").append(child.getHeight())
-                            .append(" elev=").append(child.getElevation());
-                    try {
-                        Object behavior = behaviorOf(child.getLayoutParams());
-                        info.append(" behavior=").append(behavior == null ? "null"
-                                : behavior.getClass().getName());
-                        if (behavior != null) {
-                            for (Class<?> type = behavior.getClass(); type != null;
-                                    type = type.getSuperclass()) {
-                                for (java.lang.reflect.Field field
-                                        : type.getDeclaredFields()) {
-                                    if (field.getType() == int.class
-                                            && !java.lang.reflect.Modifier.isStatic(
-                                            field.getModifiers())) {
-                                        field.setAccessible(true);
-                                        info.append(" ").append(type.getSimpleName())
-                                                .append(".").append(field.getName())
-                                                .append("=").append(field.getInt(behavior));
-                                    }
-                                }
-                            }
-                        }
-                    } catch (Exception ex) {
-                        info.append(" behaviorErr=").append(ex);
-                    }
-                }
-            }
-            overlayState = info.toString();
-            root.postDelayed(() -> writeDump("overlay-diag0-before"), 300);
-            root.postDelayed(() -> {
-                try {
-                    Object behavior = behaviorOf(contents.getLayoutParams());
-                    java.lang.reflect.Field field = overlayTopField(behavior);
-                    field.setInt(behavior, overlayTop * 2);
-                    coordinator.requestLayout();
-                    overlayState = "DIAG stage1 overlayTop=" + (overlayTop * 2)
-                            + " contentsTopBeforeLayout=" + contents.getTop();
-                } catch (Exception ex) {
-                    overlayState = "DIAG stage1 failure " + ex;
-                }
-                root.postDelayed(() -> {
-                    overlayState += " contentsTopAfter=" + contents.getTop();
-                    writeDump("overlay-diag1-double");
-                }, 600);
-            }, 1200);
-            root.postDelayed(() -> {
-                try {
-                    java.lang.reflect.Field behaviorField =
-                            behaviorFieldOf(contents.getLayoutParams());
-                    if (behaviorField != null) {
-                        behaviorField.set(contents.getLayoutParams(), null);
-                    }
-                    if (contents.getLayoutParams()
-                            instanceof ViewGroup.MarginLayoutParams margin) {
-                        margin.topMargin = 0;
-                    }
-                    int appbarId = ResourceUtils.getIdentifier(ResourceType.ID,
-                            "appbar_layout");
-                    View appbar = appbarId == 0 ? null : root.findViewById(appbarId);
-                    if (appbar != null && appbar.getParent() == coordinator) {
-                        appbar.bringToFront();
-                        appbar.setElevation(8f);
-                    }
-                    coordinator.requestLayout();
-                    overlayState = "DIAG stage2 behavior=null topMargin=0";
-                } catch (Exception ex) {
-                    overlayState = "DIAG stage2 failure " + ex;
-                }
-                root.postDelayed(() -> {
-                    overlayState += " contentsTopAfter=" + contents.getTop();
-                    writeDump("overlay-diag2-nobehavior");
-                }, 600);
-            }, 3000);
-        }
 
         private static java.lang.reflect.Field behaviorFieldOf(Object params)
                 throws Exception {
@@ -515,9 +465,11 @@ public final class GlassHeader {
                     view.setBackground(new ColorDrawable(themeBackgroundColor()));
                 }
                 if (view instanceof ViewGroup group) group.setClipToPadding(false);
-                if (overlayPadded.add(view)) {
-                    view.setPadding(view.getPaddingLeft(),
-                            view.getPaddingTop() + paddingTop,
+                int base = overlayBasePadding.computeIfAbsent(view,
+                        v -> v.getPaddingTop());
+                int wanted = base + paddingTop;
+                if (view.getPaddingTop() != wanted) {
+                    view.setPadding(view.getPaddingLeft(), wanted,
                             view.getPaddingRight(), view.getPaddingBottom());
                 }
                 return;
@@ -525,6 +477,29 @@ public final class GlassHeader {
             if (view instanceof ViewGroup group) {
                 for (int i = 0; i < group.getChildCount(); i++) {
                     padScrollingContent(group.getChildAt(i), paddingTop, depth + 1);
+                }
+            }
+        }
+
+        private void linkCollapsingScroll(View view, View collapsing,
+                int toolbarBottom, int depth) {
+            if (collapsing == null || depth > 10) return;
+            String name = view.getClass().getName();
+            if (name.contains("RecyclerView") || view instanceof android.widget.ListView) {
+                if (!scrollLinked.add(view)) return;
+                int extra = Math.max(0, collapsing.getHeight() - toolbarBottom);
+                if (extra <= 0) return;
+                view.getViewTreeObserver().addOnScrollChangedListener(() -> {
+                    int offset = view.computeVerticalScrollOffset();
+                    float fraction = Math.min(1f, offset / (float) extra);
+                    collapsing.setTranslationY(-toolbarBottom * fraction);
+                });
+                return;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    linkCollapsingScroll(group.getChildAt(i), collapsing,
+                            toolbarBottom, depth + 1);
                 }
             }
         }
