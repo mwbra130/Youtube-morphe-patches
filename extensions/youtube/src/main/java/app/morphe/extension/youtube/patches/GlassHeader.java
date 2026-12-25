@@ -42,7 +42,6 @@ public final class GlassHeader {
     private static boolean dumpSettingsDone;
     private static long viewChannelStationarySince;
     private static int viewChannelLastTop = Integer.MIN_VALUE;
-    private static final Set<View> overlayApplied = Collections.newSetFromMap(new WeakHashMap<>());
 
     private static void registerLifecycle(View view) {
         if (lifecycleRegistered) return;
@@ -151,7 +150,6 @@ public final class GlassHeader {
             if (!toolbar.isAttachedToWindow()) return;
             try {
                 host.clipPinnedHeader();
-                toolbar.invalidate();
             } catch (Exception ex) {
                 Logger.printDebug(() -> "Glass header poll failure: " + ex);
             }
@@ -188,6 +186,8 @@ public final class GlassHeader {
         private final Set<View> commentsApplied = Collections.newSetFromMap(new WeakHashMap<>());
         private final float[] extraContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
         private long lastExtraSearch;
+        private long lastSearchContent;
+        private long lastDumpCheck;
         private long lastExtraFound;
         private boolean loggedExtra;
         private final float[] lastContent = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
@@ -205,10 +205,6 @@ public final class GlassHeader {
         }
 
         private final Set<View> unpinnedCollapsing = Collections.newSetFromMap(new WeakHashMap<>());
-
-        // One-time per collapsing layout: non-toolbar children collapse/scroll
-        // off with content instead of pinning behind the oval. No translation
-        // or layout manipulation after the initial flag change.
         private void unpinCollapsingHeaders(View view, int depth) {
             if (depth > 12 || !view.isShown()) return;
             if (view.getClass().getName().contains("CollapsingToolbarLayout")
@@ -265,80 +261,19 @@ public final class GlassHeader {
             }
         }
 
-        private void applyContentOverlay() {
-            if (toolbar.getHeight() <= 0) return;
-            View appBar = null;
-            for (View parent = toolbar.getParent() instanceof View v ? v : null; parent != null;
-                    parent = parent.getParent() instanceof View v ? v : null) {
-                String name = parent.getClass().getName();
-                if (name.contains("AppBarLayout")) appBar = parent;
-                if (name.contains("CoordinatorLayout") && appBar != null
-                        && parent instanceof ViewGroup group) {
-                    for (int i = 0; i < group.getChildCount(); i++) {
-                        View child = group.getChildAt(i);
-                        if (child == appBar || containsToolbar(child)) continue;
-                        if (!overlayApplied.add(child)) continue;
-                        boolean done = false;
-                        try {
-                            Object params = child.getLayoutParams();
-                            Object behavior = params.getClass().getMethod("getBehavior")
-                                    .invoke(params);
-                            if (behavior != null) {
-                                for (Class<?> type = behavior.getClass(); type != null && !done;
-                                        type = type.getSuperclass()) {
-                                    for (java.lang.reflect.Method method
-                                            : type.getDeclaredMethods()) {
-                                        if (method.getName().toLowerCase()
-                                                .contains("overlay")
-                                                && method.getParameterCount() == 1
-                                                && method.getParameterTypes()[0] == int.class) {
-                                            method.setAccessible(true);
-                                            method.invoke(behavior, toolbar.getHeight());
-                                            done = true;
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                            if (!done && params instanceof ViewGroup.MarginLayoutParams margin
-                                    && margin.topMargin == 0) {
-                                margin.topMargin = -toolbar.getHeight();
-                                child.setLayoutParams(margin);
-                                done = true;
-                            }
-                        } catch (Exception ignored) {
-                        }
-                        if (done) {
-                            Logger.printDebug(() -> "Glass header content overlay applied");
-                            child.requestLayout();
-                        }
-                    }
-                    return;
-                }
-            }
+        private void resetSettingsOverlay() {
             View root = toolbar.getRootView();
             if (root == null) return;
-            int id = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_toolbar_parent");
-            View bar = id == 0 ? null : root.findViewById(id);
-            if (bar == null || !(bar.getParent() instanceof ViewGroup group)) return;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View child = group.getChildAt(i);
-                if (child == bar || containsToolbar(child) || !overlayApplied.add(child)) {
-                    continue;
-                }
-                if (child.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margin
-                        && margin.topMargin == 0 && bar.getHeight() > 0) {
-                    margin.topMargin = -bar.getHeight();
-                    child.setLayoutParams(margin);
-                    child.setPadding(child.getPaddingLeft(),
-                            child.getPaddingTop() + bar.getHeight(),
-                            child.getPaddingRight(), child.getPaddingBottom());
-                    if (child instanceof ViewGroup childGroup) {
-                        childGroup.setClipToPadding(false);
-                    }
-                    Logger.printDebug(() -> "Glass header settings overlay applied");
-                    child.requestLayout();
-                }
+            int id = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_settings_fragments");
+            View fragments = id == 0 ? null : root.findViewById(id);
+            if (fragments != null
+                    && fragments.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margin
+                    && margin.topMargin < 0) {
+                margin.topMargin = 0;
+                fragments.setLayoutParams(margin);
+                fragments.setPadding(fragments.getPaddingLeft(), 0,
+                        fragments.getPaddingRight(), fragments.getPaddingBottom());
+                if (fragments instanceof ViewGroup group) group.setClipToPadding(true);
             }
         }
 
@@ -354,6 +289,9 @@ public final class GlassHeader {
                 }
             }
             if (dumpViewChannelDone) return;
+            long dumpNow = android.os.SystemClock.uptimeMillis();
+            if (dumpNow - lastDumpCheck < 1000) return;
+            lastDumpCheck = dumpNow;
             View target = findTextView(root, "View channel", 0);
             if (target == null) {
                 viewChannelStationarySince = 0;
@@ -523,12 +461,12 @@ public final class GlassHeader {
             long heavyNow = android.os.SystemClock.uptimeMillis();
             int[] heavyLocation = new int[2];
             toolbar.getLocationOnScreen(heavyLocation);
-            if (heavyNow - lastHeavyScan >= 100 && heavyNow - lastGlobalHeavyScan >= 100
+            if (heavyNow - lastHeavyScan >= 500 && heavyNow - lastGlobalHeavyScan >= 500
                     && toolbar.isShown() && heavyLocation[1] <= Dim.dp(160)) {
                 lastHeavyScan = heavyNow;
                 lastGlobalHeavyScan = heavyNow;
                 clearBarBackgrounds();
-                applyContentOverlay();
+                resetSettingsOverlay();
                 maybeDumpEvidence();
                 scanExtraTopBarContent();
             }
@@ -556,7 +494,7 @@ public final class GlassHeader {
             int capsuleTop = toolbarLocation[1] + Math.round(lastCapsule.top);
             int capsuleBottom = toolbarLocation[1] + Math.round(lastCapsule.bottom);
             long now = android.os.SystemClock.uptimeMillis();
-            if (now - lastSearch < 100) {
+            if (now - lastSearch < 500) {
                 return;
             }
             lastSearch = now;
@@ -621,6 +559,9 @@ public final class GlassHeader {
         }
 
         private void updateSearchContent() {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastSearchContent < 250) return;
+            lastSearchContent = now;
             searchContent[0] = Float.POSITIVE_INFINITY;
             searchContent[1] = Float.NEGATIVE_INFINITY;
             View root = toolbar.getRootView();
@@ -685,7 +626,9 @@ public final class GlassHeader {
             toolbar.getLocationOnScreen(toolbarLocation);
             for (View parent = toolbar.getParent() instanceof View v ? v : null; parent != null;
                     parent = parent.getParent() instanceof View v ? v : null) {
-                clearSolidBackground(parent);
+                if (parent.getHeight() <= toolbar.getHeight() + Dim.dp(160)) {
+                    clearSolidBackground(parent);
+                }
                 if (parent instanceof ViewGroup group) {
                     for (int i = 0; i < group.getChildCount(); i++) {
                         View child = group.getChildAt(i);
@@ -708,7 +651,8 @@ public final class GlassHeader {
                         "morphe_toolbar_parent"}) {
                     int id = ResourceUtils.getIdentifier(ResourceType.ID, name);
                     View bar = id == 0 ? null : root.findViewById(id);
-                    if (bar != null && bar != toolbar && !isInsideToolbar(bar)) {
+                    if (bar != null && bar != toolbar && !isInsideToolbar(bar)
+                            && bar.getHeight() <= toolbar.getHeight() + Dim.dp(160)) {
                         clearSolidBackground(bar);
                     }
                 }
@@ -718,18 +662,11 @@ public final class GlassHeader {
                 if (backdrop != null && backdrop.getVisibility() != View.GONE) {
                     backdrop.setVisibility(View.GONE);
                 }
-                clearSolidBackground(root);
             }
             clearAncestorScrims();
         }
 
         private final Set<View> scrimsCleared = Collections.newSetFromMap(new WeakHashMap<>());
-
-        // AppBar/Collapsing/Coordinator layouts draw the band behind the oval
-        // from scrim Drawable fields, not from their background, so clearing
-        // backgrounds never touched it. Same technique as PageAmbientColors:
-        // mutate the color drawable and make its color transparent; the app
-        // only re-sets alpha when the scrim fades, never the color.
         private void clearAncestorScrims() {
             for (View parent = toolbar.getParent() instanceof View v ? v : null; parent != null;
                     parent = parent.getParent() instanceof View v ? v : null) {
@@ -743,7 +680,7 @@ public final class GlassHeader {
                         break;
                     }
                 }
-                if (!candidate) continue;
+                if (!candidate || !scrimsCleared.add(parent)) continue;
                 try {
                     for (Class<?> type = parent.getClass(); type != null && type != ViewGroup.class;
                             type = type.getSuperclass()) {
@@ -813,7 +750,7 @@ public final class GlassHeader {
                 return;
             }
             long now = android.os.SystemClock.uptimeMillis();
-            if (now - lastExtraSearch < 50) return;
+            if (now - lastExtraSearch < 250) return;
             lastExtraSearch = now;
             float[] found = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
             int[] toolbarLocation = new int[2];
