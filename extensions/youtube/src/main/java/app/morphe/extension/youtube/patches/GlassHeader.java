@@ -217,12 +217,12 @@ public final class GlassHeader {
                 boolean changed = false;
                 try {
                     Object params = view.getLayoutParams();
-                    if (params != null) {
-                        int flags = (int) params.getClass().getMethod("getScrollFlags").invoke(params);
+                    java.lang.reflect.Field flagsField = soleDeclaredField(params, int.class);
+                    if (flagsField != null) {
+                        int flags = flagsField.getInt(params);
                         int wanted = flags | 1 | 2;
                         if (wanted != flags) {
-                            params.getClass().getMethod("setScrollFlags", int.class)
-                                    .invoke(params, wanted);
+                            flagsField.setInt(params, wanted);
                             changed = true;
                         }
                     }
@@ -234,17 +234,17 @@ public final class GlassHeader {
                     try {
                         Object params = child.getLayoutParams();
                         if (params == null) continue;
-                        int mode = (int) params.getClass().getMethod("getCollapseMode")
-                                .invoke(params);
-                        if (mode != 0) {
-                            params.getClass().getMethod("setCollapseMode", int.class)
-                                    .invoke(params, 0);
+                        java.lang.reflect.Field modeField = soleDeclaredField(params, int.class);
+                        java.lang.reflect.Field parallaxField =
+                                soleDeclaredField(params, float.class);
+                        if (modeField == null || parallaxField == null) continue;
+                        if (modeField.getInt(params) != 0) {
+                            modeField.setInt(params, 0);
                             changed = true;
                         }
-                        try {
-                            params.getClass().getMethod("setParallaxMultiplier", float.class)
-                                    .invoke(params, 0f);
-                        } catch (Exception ignored) {
+                        if (parallaxField.getFloat(params) != 0f) {
+                            parallaxField.setFloat(params, 0f);
+                            changed = true;
                         }
                     } catch (Exception ignored) {
                     }
@@ -274,6 +274,22 @@ public final class GlassHeader {
                     unpinCollapsingHeaders(group.getChildAt(i), depth + 1);
                 }
             }
+        }
+
+        private static java.lang.reflect.Field soleDeclaredField(Object params, Class<?> type)
+                throws Exception {
+            if (params == null) return null;
+            java.lang.reflect.Field found = null;
+            for (java.lang.reflect.Field field : params.getClass().getDeclaredFields()) {
+                if (field.getType() != type
+                        || java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                if (found != null) return null;
+                found = field;
+            }
+            if (found != null) found.setAccessible(true);
+            return found;
         }
 
         private String overlayState = "none";
@@ -338,7 +354,7 @@ public final class GlassHeader {
                     } catch (Throwable ex) {
                         overlayState = "pane overlay failure " + ex;
                     }
-                }, 1000);
+                }, 3000);
             }
             int fragmentsId = ResourceUtils.getIdentifier(ResourceType.ID,
                     "morphe_settings_fragments");
