@@ -38,6 +38,10 @@ public final class GlassHeader {
     private static final Set<View> applied = Collections.newSetFromMap(new WeakHashMap<>());
     private static boolean lifecycleRegistered;
     private static long lastGlobalHeavyScan;
+    private static final Set<View> overlayScheduled =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> overlayApplied =
+            Collections.newSetFromMap(new WeakHashMap<>());
     private static boolean dumpViewChannelDone;
     private static boolean dumpSettingsDone;
     private static boolean dumpOverlayDone;
@@ -284,39 +288,57 @@ public final class GlassHeader {
             int contentsId = ResourceUtils.getIdentifier(ResourceType.ID,
                     "pane_fragment_contents");
             View contents = contentsId == 0 ? null : root.findViewById(contentsId);
-            if (contents != null && contents.isShown()
-                    && contents.getParent() instanceof View coordinator) {
-                int[] coordinatorLocation = new int[2];
-                coordinator.getLocationOnScreen(coordinatorLocation);
-                int overlayTop = Math.max(0, toolbarBottom - coordinatorLocation[1]);
-                try {
-                    boolean overlayChanged = false;
-                    java.lang.reflect.Field behaviorField =
-                            behaviorFieldOf(contents.getLayoutParams());
-                    if (behaviorField != null
-                            && behaviorField.get(contents.getLayoutParams()) != null) {
-                        behaviorField.set(contents.getLayoutParams(), null);
-                        overlayChanged = true;
+            if (contents != null && contents.isShown() && toolbar.isShown()
+                    && !overlayApplied.contains(contents)
+                    && !overlayScheduled.contains(contents)
+                    && contents.getParent() instanceof View) {
+                overlayScheduled.add(contents);
+                contents.postDelayed(() -> {
+                    overlayScheduled.remove(contents);
+                    try {
+                        if (!contents.isAttachedToWindow() || !contents.isShown()
+                                || !toolbar.isShown() || overlayApplied.contains(contents)
+                                || !(contents.getParent() instanceof View coordinator)) {
+                            return;
+                        }
+                        if (contents.getTop() <= 0) {
+                            overlayApplied.add(contents);
+                            return;
+                        }
+                        boolean overlayChanged = false;
+                        java.lang.reflect.Field behaviorField =
+                                behaviorFieldOf(contents.getLayoutParams());
+                        if (behaviorField != null
+                                && behaviorField.get(contents.getLayoutParams()) != null) {
+                            behaviorField.set(contents.getLayoutParams(), null);
+                            overlayChanged = true;
+                        }
+                        if (contents.getLayoutParams()
+                                instanceof ViewGroup.MarginLayoutParams margin
+                                && margin.topMargin != 0) {
+                            margin.topMargin = 0;
+                            overlayChanged = true;
+                        }
+                        int appbarId = ResourceUtils.getIdentifier(ResourceType.ID,
+                                "appbar_layout");
+                        View appbar = appbarId == 0 ? null : root.findViewById(appbarId);
+                        if (appbar != null && appbar.getParent() == coordinator) {
+                            if (appbar.getElevation() != 8f) appbar.setElevation(8f);
+                            if (overlayChanged) appbar.bringToFront();
+                        }
+                        if (overlayChanged) coordinator.requestLayout();
+                        overlayApplied.add(contents);
+                        overlayState = "pane behavior=null once delayed contentsTop="
+                                + contents.getTop();
+                        Logger.printDebug(() -> "Glass header " + overlayState);
+                        if (!dumpOverlayDone) {
+                            dumpOverlayDone = true;
+                            root.postDelayed(() -> writeDump("overlay"), 1500);
+                        }
+                    } catch (Throwable ex) {
+                        overlayState = "pane overlay failure " + ex;
                     }
-                    if (contents.getLayoutParams()
-                            instanceof ViewGroup.MarginLayoutParams margin
-                            && margin.topMargin != 0) {
-                        margin.topMargin = 0;
-                        overlayChanged = true;
-                    }
-                    int appbarId = ResourceUtils.getIdentifier(ResourceType.ID,
-                            "appbar_layout");
-                    View appbar = appbarId == 0 ? null : root.findViewById(appbarId);
-                    if (appbar != null && appbar.getParent() == coordinator) {
-                        if (appbar.getElevation() != 8f) appbar.setElevation(8f);
-                        if (overlayChanged) appbar.bringToFront();
-                    }
-                    if (overlayChanged) coordinator.requestLayout();
-                    overlayState = "pane behavior=null topMargin=0 contentsTop="
-                            + contents.getTop();
-                } catch (Exception ex) {
-                    overlayState = "pane overlay failure " + ex;
-                }
+                }, 1000);
             }
             int fragmentsId = ResourceUtils.getIdentifier(ResourceType.ID,
                     "morphe_settings_fragments");
@@ -324,7 +346,8 @@ public final class GlassHeader {
             if (fragments != null && fragments.isShown()
                     && fragments.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margin) {
                 int wanted = -toolbar.getHeight();
-                if (margin.topMargin != wanted) {
+                boolean fragmentsChanged = margin.topMargin != wanted;
+                if (fragmentsChanged) {
                     margin.topMargin = wanted;
                     fragments.setLayoutParams(margin);
                 }
@@ -335,10 +358,11 @@ public final class GlassHeader {
                         "morphe_toolbar_parent");
                 View barParent = parentId == 0 ? null : root.findViewById(parentId);
                 if (barParent != null) {
-                    if (!(barParent.getParent() instanceof android.widget.LinearLayout)) {
+                    if (fragmentsChanged
+                            && !(barParent.getParent() instanceof android.widget.LinearLayout)) {
                         barParent.bringToFront();
                     }
-                    barParent.setElevation(8f);
+                    if (barParent.getElevation() != 8f) barParent.setElevation(8f);
                 }
                 overlayState = "settings topMargin=" + margin.topMargin
                         + " fragmentsTop=" + fragments.getTop()
