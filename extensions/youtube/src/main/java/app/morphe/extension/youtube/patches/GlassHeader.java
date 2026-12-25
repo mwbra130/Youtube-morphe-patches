@@ -272,11 +272,7 @@ public final class GlassHeader {
             }
         }
 
-        private final Set<View> overlayPadded = Collections.newSetFromMap(new WeakHashMap<>());
-        private int overlayTopApplied = -1;
         private String overlayState = "none";
-        private final java.util.Map<View, Integer> overlayBasePadding = new WeakHashMap<>();
-        private final Set<View> scrollLinked = Collections.newSetFromMap(new WeakHashMap<>());
 
         private void applyFloatingOverlay() {
           try {
@@ -321,18 +317,6 @@ public final class GlassHeader {
                 } catch (Exception ex) {
                     overlayState = "pane overlay failure " + ex;
                 }
-                int collapsingId = ResourceUtils.getIdentifier(ResourceType.ID,
-                        "collapsing_header_container");
-                View collapsing = collapsingId == 0 ? null
-                        : root.findViewById(collapsingId);
-                int pad = overlayTop;
-                if (collapsing != null && collapsing.isShown()
-                        && collapsing.getHeight() > pad) {
-                    pad = collapsing.getHeight();
-                }
-                overlayTopApplied = pad;
-                padScrollingContent(contents, pad, 0);
-                linkCollapsingScroll(contents, collapsing, overlayTop, 0);
             }
             int fragmentsId = ResourceUtils.getIdentifier(ResourceType.ID,
                     "morphe_settings_fragments");
@@ -347,7 +331,6 @@ public final class GlassHeader {
                 if (fragments.getBackground() == null) {
                     fragments.setBackground(new ColorDrawable(themeBackgroundColor()));
                 }
-                padScrollingContent(fragments, toolbar.getHeight(), 0);
                 int parentId = ResourceUtils.getIdentifier(ResourceType.ID,
                         "morphe_toolbar_parent");
                 View barParent = parentId == 0 ? null : root.findViewById(parentId);
@@ -463,72 +446,7 @@ public final class GlassHeader {
             return Color.BLACK;
         }
 
-        private void padScrollingContent(View view, int paddingTop, int depth) {
-            if (depth > 10 || paddingTop <= 0) return;
-            String name = view.getClass().getName();
-            if (name.contains("RecyclerView") || view instanceof android.widget.ListView) {
-                if (view.getBackground() == null) {
-                    view.setBackground(new ColorDrawable(themeBackgroundColor()));
-                }
-                if (view instanceof ViewGroup group) group.setClipToPadding(false);
-                int base = overlayBasePadding.computeIfAbsent(view,
-                        v -> v.getPaddingTop());
-                int wanted = base + paddingTop;
-                if (view.getPaddingTop() != wanted) {
-                    view.setPadding(view.getPaddingLeft(), wanted,
-                            view.getPaddingRight(), view.getPaddingBottom());
-                }
-                return;
-            }
-            if (view instanceof ViewGroup group) {
-                for (int i = 0; i < group.getChildCount(); i++) {
-                    padScrollingContent(group.getChildAt(i), paddingTop, depth + 1);
-                }
-            }
-        }
 
-        private void linkCollapsingScroll(View view, View collapsing,
-                int toolbarBottom, int depth) {
-            if (collapsing == null || depth > 10) return;
-            String name = view.getClass().getName();
-            if (name.contains("RecyclerView") || view instanceof android.widget.ListView) {
-                if (!scrollLinked.add(view)) return;
-                int extra = Math.max(0, collapsing.getHeight() - toolbarBottom);
-                if (extra <= 0) return;
-                if (!view.isAttachedToWindow()) {
-                    scrollLinked.remove(view);
-                    return;
-                }
-                view.getViewTreeObserver().addOnScrollChangedListener(() -> {
-                    try {
-                        if (!view.isAttachedToWindow()
-                                || !collapsing.isAttachedToWindow()) return;
-                        int offset = 0;
-                        try {
-                            java.lang.reflect.Method method = view.getClass()
-                                    .getMethod("computeVerticalScrollOffset");
-                            Object value = method.invoke(view);
-                            if (value instanceof Integer integer) offset = integer;
-                        } catch (Throwable ignored) {
-                        }
-                        float fraction = Math.min(1f,
-                                Math.max(0, offset) / (float) extra);
-                        float wanted = -toolbarBottom * fraction;
-                        if (Math.abs(collapsing.getTranslationY() - wanted) > 0.5f) {
-                            collapsing.setTranslationY(wanted);
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                });
-                return;
-            }
-            if (view instanceof ViewGroup group) {
-                for (int i = 0; i < group.getChildCount(); i++) {
-                    linkCollapsingScroll(group.getChildAt(i), collapsing,
-                            toolbarBottom, depth + 1);
-                }
-            }
-        }
 
         private void maybeDumpEvidence() {
             View root = toolbar.getRootView();
