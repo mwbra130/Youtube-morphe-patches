@@ -235,6 +235,9 @@ public final class GlassHeader {
                     } catch (Exception ignored) {
                     }
                 }
+                if (view.getMinimumHeight() > toolbar.getHeight() && toolbar.getHeight() > 0) {
+                    view.setMinimumHeight(toolbar.getHeight());
+                }
                 Logger.printDebug(() -> "Glass header unpinned collapsing header");
                 if (view.getParent() instanceof View parent) parent.requestLayout();
                 return;
@@ -294,7 +297,6 @@ public final class GlassHeader {
             int capsuleBottom = toolbarLocation[1] + Math.round(lastCapsule.bottom);
             long now = android.os.SystemClock.uptimeMillis();
             if (now - lastSearch < 100) {
-                updateClips(capsuleBottom);
                 return;
             }
             lastSearch = now;
@@ -302,7 +304,6 @@ public final class GlassHeader {
             View root = toolbar.getRootView();
             if (root != null) {
                 unpinCollapsingHeaders(root, 0);
-                findPinnedHeaders(root, capsuleTop, capsuleBottom, root.getWidth(), matches, 0);
                 applyCommentsHeader(root);
                 scanToolbars(root, 0);
                 updateCollapsingTitle(root, capsuleTop, capsuleBottom);
@@ -325,7 +326,6 @@ public final class GlassHeader {
             } else {
                 loggedNoMatch = false;
             }
-            updateClips(capsuleBottom);
         }
 
         private void updateClips(int capsuleBottom) {
@@ -449,7 +449,7 @@ public final class GlassHeader {
             View root = toolbar.getRootView();
             if (root != null) {
                 for (String name : new String[]{"appbar_layout", "toolbar_container",
-                        "frosted_top_bar_backdrop"}) {
+                        "morphe_toolbar_parent"}) {
                     int id = ResourceUtils.getIdentifier(ResourceType.ID, name);
                     View bar = id == 0 ? null : root.findViewById(id);
                     if (bar != null && bar != toolbar && !isInsideToolbar(bar)) {
@@ -460,6 +460,56 @@ public final class GlassHeader {
                             clearSolidBackground(bar);
                         }
                     }
+                }
+                int backdropId = ResourceUtils.getIdentifier(ResourceType.ID,
+                        "frosted_top_bar_backdrop");
+                View backdrop = backdropId == 0 ? null : root.findViewById(backdropId);
+                if (backdrop != null && backdrop.getVisibility() == View.VISIBLE) {
+                    backdrop.setVisibility(View.INVISIBLE);
+                }
+            }
+            clearAncestorScrims();
+        }
+
+        private final Set<View> scrimsCleared = Collections.newSetFromMap(new WeakHashMap<>());
+
+        // AppBar/Collapsing/Coordinator layouts draw the band behind the oval
+        // from scrim Drawable fields, not from their background, so clearing
+        // backgrounds never touched it. Same technique as PageAmbientColors:
+        // mutate the color drawable and make its color transparent; the app
+        // only re-sets alpha when the scrim fades, never the color.
+        private void clearAncestorScrims() {
+            for (View parent = toolbar.getParent() instanceof View v ? v : null; parent != null;
+                    parent = parent.getParent() instanceof View v ? v : null) {
+                if (!scrimsCleared.add(parent)) continue;
+                boolean candidate = false;
+                for (Class<?> type = parent.getClass(); type != null && type != ViewGroup.class;
+                        type = type.getSuperclass()) {
+                    String name = type.getSimpleName();
+                    if (name.contains("CoordinatorLayout") || name.contains("CollapsingToolbarLayout")
+                            || name.contains("AppBarLayout") || name.contains("DrawerLayout")) {
+                        candidate = true;
+                        break;
+                    }
+                }
+                if (!candidate) continue;
+                try {
+                    for (Class<?> type = parent.getClass(); type != null && type != ViewGroup.class;
+                            type = type.getSuperclass()) {
+                        for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                            if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                                    || !Drawable.class.isAssignableFrom(field.getType())) {
+                                continue;
+                            }
+                            field.setAccessible(true);
+                            if (field.get(parent) instanceof ColorDrawable color
+                                    && color != parent.getBackground()) {
+                                ((ColorDrawable) color.mutate()).setColor(Color.TRANSPARENT);
+                            }
+                        }
+                    }
+                    parent.invalidate();
+                } catch (Exception ignored) {
                 }
             }
         }
@@ -472,13 +522,15 @@ public final class GlassHeader {
                         && !(child instanceof android.widget.ImageView)
                         && child.getBackground() != null) {
                     child.setBackground(null);
+                    child.setForeground(null);
                 }
                 if (child instanceof ViewGroup group) clearInnerPills(group, depth + 1);
             }
         }
 
         private void clearSolidBackground(View view) {
-            if (containsEditText(view)) return;
+            if (view instanceof android.widget.EditText
+                    || view.getClass().getSimpleName().equals("SearchView")) return;
             Drawable background = view.getBackground();
             boolean solid = background instanceof ColorDrawable color
                     ? Color.alpha(color.getColor()) > 0
