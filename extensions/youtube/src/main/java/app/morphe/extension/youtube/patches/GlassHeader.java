@@ -398,6 +398,7 @@ public final class GlassHeader {
             return null;
         }
 
+
         private int themeBackgroundColor() {
             android.util.TypedValue value = new android.util.TypedValue();
             if (toolbar.getContext().getTheme().resolveAttribute(
