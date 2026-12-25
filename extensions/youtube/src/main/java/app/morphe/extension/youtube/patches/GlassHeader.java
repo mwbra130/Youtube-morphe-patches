@@ -275,6 +275,7 @@ public final class GlassHeader {
         private final Set<View> overlayPadded = Collections.newSetFromMap(new WeakHashMap<>());
         private int overlayTopApplied = -1;
         private String overlayState = "none";
+        private boolean diagnosticDone;
 
         private void applyFloatingOverlay() {
             View root = toolbar.getRootView();
@@ -290,36 +291,11 @@ public final class GlassHeader {
                 int[] coordinatorLocation = new int[2];
                 coordinator.getLocationOnScreen(coordinatorLocation);
                 int overlayTop = Math.max(0, toolbarBottom - coordinatorLocation[1]);
-                try {
-                    java.lang.reflect.Field behaviorField =
-                            behaviorFieldOf(contents.getLayoutParams());
-                    Object behavior = behaviorField == null ? null
-                            : behaviorField.get(contents.getLayoutParams());
-                    if (behaviorField != null && behavior != null) {
-                        behaviorField.set(contents.getLayoutParams(), null);
-                    }
-                    if (contents.getLayoutParams()
-                            instanceof ViewGroup.MarginLayoutParams margin
-                            && margin.topMargin != 0) {
-                        margin.topMargin = 0;
-                    }
-                    int appbarId = ResourceUtils.getIdentifier(ResourceType.ID,
-                            "appbar_layout");
-                    View appbar = appbarId == 0 ? null : root.findViewById(appbarId);
-                    if (appbar != null && appbar.getParent() == coordinator) {
-                        appbar.bringToFront();
-                        appbar.setElevation(8f);
-                    }
-                    coordinator.requestLayout();
-                    overlayTopApplied = overlayTop;
-                    overlayState = "pane behaviorRemoved=" + (behavior != null)
-                            + " behaviorClass=" + (behavior == null ? "null"
-                            : behavior.getClass().getName())
-                            + " contentsTop=" + contents.getTop()
-                            + " overlayTopWas=" + overlayTop;
-                } catch (Exception ex) {
-                    overlayState = "pane overlay failure: " + ex;
+                if (!diagnosticDone) {
+                    diagnosticDone = true;
+                    runOverlayDiagnostic(root, contents, coordinator, overlayTop);
                 }
+                overlayTopApplied = overlayTop;
                 padScrollingContent(contents, overlayTopApplied, 0);
             }
             int fragmentsId = ResourceUtils.getIdentifier(ResourceType.ID,
@@ -345,6 +321,9 @@ public final class GlassHeader {
                 }
                 overlayState = "settings topMargin=" + margin.topMargin
                         + " fragmentsTop=" + fragments.getTop()
+                        + " fragmentsElev=" + fragments.getElevation()
+                        + " barElev=" + (barParent == null ? -1
+                        : barParent.getElevation())
                         + " barFront=" + (barParent != null);
             }
             if (!dumpOverlayDone && !"none".equals(overlayState)) {
@@ -353,6 +332,90 @@ public final class GlassHeader {
             }
         }
 
+
+        private void runOverlayDiagnostic(View root, View contents,
+                View coordinator, int overlayTop) {
+            StringBuilder info = new StringBuilder("DIAG children:");
+            if (coordinator instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View child = group.getChildAt(i);
+                    info.append(" [").append(i).append("] ")
+                            .append(child.getClass().getSimpleName())
+                            .append(" top=").append(child.getTop())
+                            .append(" h=").append(child.getHeight())
+                            .append(" elev=").append(child.getElevation());
+                    try {
+                        Object behavior = behaviorOf(child.getLayoutParams());
+                        info.append(" behavior=").append(behavior == null ? "null"
+                                : behavior.getClass().getName());
+                        if (behavior != null) {
+                            for (Class<?> type = behavior.getClass(); type != null;
+                                    type = type.getSuperclass()) {
+                                for (java.lang.reflect.Field field
+                                        : type.getDeclaredFields()) {
+                                    if (field.getType() == int.class
+                                            && !java.lang.reflect.Modifier.isStatic(
+                                            field.getModifiers())) {
+                                        field.setAccessible(true);
+                                        info.append(" ").append(type.getSimpleName())
+                                                .append(".").append(field.getName())
+                                                .append("=").append(field.getInt(behavior));
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception ex) {
+                        info.append(" behaviorErr=").append(ex);
+                    }
+                }
+            }
+            overlayState = info.toString();
+            root.postDelayed(() -> writeDump("overlay-diag0-before"), 300);
+            root.postDelayed(() -> {
+                try {
+                    Object behavior = behaviorOf(contents.getLayoutParams());
+                    java.lang.reflect.Field field = overlayTopField(behavior);
+                    field.setInt(behavior, overlayTop * 2);
+                    coordinator.requestLayout();
+                    overlayState = "DIAG stage1 overlayTop=" + (overlayTop * 2)
+                            + " contentsTopBeforeLayout=" + contents.getTop();
+                } catch (Exception ex) {
+                    overlayState = "DIAG stage1 failure " + ex;
+                }
+                root.postDelayed(() -> {
+                    overlayState += " contentsTopAfter=" + contents.getTop();
+                    writeDump("overlay-diag1-double");
+                }, 600);
+            }, 1200);
+            root.postDelayed(() -> {
+                try {
+                    java.lang.reflect.Field behaviorField =
+                            behaviorFieldOf(contents.getLayoutParams());
+                    if (behaviorField != null) {
+                        behaviorField.set(contents.getLayoutParams(), null);
+                    }
+                    if (contents.getLayoutParams()
+                            instanceof ViewGroup.MarginLayoutParams margin) {
+                        margin.topMargin = 0;
+                    }
+                    int appbarId = ResourceUtils.getIdentifier(ResourceType.ID,
+                            "appbar_layout");
+                    View appbar = appbarId == 0 ? null : root.findViewById(appbarId);
+                    if (appbar != null && appbar.getParent() == coordinator) {
+                        appbar.bringToFront();
+                        appbar.setElevation(8f);
+                    }
+                    coordinator.requestLayout();
+                    overlayState = "DIAG stage2 behavior=null topMargin=0";
+                } catch (Exception ex) {
+                    overlayState = "DIAG stage2 failure " + ex;
+                }
+                root.postDelayed(() -> {
+                    overlayState += " contentsTopAfter=" + contents.getTop();
+                    writeDump("overlay-diag2-nobehavior");
+                }, 600);
+            }, 3000);
+        }
 
         private static java.lang.reflect.Field behaviorFieldOf(Object params)
                 throws Exception {
