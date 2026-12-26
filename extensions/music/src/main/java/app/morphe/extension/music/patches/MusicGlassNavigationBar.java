@@ -1342,7 +1342,7 @@ public final class MusicGlassNavigationBar {
 
         @Override
         public View getTabCoordinateRoot() {
-            return container;
+            return pivotBar;
         }
 
         @Override
