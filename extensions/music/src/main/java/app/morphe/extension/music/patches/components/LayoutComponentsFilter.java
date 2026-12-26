@@ -255,7 +255,7 @@ public final class LayoutComponentsFilter extends Filter {
      * Injection point.
      */
     public static boolean hideUpNextPanel() {
-        return Settings.HIDE_UP_NEXT_PANEL.get();
+        return Settings.HIDE_UP_NEXT_PANEL.get() || Settings.COMPACT_PLAYER_QUEUE.get();
     }
 
     /**
