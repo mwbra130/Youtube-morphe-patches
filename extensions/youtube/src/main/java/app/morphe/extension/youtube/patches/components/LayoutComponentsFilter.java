@@ -622,7 +622,6 @@ public final class LayoutComponentsFilter extends Filter {
     private final StringFilterGroup exploreTopicsShelf;
     private final StringFilterGroup libraryChannelInfo;
     private final ByteArrayFilterGroup libraryMovies;
-    private final ByteArrayFilterGroup libraryYourVideos;
     private final StringFilterGroup libraryItem;
     private final ByteArrayFilterGroupList libraryItemGroupList = new ByteArrayFilterGroupList();
     private final StringFilterGroup linearLayout;
@@ -687,10 +686,6 @@ public final class LayoutComponentsFilter extends Filter {
                 Settings.HIDE_LIBRARY_MOVIES,
                 "FEpurchases"
         );
-        libraryYourVideos = new ByteArrayFilterGroup(
-                Settings.HIDE_ACCOUNT_MENU_YOUR_VIDEOS,
-                "FEmy_videos"
-        );
 
         libraryItem = new StringFilterGroup(
                 null,
@@ -720,6 +715,10 @@ public final class LayoutComponentsFilter extends Filter {
                         Settings.HIDE_ACCOUNT_MENU_WATCH_LATER,
                         "/youtube/app_shell/clock_background",
                         "/playlist?list=WL"
+                ),
+                new ByteArrayFilterGroup(
+                        Settings.HIDE_ACCOUNT_MENU_YOUR_VIDEOS,
+                        "FEmy_videos"
                 )
         );
 
@@ -1582,14 +1581,6 @@ public final class LayoutComponentsFilter extends Filter {
         if (matchedGroup == libraryItem && isLibraryPage(contextInterface)
                 && (RenderNextElementsPatch.isRenderNextContext(contextInterface) || isLockupRoot(path))
                 && libraryMovies.check(buffer).isFiltered()) {
-            return true;
-        }
-
-        if (matchedGroup == libraryItem && "FElibrary".equals(browseId)
-                && NavigationButton.getSelectedNavigationButton(contextInterface) == NavigationButton.LIBRARY
-                && !NavigationBar.isSearchBarActive() && !NavigationBar.isBackButtonVisible()
-                && (RenderNextElementsPatch.isRenderNextContext(contextInterface) || isLockupRoot(path))
-                && libraryYourVideos.check(buffer).isFiltered()) {
             return true;
         }
 
