@@ -207,6 +207,12 @@ internal object ProtoListMutableCopyFingerprint : Fingerprint(
     parameters = { listOf("I") }
 )
 
+/**
+ * Returns the peek height of the Up Next panel: the measured height of the player bottom
+ * sheet content plus the measured height of its tab layout. Older versions read the tab
+ * layout through a PlayerBottomSheet getter, newer versions read the fields directly,
+ * so only the second bottom sheet read is matched, not how the tab layout is reached.
+ */
 internal object UpNextPanelPeekHeightFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -227,10 +233,9 @@ internal object UpNextPanelPeekHeightFingerprint : Fingerprint(
             definingClass = "Landroid/view/View;",
             name = "getMeasuredHeight"
         ),
-        methodCall(
-            opcode = Opcode.INVOKE_VIRTUAL,
-            definingClass = "Lcom/google/android/apps/youtube/music/watchpage/ui/PlayerBottomSheet;",
-            returnType = "Landroid/view/View;"
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            type = "Lcom/google/android/apps/youtube/music/watchpage/ui/PlayerBottomSheet;"
         ),
         methodCall(
             opcode = Opcode.INVOKE_VIRTUAL,
