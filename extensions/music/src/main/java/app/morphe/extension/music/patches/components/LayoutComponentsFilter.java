@@ -253,6 +253,20 @@ public final class LayoutComponentsFilter extends Filter {
 
     /**
      * Injection point.
+     */
+    public static boolean hideUpNextPanel() {
+        return Settings.HIDE_UP_NEXT_PANEL.get();
+    }
+
+    /**
+     * Injection point.
+     */
+    public static boolean hideTitleChevron() {
+        return Settings.HIDE_TITLE_CHEVRON.get();
+    }
+
+    /**
+     * Injection point.
      * Called before the search suggestions response is shown.
      *
      * @param suggestionsList The search suggestions list.

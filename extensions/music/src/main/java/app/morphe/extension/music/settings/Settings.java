@@ -495,6 +495,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_LYRICS_TRANSLATE_BUTTON = new BooleanSetting("morphe_music_hide_lyrics_translate_button", FALSE, true);
     public static final BooleanSetting HIDE_REPEAT_BUTTON = new BooleanSetting("morphe_music_hide_repeat_button", FALSE, true);
     public static final BooleanSetting HIDE_SHUFFLE_BUTTON = new BooleanSetting("morphe_music_hide_shuffle_button", FALSE, true);
+    public static final BooleanSetting HIDE_UP_NEXT_PANEL = new BooleanSetting("morphe_music_hide_up_next_panel", FALSE, true);
+    public static final BooleanSetting HIDE_TITLE_CHEVRON = new BooleanSetting("morphe_music_hide_title_chevron", FALSE, true);
     public static final BooleanSetting NO_AUTOMATIC_MIX = new BooleanSetting("morphe_music_no_automatic_mix", FALSE);
     public static final BooleanSetting PLAYBACK_SPEED_ENABLED = new BooleanSetting("morphe_music_playback_speed_enabled", TRUE, true);
     public static final FloatSetting PLAYBACK_SPEED = new FloatSetting("morphe_music_playback_speed_factor", 1.0f, parent(PLAYBACK_SPEED_ENABLED));

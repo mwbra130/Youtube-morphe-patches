@@ -236,6 +236,10 @@ Export folder: %s"</string>
     <string name="morphe_music_hide_audio_video_toggle_title">Hide Audio / Video toggle</string>
     <string name="morphe_music_hide_repeat_button_title">Hide Repeat button</string>
     <string name="morphe_music_hide_shuffle_button_title">Hide Shuffle button</string>
+    <string name="morphe_music_hide_up_next_panel_title">Hide Up Next panel</string>
+    <string name="morphe_music_hide_up_next_panel_summary">Hides the collapsed queue panel at the bottom of the player. The queue button still opens the queue</string>
+    <string name="morphe_music_hide_title_chevron_title">Hide title chevron</string>
+    <string name="morphe_music_hide_title_chevron_summary">Hides the arrow next to the song title in the player</string>
 
     <string name="morphe_music_hide_comments_context_title">Hide context message</string>
 

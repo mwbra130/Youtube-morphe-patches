@@ -207,6 +207,58 @@ internal object ProtoListMutableCopyFingerprint : Fingerprint(
     parameters = { listOf("I") }
 )
 
+internal object UpNextPanelPeekHeightFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "I",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            type = "Lcom/google/android/apps/youtube/music/watchpage/ui/PlayerBottomSheet;"
+        ),
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "Lcom/google/android/apps/youtube/music/watchpage/ui/PlayerBottomSheet;",
+            type = "Landroid/view/View;"
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            definingClass = "Landroid/view/View;",
+            name = "getMeasuredHeight"
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            definingClass = "Lcom/google/android/apps/youtube/music/watchpage/ui/PlayerBottomSheet;",
+            returnType = "Landroid/view/View;"
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            definingClass = "Landroid/view/View;",
+            name = "getMeasuredHeight"
+        )
+    )
+)
+
+internal object TitleChevronFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        resourceLiteral(ResourceType.DIMEN, "song_title_navigation_indicator_padding"),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            definingClass = "Lcom/google/android/libraries/youtube/common/ui/YouTubeTextView;",
+            name = "setCompoundDrawablesRelativeWithIntrinsicBounds"
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            definingClass = "Lcom/google/android/libraries/youtube/common/ui/YouTubeTextView;",
+            name = "setCompoundDrawablePadding"
+        )
+    )
+)
+
 /**
  * The Library tab binds its floating New button as an extended button. Other fragments bind
  * a view with the same id as a different class, so the cast tells the Library button apart.

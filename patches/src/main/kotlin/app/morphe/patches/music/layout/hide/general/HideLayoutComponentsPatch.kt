@@ -132,6 +132,8 @@ val hideLayoutComponentsPatch = patch(
                     SwitchPreference("morphe_music_hide_lyrics_translate_button", titleKey = "morphe_hide_translate_button_title")
                 )
             ),
+            SwitchPreference("morphe_music_hide_up_next_panel", summary = true),
+            SwitchPreference("morphe_music_hide_title_chevron", summary = true),
         )
 
         PreferenceScreen.PLAYER_BUTTONS.addPreferences(
@@ -339,6 +341,35 @@ val hideLayoutComponentsPatch = patch(
                 )
             }
         }
+        // endregion
+
+        // region hide Up Next panel
+        UpNextPanelPeekHeightFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static { }, $LAYOUT_COMPONENTS_FILTER->hideUpNextPanel()Z
+                move-result v0
+                if-eqz v0, :show_up_next_panel
+                const/4 v0, 0x0
+                return v0
+                :show_up_next_panel
+                nop
+            """
+        )
+        // endregion
+
+        // region hide title chevron
+        TitleChevronFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static { }, $LAYOUT_COMPONENTS_FILTER->hideTitleChevron()Z
+                move-result v0
+                if-eqz v0, :show_title_chevron
+                return-void
+                :show_title_chevron
+                nop
+            """
+        )
         // endregion
 
         // region hide the floating Play button in playlists
