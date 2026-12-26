@@ -1575,7 +1575,13 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == libraryChannelInfo) {
-            return contentIndex == 0 && isLibraryPage(contextInterface);
+            // Not isLibraryPage: its browse id, search and back button checks are volatile
+            // while Litho lays out a kept tab again, so the header came back until the
+            // next layout. The library tab selection is stable, and a channel page
+            // opened from it is excluded by its browse id.
+            return contentIndex == 0
+                    && NavigationButton.getSelectedNavigationButton(contextInterface) == NavigationButton.LIBRARY
+                    && !ChannelIds.isChannelId(browseId);
         }
 
         if (matchedGroup == libraryItem && isLibraryPage(contextInterface)
