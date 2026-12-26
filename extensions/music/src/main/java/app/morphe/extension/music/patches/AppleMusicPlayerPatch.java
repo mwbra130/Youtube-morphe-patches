@@ -73,7 +73,7 @@ public final class AppleMusicPlayerPatch {
      * @param thumbnail Artwork of the player.
      */
     public static void setPlayerThumbnail(ImageView thumbnail) {
-        if (!Settings.APPLE_MUSIC_PLAYER.get()) return;
+        if (!Settings.APPLE_MUSIC_PLAYER.get() || Settings.SPOTIFY_PLAYER.get()) return;
 
         try {
             // Called while the player is constructed. Wait until the artwork has a parent.

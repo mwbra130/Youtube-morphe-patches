@@ -159,6 +159,10 @@ public final class LayoutComponentsFilter extends Filter {
      * Injection point.
      */
     public static void hideAudioVideoToggle(View view) {
+        if (Settings.SPOTIFY_PLAYER.get()) {
+            view.setVisibility(View.GONE);
+            return;
+        }
         Utils.hideViewBy0dpUnderCondition(Settings.HIDE_AUDIO_VIDEO_TOGGLE, view);
     }
 
@@ -255,14 +259,15 @@ public final class LayoutComponentsFilter extends Filter {
      * Injection point.
      */
     public static boolean hideUpNextPanel() {
-        return Settings.HIDE_UP_NEXT_PANEL.get() || Settings.COMPACT_PLAYER_QUEUE.get();
+        return Settings.HIDE_UP_NEXT_PANEL.get() || Settings.COMPACT_PLAYER_QUEUE.get()
+                || Settings.SPOTIFY_PLAYER.get();
     }
 
     /**
      * Injection point.
      */
     public static boolean hideTitleChevron() {
-        return Settings.HIDE_TITLE_CHEVRON.get();
+        return Settings.HIDE_TITLE_CHEVRON.get() || Settings.SPOTIFY_PLAYER.get();
     }
 
     /**
