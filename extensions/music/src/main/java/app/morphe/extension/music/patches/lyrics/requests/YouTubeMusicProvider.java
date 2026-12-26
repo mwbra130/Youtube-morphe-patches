@@ -167,7 +167,6 @@ public final class YouTubeMusicProvider implements LyricsProvider {
         }
         JSONArray sections = JsonUtils.findArray(response,
                 "contents", "sectionListRenderer", "contents");
-        JSONArray sections = JsonUtils.findArray(response, "contents", "sectionListRenderer", "contents");
         for (JSONObject section : JsonUtils.objects(sections)) {
             JSONObject run = JsonUtils.findObject(JsonUtils.findArray(section,
                     "musicDescriptionShelfRenderer", "footer", "runs"), 0);
