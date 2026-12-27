@@ -682,7 +682,9 @@ public final class LayoutComponentsFilter extends Filter {
         // filter can't match their names. The settings are checked by the buffer groups.
         libraryYourVideos = new ByteArrayFilterGroup(
                 Settings.HIDE_ACCOUNT_MENU_YOUR_VIDEOS,
-                "FEmy_videos"
+                "FEmy_videos",
+                "FEOAD",
+                "yt_outline_experimental_video_black_248"
         );
 
         libraryItem = new StringFilterGroup(
@@ -722,11 +724,15 @@ public final class LayoutComponentsFilter extends Filter {
                 ),
                 new ByteArrayFilterGroup(
                         Settings.HIDE_ACCOUNT_MENU_YOUR_VIDEOS,
-                        "FEmy_videos"
+                        "FEmy_videos",
+                        "FEOAD",
+                        "yt_outline_experimental_video_black_248"
                 ),
                 new ByteArrayFilterGroup(
                         Settings.HIDE_PLAYABLES,
-                        "FEmini_app_destination"
+                        "FEmini_app_destination",
+                        "FEmini_apps_saved",
+                        "yt_outline_experimental_playables_black_248"
                 )
         );
 
@@ -1504,7 +1510,7 @@ public final class LayoutComponentsFilter extends Filter {
         if (matchedGroup == yourVideosDiag) {
             try {
                 String ascii = asciiStrings.getStrings();
-                if (ascii.contains("Your videos") || ascii.contains("FEmy_videos")
+                if (false && ascii.contains("Your videos") || ascii.contains("FEmy_videos")
                         || ascii.contains("Playables") || ascii.contains("FEmini_app_destination")
                         || ("FElibrary".equals(browseId) && ascii.contains("Playlist"))) {
                     String key = identifier + "|" + buffer.length + "|" + browseId;
