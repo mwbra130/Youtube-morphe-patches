@@ -291,11 +291,7 @@ public final class ShortsActionButtonsPatch {
             if (!(view instanceof ViewGroup root) || roots.containsKey(root)) {
                 return;
             }
-            if (!HIDE_LABELS && !isAnyButtonShown() && !isViewCountShown()
-                    && Settings.SHORTS_BUTTONS_LAYOUT_MODE.get() == Settings.ShortsButtonsLayoutMode.ORIGINAL
-                    && !Settings.SHORTS_BUTTONS_REORDER.get()) {
-                return;
-            }
+            // Always register: layout mode can change in settings after creation.
 
             roots.put(root, Boolean.TRUE);
             root.addOnAttachStateChangeListener(new RootListener(root));
@@ -1259,7 +1255,6 @@ public final class ShortsActionButtonsPatch {
             Logger.printDebug(() -> "ActionButtonLayout drawn hosts=" + drawnButtons.size()
                     + " icons=" + drawnIcons.size() + " mode=" + mode);
             if (drawnButtons.isEmpty() || drawnIcons.isEmpty()) return;
-            if (key.equals(lastDrawnLayoutKey)) return;
             lastDrawnLayoutKey = key;
             float usableTop = overlay.getHeight() * ACTION_BUTTONS_MIN_TOP_FRACTION;
             float usableBottom = footer == null ? overlay.getHeight()
