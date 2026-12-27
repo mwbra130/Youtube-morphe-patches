@@ -1131,25 +1131,103 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (lyricsShare != null) {
             lyricsShare.setVisibility(spotify ? VISIBLE : GONE);
             if (spotify) {
-                styleCircleButton(lyricsShare, "@android:ic_menu_share");
+                styleLyricsCircle(lyricsShare, true);
                 lyricsShare.setOnClickListener(view -> shareCurrentTrack());
             }
         }
         if (expandIcon != null) {
             expandIcon.setVisibility(VISIBLE);
             if (spotify) {
-                styleCircleButton(expandIcon, "yt_outline_experimental_chevron_up_vd_theme_24");
-                expandIcon.setCompoundDrawablesRelative(null, null, null, null);
-                expandIcon.setText("\u2197");
-                expandIcon.setTextSize(17);
-                expandIcon.setTypeface(Typeface.DEFAULT_BOLD);
-                expandIcon.setTextColor(Color.WHITE);
-                expandIcon.setIncludeFontPadding(false);
+                styleLyricsCircle(expandIcon, false);
                 expandIcon.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
             } else {
                 expandIcon.setBackground(null);
                 addIcon(expandIcon, "yt_outline_experimental_chevron_up_vd_theme_24");
             }
+        }
+    }
+
+
+    // Spotify tinted circles with glyphs drawn centered in the circle bounds;
+    // compound drawables / text glyphs sat off-center on device.
+    private void styleLyricsCircle(TextView button, boolean share) {
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(darken(cardColor(extractedColor), 0.55f));
+        button.setBackground(circle);
+        button.setText("");
+        button.setCompoundDrawablesRelative(null, null, null, null);
+        button.setPadding(0, 0, 0, 0);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setGravity(Gravity.CENTER);
+        button.setForeground(new LyricsGlyphDrawable(share));
+        ViewGroup.LayoutParams params = button.getLayoutParams();
+        if (params != null) {
+            params.width = Dim.dp(34);
+            params.height = Dim.dp(34);
+            if (params instanceof LinearLayout.LayoutParams linear) {
+                linear.gravity = Gravity.CENTER_VERTICAL;
+                linear.leftMargin = Dim.dp(8);
+            }
+            button.setLayoutParams(params);
+        }
+    }
+
+    private static final class LyricsGlyphDrawable extends Drawable {
+        private final boolean share;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        LyricsGlyphDrawable(boolean share) {
+            this.share = share;
+            paint.setColor(Color.WHITE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            float cx = getBounds().exactCenterX();
+            float cy = getBounds().exactCenterY();
+            float r = Dim.dp(8);
+            paint.setStrokeWidth(Dim.dp(1.8f));
+            if (share) {
+                float left = cx - r * 0.75f;
+                float right = cx + r * 0.75f;
+                paint.setStyle(Paint.Style.STROKE);
+                canvas.drawLine(left, cy, right, cy - r * 0.8f, paint);
+                canvas.drawLine(left, cy, right, cy + r * 0.8f, paint);
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(left, cy, Dim.dp(2.6f), paint);
+                canvas.drawCircle(right, cy - r * 0.8f, Dim.dp(2.6f), paint);
+                canvas.drawCircle(right, cy + r * 0.8f, Dim.dp(2.6f), paint);
+            } else {
+                paint.setStyle(Paint.Style.STROKE);
+                Path arrow = new Path();
+                arrow.moveTo(cx - r * 0.7f, cy + r * 0.7f);
+                arrow.lineTo(cx + r * 0.7f, cy - r * 0.7f);
+                arrow.moveTo(cx - r * 0.05f, cy - r * 0.7f);
+                arrow.lineTo(cx + r * 0.7f, cy - r * 0.7f);
+                arrow.lineTo(cx + r * 0.7f, cy + r * 0.05f);
+                canvas.drawPath(arrow, paint);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(@Nullable android.graphics.ColorFilter colorFilter) {
+            paint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
         }
     }
 
@@ -1299,6 +1377,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             text.setTextSize(16);
             text.setSingleLine(true);
             text.setEllipsize(TextUtils.TruncateAt.END);
+            text.setIncludeFontPadding(false);
             text.setTextColor(0xFFC7C7C7);
             text.setTypeface(Typeface.DEFAULT);
             text.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
@@ -1940,7 +2019,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             Context context = getContext();
             lyricPreview = new LinearLayout(context);
             lyricPreview.setOrientation(VERTICAL);
-            lyricPreview.setPadding(0, 0, 0, Dim.dp(12));
+            lyricPreview.setPadding(0, 0, 0, Dim.dp(10));
             lyricCurrent = new TextView(context);
             lyricCurrent.setTextSize(20);
             lyricCurrent.setTextColor(Color.WHITE);
@@ -2066,9 +2145,20 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 anchor = parent;
             }
             int index = anchor.getParent() == column ? column.indexOfChild(anchor) : 0;
+            // Spotify order: lyric preview, then pill, then title row.
+            if (anchor == lyricPreview) index++;
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
             params.bottomMargin = Dim.dp(12);
             column.addView(switchPill, index, params);
+        }
+        if (column != null && lyricPreview != null
+                && lyricPreview.getParent() == column
+                && switchPill.getParent() == column
+                && column.indexOfChild(switchPill) < column.indexOfChild(lyricPreview)) {
+            detach(switchPill);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+            params.bottomMargin = Dim.dp(12);
+            column.addView(switchPill, column.indexOfChild(lyricPreview) + 1, params);
         }
         switchPill.setVisibility(VISIBLE);
     }
@@ -2332,7 +2422,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (bar == null || play == null) return;
         int artistBottom = windowLocation(artist)[1] + artist.getHeight();
         int barTop = windowLocation(bar)[1];
-        int excess = barTop - artistBottom - Dim.dp(18);
+        int excess = barTop - artistBottom - Dim.dp(6);
         if (excess <= Dim.dp(4)) return;
         View target = commonAncestor(bar, play);
         if (target == null || target == page || isDescendant(artist, target)) target = bar;
