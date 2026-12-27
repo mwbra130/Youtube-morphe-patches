@@ -20,6 +20,7 @@ import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -291,7 +292,8 @@ public final class ShortsActionButtonsPatch {
             if (!(view instanceof ViewGroup root) || roots.containsKey(root)) {
                 return;
             }
-            if (!HIDE_LABELS && !isAnyButtonShown() && !isViewCountShown()) {
+            if (!HIDE_LABELS && !isAnyButtonShown() && !isViewCountShown()
+                    && !Settings.SHORTS_BUTTONS_REORDER.get()) {
                 return;
             }
 
@@ -531,6 +533,8 @@ public final class ShortsActionButtonsPatch {
         private List<WeakReference<View>> cellRefs = new ArrayList<>();
         /** How far each cell is moved down. */
         private int[] cellMoves = new int[0];
+        private float[] buttonTops = new float[0];
+        private float[] buttonBottoms = new float[0];
         /**
          * Distance between the tops of the icons of the closest action buttons, or 0 if unknown.
          * The added buttons are the same distance apart.
@@ -719,10 +723,17 @@ public final class ShortsActionButtonsPatch {
                 }
             }
 
+            float[] reorderMoves = getReorderMoves(overlay, buttons, footer);
             for (int i = 0, count = cellRefs.size(); i < count; i++) {
                 View cell = cellRefs.get(i).get();
                 if (cell != null) {
-                    shift(cell, cellMoves[i]);
+                    shift(cell, cellMoves[i] + (i < reorderMoves.length ? reorderMoves[i] : 0));
+                }
+            }
+            if (Settings.SHORTS_BUTTONS_REORDER.get()) {
+                for (View view : drawnButtons) {
+                    attachDrag(view, null);
+                    shift(view, reorderMoves.length > 0 ? reorderMoves[0] : dp(Settings.SHORTS_BUTTONS_Y_OFFSET.get()));
                 }
             }
 
@@ -1001,10 +1012,17 @@ public final class ShortsActionButtonsPatch {
             findCells(overlay, buttons);
 
             List<RectF> icons = new ArrayList<>(buttons.size());
+            buttonTops = new float[buttons.size()];
+            buttonBottoms = new float[buttons.size()];
             for (int i = 0, count = buttons.size(); i < count; i++) {
                 RectF icon = getIconInOverlay(overlay, findIcon(buttons.get(i)));
+                buttonTops[i] = icon.top;
+                buttonBottoms[i] = icon.bottom;
                 icon.offset(0, i < cellMoves.length ? cellMoves[i] : 0);
                 icons.add(icon);
+                if (Settings.SHORTS_BUTTONS_REORDER.get()) {
+                    attachDrag(buttons.get(i), buttonType(buttons.get(i)));
+                }
             }
             pitch = getPitch(icons);
         }
@@ -1157,6 +1175,111 @@ public final class ShortsActionButtonsPatch {
             icons.sort(Comparator.comparingDouble(icon -> icon.top));
         }
 
+        private static String buttonType(View button) {
+            CharSequence description = button.getContentDescription();
+            String text = ((description == null ? "" : description.toString()) + " "
+                    + ElementHostsPatch.getTexts(button)).toLowerCase(java.util.Locale.ROOT);
+            if (text.contains("dislike")) return "dislike";
+            if (text.contains("comment")) return "comment";
+            if (text.contains("share")) return "share";
+            if (text.contains("save")) return "save";
+            if (text.contains("remix")) return "remix";
+            if (text.contains("sound") || text.contains("music")) return "sound";
+            if (text.contains("like")) return "like";
+            return "";
+        }
+
+        private float[] getReorderMoves(ViewGroup overlay, List<View> buttons, @Nullable View footer) {
+            float[] moves = new float[buttons.size()];
+            if (!Settings.SHORTS_BUTTONS_REORDER.get() || buttons.isEmpty()
+                    || buttonTops.length != buttons.size()) {
+                return moves;
+            }
+            boolean defaultPosition = Settings.SHORTS_BUTTONS_DEFAULT_POSITION.get();
+            String orderSetting = defaultPosition
+                    ? "like,dislike,comment,share,save,remix,sound"
+                    : Settings.SHORTS_BUTTONS_ORDER.get();
+            List<String> order = new ArrayList<>(Arrays.asList(orderSetting.toLowerCase(java.util.Locale.ROOT).split(",")));
+            List<Integer> present = new ArrayList<>();
+            for (int i = 0; i < buttons.size(); i++) {
+                if (order.contains(buttonType(buttons.get(i)))) {
+                    present.add(i);
+                }
+            }
+            present.sort(Comparator.comparingInt(i -> order.indexOf(buttonType(buttons.get(i)))));
+            float[] slots = buttonTops.clone();
+            Arrays.sort(slots);
+            for (int slot = 0; slot < present.size(); slot++) {
+                int i = present.get(slot);
+                moves[i] = slots[slot] - buttonTops[i];
+            }
+            float offset = defaultPosition ? 0 : dp(Settings.SHORTS_BUTTONS_Y_OFFSET.get());
+            if (defaultPosition && footer != null) {
+                float footerBottom = getPositionInOverlay(overlay, footer)[1] + footer.getHeight();
+                float bottom = 0;
+                for (float b : buttonBottoms) bottom = Math.max(bottom, b);
+                offset = Math.max(0, footerBottom - bottom);
+            }
+            for (int i = 0; i < moves.length; i++) {
+                moves[i] += offset;
+            }
+            return moves;
+        }
+
+        private void attachDrag(View view, @Nullable String type) {
+            if (view.getTag() != null && "morphe_shorts_drag".equals(view.getTag().toString())) {
+                return;
+            }
+            view.setTag("morphe_shorts_drag");
+            final float[] startY = {0};
+            final int[] startOffset = {0};
+            final boolean[] dragging = {false};
+            view.setOnLongClickListener(v -> {
+                dragging[0] = true;
+                startOffset[0] = Settings.SHORTS_BUTTONS_Y_OFFSET.get();
+                Utils.showToastShort("Drag up or down to move Shorts buttons");
+                return true;
+            });
+            view.setOnTouchListener((v, event) -> {
+                if (!dragging[0]) {
+                    if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                        startY[0] = event.getRawY();
+                    }
+                    return false;
+                }
+                if (event.getAction() == MotionEvent.ACTION_MOVE) {
+                    float dy = event.getRawY() - startY[0];
+                    int offsetDp = startOffset[0] + Math.round(dy / Math.max(1, dp(1)));
+                    Settings.SHORTS_BUTTONS_Y_OFFSET.save(offsetDp);
+                    if (type != null && !type.isEmpty() && pitch > 0 && Math.abs(dy) > pitch) {
+                        swapOrder(type, dy > 0 ? 1 : -1);
+                        startY[0] = event.getRawY();
+                        startOffset[0] = Settings.SHORTS_BUTTONS_Y_OFFSET.get();
+                    }
+                    return true;
+                }
+                if (event.getAction() == MotionEvent.ACTION_UP
+                        || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                    dragging[0] = false;
+                    return true;
+                }
+                return true;
+            });
+        }
+
+        private static void swapOrder(String type, int direction) {
+            List<String> order = new ArrayList<>(Arrays.asList(
+                    Settings.SHORTS_BUTTONS_ORDER.get().toLowerCase(java.util.Locale.ROOT).split(",")));
+            int index = order.indexOf(type);
+            int other = index + direction;
+            if (index < 0 || other < 0 || other >= order.size()) {
+                return;
+            }
+            order.set(index, order.get(other));
+            order.set(other, type);
+            Settings.SHORTS_BUTTONS_ORDER.save(String.join(",", order));
+        }
+
         /**
          * Without labels, finds the children of the parent of all action buttons that hold the buttons
          * above the sound button, and how far they are moved down.
@@ -1166,7 +1289,7 @@ public final class ShortsActionButtonsPatch {
             cellRefs = new ArrayList<>();
             cellMoves = new int[0];
             final int count = buttons.size();
-            if (!HIDE_LABELS || count < MIN_ACTION_BUTTONS) {
+            if ((!HIDE_LABELS && !Settings.SHORTS_BUTTONS_REORDER.get()) || count < 1) {
                 return;
             }
 
@@ -1210,9 +1333,9 @@ public final class ShortsActionButtonsPatch {
             // as the icon starts below its top. Moved down from the sound button up,
             // the icons and labels are the same distance apart.
             // Of some Shorts the button is only the icon, and the count is another element of the cell below it.
-            int[] moves = new int[count - 1];
+            int[] moves = new int[count];
             int nextTop = getContentTop(overlay, buttons.get(count - 1));
-            for (int i = count - 2; i >= 0; i--) {
+            for (int i = HIDE_LABELS ? count - 2 : -1; i >= 0; i--) {
                 View button = buttons.get(i);
                 final int buttonTop = Math.round(getPositionInOverlay(overlay, button)[1]);
                 RectF icon = getIconInOverlay(overlay, findIcon(button));
@@ -1223,7 +1346,7 @@ public final class ShortsActionButtonsPatch {
                 nextTop = top + moves[i];
             }
 
-            cellRefs = toRefs(cells.subList(0, count - 1));
+            cellRefs = toRefs(Settings.SHORTS_BUTTONS_REORDER.get() ? cells : cells.subList(0, count - 1));
             cellMoves = moves;
         }
 

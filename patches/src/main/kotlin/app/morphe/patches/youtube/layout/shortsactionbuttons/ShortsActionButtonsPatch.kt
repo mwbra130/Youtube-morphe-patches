@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
+import app.morphe.patches.shared.misc.settings.preference.TextPreference
 import app.morphe.patches.youtube.layout.hide.shorts.ShortsPlayerViewCreatedFingerprint
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.misc.litho.rendernext.renderNextHookPatch
@@ -117,6 +118,10 @@ val shortsActionButtonsPatch = patch(
         PreferenceScreen.SHORTS_PLAYER_BUTTONS.addPreferences(
             SwitchPreference("morphe_shorts_download_action_button"),
             SwitchPreference("morphe_shorts_view_count", summary = true),
+            SwitchPreference("morphe_shorts_buttons_reorder", summary = true),
+            SwitchPreference("morphe_shorts_buttons_default_position", summary = true),
+            TextPreference("morphe_shorts_buttons_order"),
+            TextPreference("morphe_shorts_buttons_y_offset"),
         )
     }
 }

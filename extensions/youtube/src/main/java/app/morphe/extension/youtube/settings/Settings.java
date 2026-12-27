@@ -1163,6 +1163,10 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting SHORTS_CLEAR_SCREEN_BUTTON = new BooleanSetting("morphe_shorts_clear_screen_button", TRUE);
     public static final BooleanSetting SHORTS_DOWNLOAD_ACTION_BUTTON = new BooleanSetting("morphe_shorts_download_action_button", TRUE, new DownloadActionButtonAvailability());
     public static final BooleanSetting SHORTS_VIEW_COUNT = new BooleanSetting("morphe_shorts_view_count", FALSE);
+    public static final BooleanSetting SHORTS_BUTTONS_REORDER = new BooleanSetting("morphe_shorts_buttons_reorder", FALSE, true);
+    public static final BooleanSetting SHORTS_BUTTONS_DEFAULT_POSITION = new BooleanSetting("morphe_shorts_buttons_default_position", FALSE, true, parent(SHORTS_BUTTONS_REORDER));
+    public static final StringSetting SHORTS_BUTTONS_ORDER = new StringSetting("morphe_shorts_buttons_order", "like,dislike,comment,share,save,remix,sound", parent(SHORTS_BUTTONS_REORDER));
+    public static final IntegerSetting SHORTS_BUTTONS_Y_OFFSET = new IntegerSetting("morphe_shorts_buttons_y_offset", 0, parent(SHORTS_BUTTONS_REORDER));
 
     // SponsorBlock
     public static final BooleanSetting SB_ENABLED = new BooleanSetting("morphe_sb_enabled", TRUE);

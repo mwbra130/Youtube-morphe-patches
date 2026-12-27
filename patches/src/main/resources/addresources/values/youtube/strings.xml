@@ -2280,6 +2280,12 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_shorts_clear_screen_button_label">Clear Screen</string>
     <string name="morphe_shorts_download_action_button_title">Show Download button</string>
     <string name="morphe_shorts_view_count_title">Show view count</string>
+    <string name="morphe_shorts_buttons_reorder_title">Reorder Shorts buttons</string>
+    <string name="morphe_shorts_buttons_reorder_summary">Long-press a Shorts button and drag it up or down to move the buttons. Dragging a button past another reorders them</string>
+    <string name="morphe_shorts_buttons_default_position_title">Default Shorts buttons position</string>
+    <string name="morphe_shorts_buttons_default_position_summary">Puts the buttons where regular YouTube puts them, lower on the screen, even when some buttons are hidden. Turning this on resets the order and drag position</string>
+    <string name="morphe_shorts_buttons_order_title">Shorts buttons order</string>
+    <string name="morphe_shorts_buttons_y_offset_title">Shorts buttons Y offset</string>
     <string name="morphe_shorts_view_count_summary">The view count of the Short is shown above the like button</string>
 
     <!-- layout.shortsautoplay.shortsAutoplayPatch -->
