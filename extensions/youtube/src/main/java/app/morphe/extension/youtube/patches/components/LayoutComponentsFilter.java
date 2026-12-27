@@ -712,6 +712,10 @@ public final class LayoutComponentsFilter extends Filter {
                         Settings.HIDE_ACCOUNT_MENU_WATCH_LATER,
                         "/youtube/app_shell/clock_background",
                         "/playlist?list=WL"
+                ),
+                new ByteArrayFilterGroup(
+                        Settings.HIDE_ACCOUNT_MENU_YOUR_VIDEOS,
+                        "FEmy_videos"
                 )
         );
 
