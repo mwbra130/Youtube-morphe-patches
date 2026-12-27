@@ -20,7 +20,6 @@ import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -293,6 +292,7 @@ public final class ShortsActionButtonsPatch {
                 return;
             }
             if (!HIDE_LABELS && !isAnyButtonShown() && !isViewCountShown()
+                    && Settings.SHORTS_BUTTONS_LAYOUT_MODE.get() == Settings.ShortsButtonsLayoutMode.ORIGINAL
                     && !Settings.SHORTS_BUTTONS_REORDER.get()) {
                 return;
             }
@@ -723,19 +723,15 @@ public final class ShortsActionButtonsPatch {
                 }
             }
 
-            float[] reorderMoves = getReorderMoves(overlay, buttons, footer);
+            float[] reorderMoves = getLayoutMoves(overlay, buttons, footer);
             for (int i = 0, count = cellRefs.size(); i < count; i++) {
                 View cell = cellRefs.get(i).get();
                 if (cell != null) {
                     shift(cell, cellMoves[i] + (i < reorderMoves.length ? reorderMoves[i] : 0));
                 }
             }
-            if (Settings.SHORTS_BUTTONS_REORDER.get()) {
-                for (View view : drawnButtons) {
-                    attachDrag(view, null);
-                    shift(view, reorderMoves.length > 0 ? reorderMoves[0] : dp(Settings.SHORTS_BUTTONS_Y_OFFSET.get()));
-                }
-            }
+            // RenderNext-drawn buttons share a host view and cannot move independently;
+            // only real-view buttons are repositioned. No dragging in the player.
 
             if (layout == null) {
                 return;
@@ -1020,9 +1016,6 @@ public final class ShortsActionButtonsPatch {
                 buttonBottoms[i] = icon.bottom;
                 icon.offset(0, i < cellMoves.length ? cellMoves[i] : 0);
                 icons.add(icon);
-                if (Settings.SHORTS_BUTTONS_REORDER.get()) {
-                    attachDrag(buttons.get(i), buttonType(buttons.get(i)));
-                }
             }
             pitch = getPitch(icons);
         }
@@ -1189,95 +1182,104 @@ public final class ShortsActionButtonsPatch {
             return "";
         }
 
-        private float[] getReorderMoves(ViewGroup overlay, List<View> buttons, @Nullable View footer) {
-            float[] moves = new float[buttons.size()];
-            if (!Settings.SHORTS_BUTTONS_REORDER.get() || buttons.isEmpty()
-                    || buttonTops.length != buttons.size()) {
-                return moves;
+        private static final List<String> STOCK_ORDER =
+                Arrays.asList("like", "dislike", "comment", "share", "save", "remix", "sound");
+
+        static java.util.Map<String, Float> parsePositions(String value) {
+            java.util.Map<String, Float> positions = new java.util.HashMap<>();
+            if (value != null) {
+                for (String part : value.split(",")) {
+                    String[] kv = part.trim().split(":");
+                    if (kv.length == 2) {
+                        try {
+                            float v = Float.parseFloat(kv[1]);
+                            if (v >= 0f && v <= 1f) positions.put(kv[0].trim(), v);
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
             }
-            boolean defaultPosition = Settings.SHORTS_BUTTONS_DEFAULT_POSITION.get();
-            String orderSetting = defaultPosition
-                    ? "like,dislike,comment,share,save,remix,sound"
-                    : Settings.SHORTS_BUTTONS_ORDER.get();
-            List<String> order = new ArrayList<>(Arrays.asList(orderSetting.toLowerCase(java.util.Locale.ROOT).split(",")));
+            return positions;
+        }
+
+        /** Nearest valid center avoiding overlap; returns previous if none. Pure, unit-testable. */
+        static float resolveCollision(float desired, float height, float[] centers, float[] heights,
+                                      float minGap, float minCenter, float maxCenter, float previous) {
+            float clamped = Math.max(minCenter, Math.min(maxCenter, desired));
+            if (isFree(clamped, height, centers, heights, minGap)) return clamped;
+            for (float step = minGap + 1; step <= (maxCenter - minCenter); step += minGap + 1) {
+                if (clamped - step >= minCenter && isFree(clamped - step, height, centers, heights, minGap)) {
+                    return clamped - step;
+                }
+                if (clamped + step <= maxCenter && isFree(clamped + step, height, centers, heights, minGap)) {
+                    return clamped + step;
+                }
+            }
+            return previous;
+        }
+
+        private static boolean isFree(float center, float height, float[] centers, float[] heights, float minGap) {
+            for (int i = 0; i < centers.length; i++) {
+                float minSeparation = (height + heights[i]) / 2f + minGap;
+                if (Math.abs(center - centers[i]) < minSeparation) return false;
+            }
+            return true;
+        }
+
+        private float[] getLayoutMoves(ViewGroup overlay, List<View> buttons, @Nullable View footer) {
+            float[] moves = new float[buttons.size()];
+            if (buttons.isEmpty() || buttonTops.length != buttons.size()) return moves;
+            Settings.ShortsButtonsLayoutMode mode = Settings.SHORTS_BUTTONS_LAYOUT_MODE.get();
+            // Migration: old reorder on + no positions changed -> custom.
+            if (mode == Settings.ShortsButtonsLayoutMode.ORIGINAL && Settings.SHORTS_BUTTONS_REORDER.get()) {
+                mode = Settings.ShortsButtonsLayoutMode.CUSTOM;
+            }
+            if (mode == Settings.ShortsButtonsLayoutMode.ORIGINAL && !Settings.SHORTS_BUTTONS_DEFAULT_POSITION.get()) {
+                // Stock slots are kept by not moving buttons; hidden buttons were removed by
+                // filtering, so reconstruct stock slots from footer/pitch/stock order below.
+            }
             List<Integer> present = new ArrayList<>();
             for (int i = 0; i < buttons.size(); i++) {
-                if (order.contains(buttonType(buttons.get(i)))) {
-                    present.add(i);
+                if (STOCK_ORDER.contains(buttonType(buttons.get(i)))) present.add(i);
+            }
+            if (present.isEmpty()) return moves;
+            float bottom = 0;
+            for (float b : buttonBottoms) bottom = Math.max(bottom, b);
+            float footerBottom = footer == null ? bottom
+                    : getPositionInOverlay(overlay, footer)[1] + footer.getHeight();
+            float usableTop = overlay.getHeight() * ACTION_BUTTONS_MIN_TOP_FRACTION;
+            float usableBottom = Math.max(bottom, Math.min(footerBottom, overlay.getHeight()));
+            int pitchPx = pitch > 0 ? pitch : dp(64);
+            switch (mode) {
+                case COMPACT -> {
+                    present.sort(Comparator.comparingInt(i -> STOCK_ORDER.indexOf(buttonType(buttons.get(i)))));
+                    for (int slot = 0; slot < present.size(); slot++) {
+                        int i = present.get(slot);
+                        float targetBottom = usableBottom - (present.size() - 1 - slot) * pitchPx;
+                        moves[i] = (targetBottom - (buttonBottoms[i] - buttonTops[i])) - buttonTops[i];
+                    }
                 }
-            }
-            present.sort(Comparator.comparingInt(i -> order.indexOf(buttonType(buttons.get(i)))));
-            float[] slots = buttonTops.clone();
-            Arrays.sort(slots);
-            for (int slot = 0; slot < present.size(); slot++) {
-                int i = present.get(slot);
-                moves[i] = slots[slot] - buttonTops[i];
-            }
-            float offset = defaultPosition ? 0 : dp(Settings.SHORTS_BUTTONS_Y_OFFSET.get());
-            if (defaultPosition && footer != null) {
-                float footerBottom = getPositionInOverlay(overlay, footer)[1] + footer.getHeight();
-                float bottom = 0;
-                for (float b : buttonBottoms) bottom = Math.max(bottom, b);
-                offset = Math.max(0, footerBottom - bottom);
-            }
-            for (int i = 0; i < moves.length; i++) {
-                moves[i] += offset;
+                case ORIGINAL -> {
+                    for (int i : present) {
+                        int stockIndex = STOCK_ORDER.indexOf(buttonType(buttons.get(i)));
+                        float targetBottom = usableBottom - (STOCK_ORDER.size() - 1 - stockIndex) * pitchPx;
+                        // Only move if current position differs from stock slot (hidden gaps).
+                        moves[i] = (targetBottom - (buttonBottoms[i] - buttonTops[i])) - buttonTops[i];
+                    }
+                }
+                case CUSTOM -> {
+                    java.util.Map<String, Float> positions =
+                            parsePositions(Settings.SHORTS_BUTTONS_POSITIONS.get());
+                    float usableHeight = Math.max(1, usableBottom - usableTop);
+                    for (int i : present) {
+                        Float pos = positions.get(buttonType(buttons.get(i)));
+                        if (pos == null) continue;
+                        float targetTop = usableTop + pos * usableHeight;
+                        moves[i] = targetTop - buttonTops[i];
+                    }
+                }
             }
             return moves;
-        }
-
-        private void attachDrag(View view, @Nullable String type) {
-            if (view.getTag() != null && "morphe_shorts_drag".equals(view.getTag().toString())) {
-                return;
-            }
-            view.setTag("morphe_shorts_drag");
-            final float[] startY = {0};
-            final int[] startOffset = {0};
-            final boolean[] dragging = {false};
-            view.setOnLongClickListener(v -> {
-                dragging[0] = true;
-                startOffset[0] = Settings.SHORTS_BUTTONS_Y_OFFSET.get();
-                Utils.showToastShort("Drag up or down to move Shorts buttons");
-                return true;
-            });
-            view.setOnTouchListener((v, event) -> {
-                if (!dragging[0]) {
-                    if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                        startY[0] = event.getRawY();
-                    }
-                    return false;
-                }
-                if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                    float dy = event.getRawY() - startY[0];
-                    int offsetDp = startOffset[0] + Math.round(dy / Math.max(1, dp(1)));
-                    Settings.SHORTS_BUTTONS_Y_OFFSET.save(offsetDp);
-                    if (type != null && !type.isEmpty() && pitch > 0 && Math.abs(dy) > pitch) {
-                        swapOrder(type, dy > 0 ? 1 : -1);
-                        startY[0] = event.getRawY();
-                        startOffset[0] = Settings.SHORTS_BUTTONS_Y_OFFSET.get();
-                    }
-                    return true;
-                }
-                if (event.getAction() == MotionEvent.ACTION_UP
-                        || event.getAction() == MotionEvent.ACTION_CANCEL) {
-                    dragging[0] = false;
-                    return true;
-                }
-                return true;
-            });
-        }
-
-        private static void swapOrder(String type, int direction) {
-            List<String> order = new ArrayList<>(Arrays.asList(
-                    Settings.SHORTS_BUTTONS_ORDER.get().toLowerCase(java.util.Locale.ROOT).split(",")));
-            int index = order.indexOf(type);
-            int other = index + direction;
-            if (index < 0 || other < 0 || other >= order.size()) {
-                return;
-            }
-            order.set(index, order.get(other));
-            order.set(other, type);
-            Settings.SHORTS_BUTTONS_ORDER.save(String.join(",", order));
         }
 
         /**
@@ -1289,7 +1291,7 @@ public final class ShortsActionButtonsPatch {
             cellRefs = new ArrayList<>();
             cellMoves = new int[0];
             final int count = buttons.size();
-            if ((!HIDE_LABELS && !Settings.SHORTS_BUTTONS_REORDER.get()) || count < 1) {
+            if (count < 1) {
                 return;
             }
 
@@ -1346,7 +1348,7 @@ public final class ShortsActionButtonsPatch {
                 nextTop = top + moves[i];
             }
 
-            cellRefs = toRefs(Settings.SHORTS_BUTTONS_REORDER.get() ? cells : cells.subList(0, count - 1));
+            cellRefs = toRefs(cells);
             cellMoves = moves;
         }
 
