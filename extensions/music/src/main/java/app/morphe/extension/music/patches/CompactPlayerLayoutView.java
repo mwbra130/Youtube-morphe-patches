@@ -34,7 +34,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -162,6 +164,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     @Nullable private View playlistArtist;
     @Nullable private LinearLayout.LayoutParams originalArtistParams;
     private int extractedColor = SPOTIFY_FALLBACK;
+    private String currentLyricLine = "";
     @Nullable private Bitmap extractedFor;
     private final Map<View, Original> originals = new IdentityHashMap<>();
 
@@ -506,8 +509,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         share.setContentDescription(str(PREFIX + "share_action"));
         addIcon(share, "yt_outline_experimental_share_vd_theme_24");
         share.setCompoundDrawablePadding(0);
-        toolbar.addView(queue, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
         toolbar.addView(share, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
+        toolbar.addView(queue, new LinearLayout.LayoutParams(-2, Dim.dp(BUTTON_HEIGHT_DP)));
         panel.addView(toolbar, new LinearLayout.LayoutParams(-1, Dim.dp(BUTTON_HEIGHT_DP)));
 
         bottomRow = new LinearLayout(context);
@@ -848,15 +851,27 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (bottomRow == null || bottomRowLabel == null) return;
         GradientDrawable background = new GradientDrawable();
         background.setCornerRadius(Dim.dp(spotify ? 16 : 12));
-        background.setColor(spotify ? darken(extractedColor, 0.75f) : 0x16FFFFFF);
+        background.setColor(spotify ? cardColor(extractedColor) : 0x16FFFFFF);
         bottomRow.setBackground(background);
         bottomRow.setPadding(Dim.dp(spotify ? 16 : 12), 0, Dim.dp(spotify ? 16 : 12), 0);
         ViewGroup.LayoutParams params = bottomRow.getLayoutParams();
-        params.height = Dim.dp(spotify ? 56 : BOTTOM_ROW_HEIGHT_DP);
+        final boolean hasLine = spotify && !currentLyricLine.isEmpty();
+        params.height = Dim.dp(spotify ? (hasLine ? 92 : 64) : BOTTOM_ROW_HEIGHT_DP);
         bottomRow.setLayoutParams(params);
         bottomRowLabel.setTextSize(spotify ? 16 : 14);
         bottomRowLabel.setTypeface(spotify ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        if (expandIcon != null) expandIcon.setVisibility(spotify ? GONE : VISIBLE);
+        bottomRowLabel.setSingleLine(!hasLine);
+        bottomRowLabel.setMaxLines(hasLine ? 3 : 1);
+        setText(bottomRowLabel, hasLine
+                ? str(PREFIX + "lyrics_action") + "\n" + currentLyricLine
+                : str(PREFIX + "lyrics_action"));
+        if (expandIcon != null) {
+            expandIcon.setVisibility(VISIBLE);
+            if (spotify) {
+                addIcon(expandIcon, "yt_outline_experimental_share_vd_theme_24");
+                expandIcon.setOnClickListener(view -> shareCurrentTrack());
+            }
+        }
     }
 
     private void stylePlaylist(boolean saved) {
@@ -879,12 +894,16 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             params.width = Dim.dp(32);
             params.height = Dim.dp(32);
         } else {
-            playlist.setBackground(null);
+            GradientDrawable ring = new GradientDrawable();
+            ring.setShape(GradientDrawable.OVAL);
+            ring.setColor(Color.TRANSPARENT);
+            ring.setStroke(Dim.dp(2), Color.WHITE);
+            playlist.setBackground(ring);
             playlist.setTextColor(Color.WHITE);
-            playlist.setTextSize(28);
+            playlist.setTextSize(20);
             playlist.setTypeface(Typeface.DEFAULT);
-            params.width = Dim.dp(40);
-            params.height = Dim.dp(48);
+            params.width = Dim.dp(32);
+            params.height = Dim.dp(32);
         }
         playlist.setLayoutParams(params);
     }
@@ -899,6 +918,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             text.setTextColor(Color.WHITE);
             text.setTypeface(Typeface.DEFAULT_BOLD);
             text.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            text.setSingleLine(true);
+            text.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+            text.setMarqueeRepeatLimit(-1);
+            text.setSelected(true);
         }
         if (artist instanceof TextView text) {
             snapshot(text);
@@ -912,10 +935,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             styleButton(view, 64, 0, 1f);
         }
         for (View view : shownById(page, "player_control_previous_button")) {
-            styleButton(view, 48, 6, 1f);
+            styleButton(view, 44, 6, 1f);
         }
         for (View view : shownById(page, "player_control_next_button")) {
-            styleButton(view, 48, 6, 1f);
+            styleButton(view, 44, 6, 1f);
         }
         for (String name : new String[]{"playback_queue_shuffle_button_view",
                 "playback_queue_loop_button_view"}) {
@@ -930,6 +953,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (params != null) {
             params.width = Dim.dp(sizeDp);
             params.height = Dim.dp(sizeDp);
+            if (params instanceof ViewGroup.MarginLayoutParams margin) {
+                margin.leftMargin = 0;
+                margin.rightMargin = 0;
+            }
             view.setLayoutParams(params);
         }
         final int pad = Dim.dp(paddingDp);
@@ -943,7 +970,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         final boolean active = view.isSelected() || view.isActivated()
                 || description != null && (description.toString().endsWith(" on")
                 || description.toString().contains("enabled"));
-        styleButton(view, 40, 7, active ? 1f : 0.7f);
+        styleButton(view, 36, 7, active ? 1f : 0.7f);
         if (view instanceof ImageView image) {
             if (active) image.setColorFilter(SPOTIFY_GREEN);
             else image.clearColorFilter();
@@ -952,8 +979,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             GradientDrawable dot = new GradientDrawable();
             dot.setShape(GradientDrawable.OVAL);
             dot.setColor(SPOTIFY_GREEN);
-            final int side = Dim.dp(18);
-            view.setForeground(new InsetDrawable(dot, side, Dim.dp(34), side, Dim.dp(2)));
+            final int side = Dim.dp(16);
+            view.setForeground(new InsetDrawable(dot, side, Dim.dp(30), side, Dim.dp(2)));
         } else if (originals.containsKey(view)) {
             view.setForeground(originals.get(view).foreground());
         }
@@ -985,6 +1012,28 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             });
             image.setClipToOutline(true);
             if (bitmap == null) bitmap = bitmapOf(image.getDrawable());
+        }
+        View pager = findId(page, "player_view_pager");
+        if (pager != null) {
+            snapshot(pager);
+            ViewGroup.LayoutParams pagerParams = pager.getLayoutParams();
+            final int target = page.getWidth() - Dim.dp(40);
+            if (pagerParams != null && target > 0) {
+                pagerParams.height = target;
+                if (pagerParams instanceof ViewGroup.MarginLayoutParams margin) {
+                    margin.topMargin = Math.max(margin.topMargin, Dim.dp(8));
+                }
+                pager.setLayoutParams(pagerParams);
+            }
+            if (pager.getParent() instanceof ViewGroup pagerParent
+                    && pagerParent.getChildCount() <= 2) {
+                snapshot(pagerParent);
+                ViewGroup.LayoutParams parentParams = pagerParent.getLayoutParams();
+                if (parentParams != null && parentParams.height > target && target > 0) {
+                    parentParams.height = target + Dim.dp(8);
+                    pagerParent.setLayoutParams(parentParams);
+                }
+            }
         }
         extractedColor = extractColor(bitmap);
         snapshot(page);
@@ -1030,6 +1079,15 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         }
     }
 
+    private static int cardColor(int color) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(color, hsv);
+        if (hsv[1] < 0.15f) return 0xFF282828;
+        hsv[1] = Math.max(hsv[1], 0.55f);
+        hsv[2] = Math.min(Math.max(hsv[2], 0.45f), 0.65f);
+        return Color.HSVToColor(hsv);
+    }
+
     private static int darken(int color, float factor) {
         return Color.rgb((int) (Color.red(color) * factor),
                 (int) (Color.green(color) * factor), (int) (Color.blue(color) * factor));
@@ -1049,10 +1107,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             contextLayout.setGravity(Gravity.CENTER);
             TextView label = new TextView(context);
             label.setText(str(PREFIX + "playing_from"));
-            label.setTextSize(11);
+            label.setTextSize(12);
             label.setTextColor(SPOTIFY_MUTED);
             label.setGravity(Gravity.CENTER);
-            label.setLetterSpacing(0.12f);
+            label.setLetterSpacing(0f);
             contextLayout.addView(label, new LinearLayout.LayoutParams(-1, -2));
             contextName = new TextView(context);
             contextName.setTextSize(13);
@@ -1078,6 +1136,20 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             if (parent instanceof LinearLayout && copy instanceof LinearLayout.LayoutParams linear) {
                 linear.width = 0;
                 linear.weight = 1;
+            } else {
+                copy.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                copy.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                if (copy instanceof ViewGroup.MarginLayoutParams margin) {
+                    margin.leftMargin = Dim.dp(64);
+                    margin.rightMargin = Dim.dp(64);
+                }
+                if (copy instanceof FrameLayout.LayoutParams frame) {
+                    frame.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+                }
+                if (copy instanceof RelativeLayout.LayoutParams relative) {
+                    relative.addRule(RelativeLayout.CENTER_HORIZONTAL);
+                    relative.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+                }
             }
             parent.addView(contextLayout, parent.indexOfChild(pill), copy);
         }
@@ -1115,7 +1187,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         collectSeekBars(page, bars);
         final int miniId = id("mini_player");
         for (SeekBar bar : bars) {
-            if (!bar.isShown() || bar.getWidth() < page.getWidth() / 3
+            if (!bar.isShown() || bar.getWidth() < page.getWidth() / 4
                     || isInside(bar, miniId)) continue;
             snapshot(bar);
             GradientDrawable thumb = new GradientDrawable();
@@ -1123,7 +1195,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             thumb.setColor(Color.WHITE);
             thumb.setSize(Dim.dp(11), Dim.dp(11));
             bar.setThumb(thumb);
-            bar.setThumbOffset(0);
+            bar.setThumbOffset(Dim.dp(6));
+            bar.setPadding(Dim.dp(8), bar.getPaddingTop(), Dim.dp(8), bar.getPaddingBottom());
             bar.setSplitTrack(false);
             bar.setProgressTintList(ColorStateList.valueOf(Color.WHITE));
             bar.setProgressBackgroundTintList(ColorStateList.valueOf(0x4DFFFFFF));
@@ -1131,10 +1204,9 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             bar.setMinHeight(Dim.dp(4));
             bar.setMaxHeight(Dim.dp(4));
         }
-        View controls = findId(page, "controls_container");
-        if (controls == null) return;
         List<TextView> times = new ArrayList<>();
-        collectTexts(controls, times);
+        collectTexts(page, times);
+        times.removeIf(text -> isInside(text, miniId));
         times.removeIf(text -> !String.valueOf(text.getText()).trim()
                 .matches("-?\\d+:\\d{2}(:\\d{2})?"));
         if (times.size() < 2) return;
@@ -1174,13 +1246,19 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     private void styleLyricPreview(@Nullable View metadata, @Nullable View title) {
-        if (!(metadata instanceof LinearLayout column) || title == null
-                || column.getOrientation() != VERTICAL) return;
+        LinearLayout column = metadata instanceof LinearLayout layout
+                && layout.getOrientation() == VERTICAL ? layout : null;
+        if (column == null && titleRow != null
+                && titleRow.getParent() instanceof LinearLayout layout
+                && layout.getOrientation() == VERTICAL) {
+            column = layout;
+        }
+        if (column == null || title == null) return;
         if (lyricPreview == null) {
             Context context = getContext();
             lyricPreview = new LinearLayout(context);
             lyricPreview.setOrientation(VERTICAL);
-            lyricPreview.setPadding(0, Dim.dp(12), Dim.dp(48), Dim.dp(8));
+            lyricPreview.setPadding(0, Dim.dp(16), 0, Dim.dp(8));
             lyricCurrent = new TextView(context);
             lyricCurrent.setTextSize(15);
             lyricCurrent.setTextColor(Color.WHITE);
@@ -1198,7 +1276,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         }
         if (lyricPreview.getParent() != column) {
             detach(lyricPreview);
-            View anchor = title;
+            View anchor = titleRow != null && titleRow.getParent() == column ? titleRow : title;
             while (anchor.getParent() != null && anchor.getParent() != column
                     && anchor.getParent() instanceof View parent) {
                 anchor = parent;
@@ -1222,6 +1300,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         } catch (Exception ex) {
             Logger.printException(() -> "lyric preview failure", ex);
         }
+        currentLyricLine = current;
         setText(lyricCurrent, current);
         setText(lyricNext, next);
         lyricNext.setVisibility(next.isEmpty() ? GONE : VISIBLE);
