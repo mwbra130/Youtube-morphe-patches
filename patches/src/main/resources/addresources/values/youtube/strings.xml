@@ -1526,7 +1526,7 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
     <string name="morphe_hide_flyout_download_title">Hide Download</string>
     <string name="morphe_hide_flyout_share_title">Hide Share</string>
     <string name="morphe_hide_flyout_not_interested_title">Hide Not interested</string>
-    <string name="morphe_hide_flyout_dont_recommend_channel_title">Hide Don't recommend channel</string>
+    <string name="morphe_hide_flyout_dont_recommend_channel_title">Hide Don\'t recommend channel</string>
     <string name="morphe_hide_flyout_report_title">Hide Report</string>
     <string name="morphe_hide_feed_flyout_menu_filter_strings_title">Feed flyout menu filter</string>
     <string name="morphe_hide_feed_flyout_menu_filter_strings_summary">Flyout menu items to hide</string>
