@@ -118,9 +118,8 @@ val shortsActionButtonsPatch = patch(
         PreferenceScreen.SHORTS_PLAYER_BUTTONS.addPreferences(
             SwitchPreference("morphe_shorts_download_action_button"),
             SwitchPreference("morphe_shorts_view_count", summary = true),
-            SwitchPreference("morphe_shorts_buttons_reorder", summary = true),
-            SwitchPreference("morphe_shorts_buttons_default_position", summary = true),
-            TextPreference("morphe_shorts_buttons_order"),
+            SwitchPreference("morphe_shorts_buttons_reorder", titleKey = "morphe_shorts_view_count_title"),
+            SwitchPreference("morphe_shorts_buttons_default_position", titleKey = "morphe_shorts_download_action_button_title"),
         )
     }
 }

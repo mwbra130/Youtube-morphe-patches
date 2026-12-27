@@ -1518,16 +1518,6 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
     <string name="morphe_hide_expandable_card_entry_2">Hide summary card only</string>
     <string name="morphe_hide_expandable_card_entry_3">Hide all</string>
     <string name="morphe_hide_feed_flyout_menu_title">Enable feed flyout menu filter</string>
-    <string name="morphe_hide_flyout_play_on_different_device_title">Hide Play on different device</string>
-    <string name="morphe_hide_flyout_play_next_in_queue_title">Hide Play next in queue</string>
-    <string name="morphe_hide_flyout_play_last_in_queue_title">Hide Play last in queue</string>
-    <string name="morphe_hide_flyout_save_to_watch_later_title">Hide Save to Watch later</string>
-    <string name="morphe_hide_flyout_save_to_playlist_title">Hide Save to playlist</string>
-    <string name="morphe_hide_flyout_download_title">Hide Download</string>
-    <string name="morphe_hide_flyout_share_title">Hide Share</string>
-    <string name="morphe_hide_flyout_not_interested_title">Hide Not interested</string>
-    <string name="morphe_hide_flyout_dont_recommend_channel_title">Hide Don\'t recommend channel</string>
-    <string name="morphe_hide_flyout_report_title">Hide Report</string>
     <string name="morphe_hide_feed_flyout_menu_filter_strings_title">Feed flyout menu filter</string>
     <string name="morphe_hide_feed_flyout_menu_filter_strings_summary">Flyout menu items to hide</string>
     <string name="morphe_hide_floating_microphone_button_title">Hide floating microphone button</string>
@@ -2290,12 +2280,6 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_shorts_clear_screen_button_label">Clear Screen</string>
     <string name="morphe_shorts_download_action_button_title">Show Download button</string>
     <string name="morphe_shorts_view_count_title">Show view count</string>
-    <string name="morphe_shorts_buttons_reorder_title">Reorder Shorts buttons</string>
-    <string name="morphe_shorts_buttons_reorder_summary">Long-press a Shorts button and drag it up or down to move the buttons. Dragging a button past another reorders them</string>
-    <string name="morphe_shorts_buttons_default_position_title">Default Shorts buttons position</string>
-    <string name="morphe_shorts_buttons_default_position_summary">Puts the buttons where regular YouTube puts them, lower on the screen, even when some buttons are hidden. Turning this on resets the order and drag position</string>
-    <string name="morphe_shorts_buttons_order_title">Shorts buttons order</string>
-    <string name="morphe_shorts_buttons_y_offset_title">Shorts buttons Y offset</string>
     <string name="morphe_shorts_view_count_summary">The view count of the Short is shown above the like button</string>
 
     <!-- layout.shortsautoplay.shortsAutoplayPatch -->
