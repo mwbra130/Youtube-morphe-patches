@@ -27,7 +27,7 @@ group = "app.morphe"
 patches {
     about {
         // Pull request builds pass -PpatchesName to tell test builds apart from releases.
-        name = "Morphe Test Build Combined3"
+        name = "Morphe Test Build Combined4"
         description = "Patches for Morphe"
         source = "git@github.com:mwbra130/Youtube-morphe-patches.git"
         author = "mwbra130"
