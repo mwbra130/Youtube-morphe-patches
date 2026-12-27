@@ -2284,13 +2284,10 @@ public final class LayoutComponentsFilter extends Filter {
      */
     @Nullable
     public static CharSequence hideFlyoutMenu(@Nullable CharSequence menuTitleCharSequence) {
-        if (menuTitleCharSequence == null || !Settings.HIDE_FEED_FLYOUT_MENU.get()) {
+        if (menuTitleCharSequence == null || !isFlyoutFilterEnabled()) {
             return menuTitleCharSequence;
         }
         flyoutMenuNames.add(menuTitleCharSequence);
-        if (flyoutMenuFilterStrings.isEmpty()) {
-            return menuTitleCharSequence;
-        }
 
         String menuTitleString = menuTitleCharSequence.toString();
 
@@ -2311,11 +2308,11 @@ public final class LayoutComponentsFilter extends Filter {
      * @param menuTitleCharSequence raw text
      */
     public static void hideFlyoutMenu(TextView menuTextView, CharSequence menuTitleCharSequence) {
-        if (menuTitleCharSequence == null || !Settings.HIDE_FEED_FLYOUT_MENU.get()) {
+        if (menuTitleCharSequence == null || !isFlyoutFilterEnabled()) {
             return;
         }
         flyoutMenuNames.add(menuTitleCharSequence);
-        if (flyoutMenuFilterStrings.isEmpty() || !(menuTextView.getParent() instanceof View parentView)) {
+        if (!(menuTextView.getParent() instanceof View parentView)) {
             return;
         }
 
@@ -2333,7 +2330,7 @@ public final class LayoutComponentsFilter extends Filter {
      * @param menuItemId id of the item just added to the toolbar menu
      */
     public static void onToolbarMenuItemAdded(int menuItemId) {
-        if (Settings.HIDE_FEED_FLYOUT_MENU.get()) {
+        if (isFlyoutFilterEnabled()) {
             toolbarMenuItemIds.add(menuItemId);
         }
     }
@@ -2369,7 +2366,7 @@ public final class LayoutComponentsFilter extends Filter {
 
                 String menuTitleString = menuItem.getTitle().toString();
                 flyoutMenuNames.add(menuTitleString);
-                if (!flyoutMenuFilterStrings.isEmpty() && isFlyoutMenuFiltered(menuTitleString)) {
+                if (isFlyoutMenuFiltered(menuTitleString)) {
                     Logger.printDebug(() -> "Hiding toolbar menu item: " + menuTitleString);
                     menu.removeItem(menuItemId);
                 }
@@ -2392,10 +2389,10 @@ public final class LayoutComponentsFilter extends Filter {
      * @param menuItems resolved items of one item of the menu
      */
     public static Iterable<?> hideFlyoutMenuItems(Iterable<?> menuItems) {
-        if (!Settings.HIDE_FEED_FLYOUT_MENU.get()) {
+        if (!isFlyoutFilterEnabled()) {
             return menuItems;
         }
-        if (flyoutMenuFilterStrings.isEmpty()) {
+        if (flyoutMenuFilterStrings.isEmpty() && !anyFlyoutToggleEnabled()) {
             for (Object menuItem : menuItems) {
                 if (menuItem instanceof FlyoutMenuItem flyoutMenuItem) {
                     flyoutMenuNames.add(flyoutMenuItem.patch_getFlyoutMenuItemTitle());
@@ -3193,7 +3190,25 @@ public final class LayoutComponentsFilter extends Filter {
      * or the items of a downloaded video. The placeholder is therefore never filtered, otherwise the menu
      * leaves it out and never shows the items it is replaced with. Those items are filtered instead.
      */
+    private static boolean anyFlyoutToggleEnabled() {
+        return Settings.HIDE_FLYOUT_PLAY_ON_DIFFERENT_DEVICE.get() || Settings.HIDE_FLYOUT_PLAY_NEXT_IN_QUEUE.get() || Settings.HIDE_FLYOUT_PLAY_LAST_IN_QUEUE.get() || Settings.HIDE_FLYOUT_SAVE_TO_WATCH_LATER.get() || Settings.HIDE_FLYOUT_SAVE_TO_PLAYLIST.get() || Settings.HIDE_FLYOUT_DOWNLOAD.get() || Settings.HIDE_FLYOUT_SHARE.get() || Settings.HIDE_FLYOUT_NOT_INTERESTED.get() || Settings.HIDE_FLYOUT_DONT_RECOMMEND_CHANNEL.get() || Settings.HIDE_FLYOUT_REPORT.get();
+    }
+
+    private static boolean isFlyoutFilterEnabled() {
+        return Settings.HIDE_FEED_FLYOUT_MENU.get() || anyFlyoutToggleEnabled();
+    }
+
     public static boolean isFlyoutMenuFiltered(String menuTitle) {
+        if (Settings.HIDE_FLYOUT_PLAY_ON_DIFFERENT_DEVICE.get() && menuTitle.equalsIgnoreCase("Play on different device")) return true;
+        if (Settings.HIDE_FLYOUT_PLAY_NEXT_IN_QUEUE.get() && menuTitle.equalsIgnoreCase("Play next in queue")) return true;
+        if (Settings.HIDE_FLYOUT_PLAY_LAST_IN_QUEUE.get() && menuTitle.equalsIgnoreCase("Play last in queue")) return true;
+        if (Settings.HIDE_FLYOUT_SAVE_TO_WATCH_LATER.get() && menuTitle.equalsIgnoreCase("Save to Watch later")) return true;
+        if (Settings.HIDE_FLYOUT_SAVE_TO_PLAYLIST.get() && menuTitle.equalsIgnoreCase("Save to playlist")) return true;
+        if (Settings.HIDE_FLYOUT_DOWNLOAD.get() && menuTitle.equalsIgnoreCase("Download")) return true;
+        if (Settings.HIDE_FLYOUT_SHARE.get() && menuTitle.equalsIgnoreCase("Share")) return true;
+        if (Settings.HIDE_FLYOUT_NOT_INTERESTED.get() && menuTitle.equalsIgnoreCase("Not interested")) return true;
+        if (Settings.HIDE_FLYOUT_DONT_RECOMMEND_CHANNEL.get() && menuTitle.equalsIgnoreCase("Don't recommend channel")) return true;
+        if (Settings.HIDE_FLYOUT_REPORT.get() && menuTitle.equalsIgnoreCase("Report")) return true;
         for (String filter : flyoutMenuFilterStrings) {
             if (menuTitle.equalsIgnoreCase(filter)) {
                 return true;

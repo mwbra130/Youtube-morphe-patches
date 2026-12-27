@@ -630,6 +630,16 @@ val hideLayoutComponentsPatch = patch(
         PreferenceScreen.FEED_VIDEO_MENU.addPreferences(
             noTitleUnsortedPreferenceCategory(
                 SwitchPreference("morphe_hide_feed_flyout_menu"),
+                SwitchPreference("morphe_hide_flyout_play_on_different_device"),
+                SwitchPreference("morphe_hide_flyout_play_next_in_queue"),
+                SwitchPreference("morphe_hide_flyout_play_last_in_queue"),
+                SwitchPreference("morphe_hide_flyout_save_to_watch_later"),
+                SwitchPreference("morphe_hide_flyout_save_to_playlist"),
+                SwitchPreference("morphe_hide_flyout_download"),
+                SwitchPreference("morphe_hide_flyout_share"),
+                SwitchPreference("morphe_hide_flyout_not_interested"),
+                SwitchPreference("morphe_hide_flyout_dont_recommend_channel"),
+                SwitchPreference("morphe_hide_flyout_report"),
                 NonInteractivePreference(
                     "morphe_hide_feed_flyout_menu_filter_strings",
                     summaryKey = null,

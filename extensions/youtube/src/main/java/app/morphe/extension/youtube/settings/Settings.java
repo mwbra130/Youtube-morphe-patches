@@ -220,6 +220,16 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_COMPACT_BANNER = new BooleanSetting("morphe_hide_compact_banner", TRUE, true);
     public static final EnumSetting<ExpandableCardStyle> HIDE_EXPANDABLE_CARD = new EnumSetting<>("morphe_hide_expandable_card", ExpandableCardStyle.HIDE_ALL);
     public static final BooleanSetting HIDE_FEED_FLYOUT_MENU = new BooleanSetting("morphe_hide_feed_flyout_menu", FALSE);
+    public static final BooleanSetting HIDE_FLYOUT_PLAY_ON_DIFFERENT_DEVICE = new BooleanSetting("morphe_hide_flyout_play_on_different_device", FALSE);
+    public static final BooleanSetting HIDE_FLYOUT_PLAY_NEXT_IN_QUEUE = new BooleanSetting("morphe_hide_flyout_play_next_in_queue", FALSE);
+    public static final BooleanSetting HIDE_FLYOUT_PLAY_LAST_IN_QUEUE = new BooleanSetting("morphe_hide_flyout_play_last_in_queue", FALSE);
+    public static final BooleanSetting HIDE_FLYOUT_SAVE_TO_WATCH_LATER = new BooleanSetting("morphe_hide_flyout_save_to_watch_later", FALSE);
+    public static final BooleanSetting HIDE_FLYOUT_SAVE_TO_PLAYLIST = new BooleanSetting("morphe_hide_flyout_save_to_playlist", FALSE);
+    public static final BooleanSetting HIDE_FLYOUT_DOWNLOAD = new BooleanSetting("morphe_hide_flyout_download", FALSE);
+    public static final BooleanSetting HIDE_FLYOUT_SHARE = new BooleanSetting("morphe_hide_flyout_share", FALSE);
+    public static final BooleanSetting HIDE_FLYOUT_NOT_INTERESTED = new BooleanSetting("morphe_hide_flyout_not_interested", FALSE);
+    public static final BooleanSetting HIDE_FLYOUT_DONT_RECOMMEND_CHANNEL = new BooleanSetting("morphe_hide_flyout_dont_recommend_channel", FALSE);
+    public static final BooleanSetting HIDE_FLYOUT_REPORT = new BooleanSetting("morphe_hide_flyout_report", FALSE);
     public static final StringSetting  HIDE_FEED_FLYOUT_MENU_FILTER_STRINGS = new StringSetting("morphe_hide_feed_flyout_menu_filter_strings", "", true, parent(HIDE_FEED_FLYOUT_MENU));
     public static final StringSetting HIDE_FEED_FLYOUT_MENU_FILTER_STRINGS_DISCOVERED = new StringSetting("morphe_hide_feed_flyout_menu_filter_strings_discovered", "", false, ImportExport.EXCLUDE);
     public static final BooleanSetting HIDE_FLOATING_MICROPHONE_BUTTON = new BooleanSetting("morphe_hide_floating_microphone_button", TRUE, true);
