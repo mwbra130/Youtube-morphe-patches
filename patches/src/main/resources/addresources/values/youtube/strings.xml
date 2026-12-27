@@ -2424,6 +2424,8 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_frosted_comments_header_title">Liquid glass comments header</string>
     <string name="morphe_frosted_comments_header_summary">Draws the comments header as a floating liquid glass capsule</string>
     <string name="morphe_gradient_loading_screen_summary">Shows a gradient background on the loading screen instead of a solid color</string>
+    <string name="morphe_frosted_glass_header_title">Frosted glass header</string>
+    <string name="morphe_frosted_glass_header_summary">Draws the full-width top header as frosted glass over the page, with a transparent status bar. Requires Android 12 or later for the blur. The liquid glass header takes precedence if both are on</string>
     <string name="morphe_seekbar_custom_color_title">Enable custom seekbar color</string>
     <string name="morphe_seekbar_custom_color_ai_hint">The color of the video progress bar, which is red by default</string>
     <string name="morphe_seekbar_custom_color_invalid">Invalid seekbar color value</string>

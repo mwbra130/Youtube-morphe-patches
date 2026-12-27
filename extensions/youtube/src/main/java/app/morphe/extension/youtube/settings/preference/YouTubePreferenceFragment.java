@@ -18,6 +18,7 @@ import android.widget.Toolbar;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.preference.ToolbarPreferenceFragment;
+import app.morphe.extension.youtube.patches.FrostedGlassHeader;
 import app.morphe.extension.youtube.patches.GlassHeader;
 import app.morphe.extension.youtube.patches.HideStatusBarPatch;
 import app.morphe.extension.youtube.patches.captions.CaptionSettingsMigration;
@@ -77,6 +78,7 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
     @Override
     protected void onPostToolbarSetup(Toolbar toolbar, Dialog preferenceScreenDialog) {
         HideStatusBarPatch.hideStatusBar(preferenceScreenDialog);
+        FrostedGlassHeader.apply(toolbar);
 
         super.onPostToolbarSetup(toolbar, preferenceScreenDialog);
         GlassHeader.apply(toolbar);

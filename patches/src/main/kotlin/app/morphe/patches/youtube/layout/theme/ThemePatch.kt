@@ -512,7 +512,8 @@ val themePatch = baseThemePatch(
             SwitchPreference("morphe_gradient_loading_screen", summary = true),
             SwitchPreference("morphe_frosted_header", summary = true),
             seekBarPreference("morphe_frosted_header_opacity"),
-            SwitchPreference("morphe_frosted_comments_header", summary = true)
+            SwitchPreference("morphe_frosted_comments_header", summary = true),
+            SwitchPreference("morphe_frosted_glass_header", summary = true)
         )
         val preferences = mutableSetOf(
             SwitchPreference("morphe_seekbar_custom_color"),

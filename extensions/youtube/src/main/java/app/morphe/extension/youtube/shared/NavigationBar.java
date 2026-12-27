@@ -40,6 +40,7 @@ import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.shared.ui.AfterDetached;
 import app.morphe.extension.shared.ui.ViewParents;
 import app.morphe.extension.youtube.patches.ClassicSubscriptionsLayoutPatch;
+import app.morphe.extension.youtube.patches.FrostedGlassHeader;
 import app.morphe.extension.youtube.patches.GlassHeader;
 import app.morphe.extension.youtube.patches.TapDump;
 import app.morphe.extension.youtube.patches.components.ShortsFilter;
@@ -183,6 +184,8 @@ public final class NavigationBar {
         toolbarLayoutRef = new WeakReference<>(layout);
         TapDump.install((View) toolbar);
         GlassHeader.apply((View) toolbar);
+        // Yields to the floating liquid glass capsule if that is on, see FrostedGlassHeader.
+        FrostedGlassHeader.apply((View) toolbar);
         ShortsFilter.hideShortsDropdownButton((View) toolbar);
         ShortsFilter.hideShortsBackButton((View) toolbar);
         ShortsFilter.hideShortsMenuItems((View) toolbar);
