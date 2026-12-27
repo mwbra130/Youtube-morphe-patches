@@ -27,7 +27,7 @@ group = "app.morphe"
 patches {
     about {
         // Pull request builds pass -PpatchesName to tell test builds apart from releases.
-        name = "Morphe Test Build HideYourVideos"
+        name = "Morphe Test Build YVDiag"
         description = "Patches for Morphe"
         source = "git@github.com:mwbra130/Youtube-morphe-patches.git"
         author = "mwbra130"

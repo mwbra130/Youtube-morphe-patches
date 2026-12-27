@@ -621,6 +621,8 @@ public final class LayoutComponentsFilter extends Filter {
     private final ByteArrayFilterGroup summaryCardBuffer;
     private final StringFilterGroup exploreTopicsShelf;
     private final ByteArrayFilterGroup libraryYourVideos;
+    private final StringFilterGroup yourVideosDiag;
+    private static final java.util.Set<String> yourVideosDiagSeen = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private final StringFilterGroup libraryItem;
     private final ByteArrayFilterGroupList libraryItemGroupList = new ByteArrayFilterGroupList();
     private final StringFilterGroup linearLayout;
@@ -687,6 +689,11 @@ public final class LayoutComponentsFilter extends Filter {
                 null,
                 "video_lockup_with_attachment.e",
                 "lockup.e"
+        );
+
+        yourVideosDiag = new StringFilterGroup(
+                null,
+                ".e"
         );
 
         // The titles are localized, so the items are found by their thumbnail, icon, playlist or page.
@@ -805,6 +812,7 @@ public final class LayoutComponentsFilter extends Filter {
                 cellDivider,
                 exploreTopicsShelf,
                 libraryItem,
+                yourVideosDiag,
                 linearLayout,
                 liveChatReplay,
                 liveStream,
@@ -1449,6 +1457,31 @@ public final class LayoutComponentsFilter extends Filter {
                               StringFilterGroup matchedGroup,
                               FilterContentType contentType,
                               int contentIndex) {
+        if (matchedGroup == yourVideosDiag) {
+            try {
+                String ascii = asciiStrings.getStrings();
+                if (ascii.contains("Your videos") || ascii.contains("FEmy_videos")) {
+                    String key = identifier + "|" + buffer.length + "|" + browseId;
+                    if (yourVideosDiagSeen.add(key)) {
+                        String msg = "YVDIAG id=" + identifier
+                                + " path=" + path
+                                + " browse=" + browseId
+                                + " nav=" + NavigationButton.getSelectedNavigationButton(contextInterface)
+                                + " root=" + isLockupRoot(path)
+                                + " rn=" + RenderNextElementsPatch.isRenderNextContext(contextInterface)
+                                + " set=" + Settings.HIDE_ACCOUNT_MENU_YOUR_VIDEOS.get()
+                                + " len=" + buffer.length
+                                + " fe=" + ascii.contains("FEmy_videos")
+                                + " idx=" + contentIndex;
+                        Logger.printDebug(() -> msg);
+                        Utils.showToastLong(msg);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            return false;
+        }
+
         if (matchedGroup == exploreTopicsShelf) {
             return NavigationButton.getSelectedNavigationButton(contextInterface) != NavigationButton.LIBRARY;
         }
