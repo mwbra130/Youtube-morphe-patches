@@ -856,6 +856,8 @@ The database is licensed under the ODC Open Database License (ODbL). Entries fro
     <string name="morphe_music_spotify_player_title">Spotify style player</string>
     <string name="morphe_music_spotify_player_summary">Bounded square artwork, playlist name at the top, smaller title and controls, remaining time, and a lyrics card. Turn off the Apple Music player and full-screen animated artwork for the closest match</string>
     <string name="morphe_music_compact_player_playing_from">Playing from</string>
+    <string name="morphe_music_compact_player_switch_to_video">&#9654; Switch to video</string>
+    <string name="morphe_music_compact_player_switch_to_song">&#9835; Switch to song</string>
     <string name="morphe_music_compact_player_lyrics_summary">Shows a compact Lyrics shortcut below the player. Swipe up or tap to open the full lyrics panel</string>
     <!-- layout.applemusicplayer.appleMusicPlayerPatch -->
     <string name="morphe_music_apple_music_player_title">Apple Music player</string>
