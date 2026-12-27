@@ -716,6 +716,10 @@ public final class LayoutComponentsFilter extends Filter {
                 new ByteArrayFilterGroup(
                         Settings.HIDE_ACCOUNT_MENU_YOUR_VIDEOS,
                         "FEmy_videos"
+                ),
+                new ByteArrayFilterGroup(
+                        Settings.HIDE_PLAYABLES,
+                        "FEmini_app_destination"
                 )
         );
 
