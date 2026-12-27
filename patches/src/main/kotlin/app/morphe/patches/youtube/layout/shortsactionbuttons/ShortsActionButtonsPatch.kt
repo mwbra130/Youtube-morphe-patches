@@ -121,7 +121,6 @@ val shortsActionButtonsPatch = patch(
             SwitchPreference("morphe_shorts_buttons_reorder", summary = true),
             SwitchPreference("morphe_shorts_buttons_default_position", summary = true),
             TextPreference("morphe_shorts_buttons_order"),
-            TextPreference("morphe_shorts_buttons_y_offset"),
         )
     }
 }
