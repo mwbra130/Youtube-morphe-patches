@@ -29,8 +29,8 @@ patches {
         // Pull request builds pass -PpatchesName to tell test builds apart from releases.
         name = providers.gradleProperty("patchesName").getOrElse("Morphe Patches")
         description = "Patches for Morphe"
-        source = "git@github.com:MorpheApp/morphe-patches.git"
-        author = "MorpheApp"
+        source = "git@github.com:mwbra130/Youtube-morphe-patches.git"
+        author = "mwbra130"
         contact = "na"
         website = "https://morphe.software"
         license = "GNU General Public License v3.0, with additional GPL section 7 requirements"
