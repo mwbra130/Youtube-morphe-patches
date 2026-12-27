@@ -749,16 +749,9 @@ public final class ShortsActionButtonsPatch {
                     button.setClickable(!hidden);
                 }
             }
-            // RenderNext-drawn buttons share a host view; shift the whole host by the
-            // average requested move so the drawn column follows the layout mode.
-            if (reorderMoves.length > 0 && !drawnButtons.isEmpty()) {
-                float sum = 0;
-                for (float move : reorderMoves) sum += move;
-                float average = sum / reorderMoves.length;
-                for (View view : drawnButtons) {
-                    shift(view, average);
-                }
-            }
+            // RenderNext: offset each drawn icon paint unit bounds independently and
+            // place transparent click proxies at target positions forwarding to host.
+            applyDrawnLayout(overlay, drawnButtons, drawnIcons, footer);
 
             if (layout == null) {
                 return;
@@ -1253,23 +1246,126 @@ public final class ShortsActionButtonsPatch {
             return true;
         }
 
+        private final java.util.Map<View, Float> drawnUnitOffsets = new java.util.WeakHashMap<>();
+        private final List<View> clickProxies = new ArrayList<>();
+
+        private void applyDrawnLayout(ViewGroup overlay, List<View> drawnButtons,
+                                      List<RectF> drawnIcons, @Nullable View footer) {
+            Settings.ShortsButtonsLayoutMode mode = Settings.SHORTS_BUTTONS_LAYOUT_MODE.get();
+            Logger.printDebug(() -> "ActionButtonLayout drawn hosts=" + drawnButtons.size()
+                    + " icons=" + drawnIcons.size() + " mode=" + mode);
+            if (drawnButtons.isEmpty() || drawnIcons.isEmpty()
+                    || mode == Settings.ShortsButtonsLayoutMode.ORIGINAL) {
+                return;
+            }
+            float usableTop = overlay.getHeight() * ACTION_BUTTONS_MIN_TOP_FRACTION;
+            float usableBottom = footer == null ? overlay.getHeight()
+                    : Math.min(overlay.getHeight(),
+                    getPositionInOverlay(overlay, footer)[1] + footer.getHeight());
+            float usableHeight = Math.max(1, usableBottom - usableTop);
+            java.util.Map<String, Float> positions =
+                    parsePositions(Settings.SHORTS_BUTTONS_POSITIONS.get());
+            List<RectF> sorted = new ArrayList<>(drawnIcons);
+            sorted.sort(Comparator.comparingDouble(icon -> icon.top));
+            for (View proxy : clickProxies) {
+                if (proxy.getParent() instanceof ViewGroup parent) parent.removeView(proxy);
+            }
+            clickProxies.clear();
+            for (int slot = 0; slot < sorted.size(); slot++) {
+                RectF icon = sorted.get(slot);
+                String type = slot < STOCK_ORDER.size() ? STOCK_ORDER.get(slot) : "";
+                float targetTop;
+                if (mode == Settings.ShortsButtonsLayoutMode.COMPACT) {
+                    int pitchPx = pitch > 0 ? pitch : dp(64);
+                    targetTop = usableBottom - (sorted.size() - slot) * pitchPx;
+                } else {
+                    float pos = positions.getOrDefault(type, 0.2f + slot * 0.14f);
+                    targetTop = usableTop + pos * usableHeight;
+                }
+                float dy = targetTop - icon.top;
+                final int s = slot;
+                Logger.printDebug(() -> "ActionButtonLayout drawn slot=" + s + " type=" + type
+                        + " top=" + icon.top + " targetTop=" + targetTop + " dy=" + dy);
+                for (View host : drawnButtons) {
+                    for (Object unit : RenderNextElementsPatch.getDrawnUnits(host)) {
+                        if (!RenderNextElementsPatch.hasBounds(unit)) continue;
+                        android.graphics.Rect bounds =
+                                ((RenderNextElementsPatch.PaintUnitInterface) unit).patch_getBounds();
+                        if (bounds == null) continue;
+                        float[] hostPos = getPositionInOverlay(overlay, host);
+                        float unitTop = hostPos[1] + bounds.top;
+                        if (Math.abs(unitTop - icon.top) > dp(40)) continue;
+                        float previous = drawnUnitOffsets.getOrDefault(host, 0f);
+                        bounds.offset(0, Math.round(dy - previous));
+                    }
+                    drawnUnitOffsets.put(host, dy);
+                    host.invalidate();
+                    // Click proxy at target forwarding touch to host original center.
+                    View proxy = new View(overlay.getContext());
+                    FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                            dp(64), dp(64));
+                    proxy.setLayoutParams(params);
+                    proxy.setX(icon.left - dp(16));
+                    proxy.setY(targetTop - dp(16));
+                    final float originalX = icon.centerX();
+                    final float originalY = icon.centerY();
+                    proxy.setOnClickListener(v -> {
+                        long now = android.os.SystemClock.uptimeMillis();
+                        float[] hostPos = getPositionInOverlay(overlay, host);
+                        float x = originalX - hostPos[0];
+                        float y = originalY - hostPos[1];
+                        android.view.MotionEvent down = android.view.MotionEvent.obtain(
+                                now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+                        android.view.MotionEvent up = android.view.MotionEvent.obtain(
+                                now, now + 50, android.view.MotionEvent.ACTION_UP, x, y, 0);
+                        host.dispatchTouchEvent(down);
+                        host.dispatchTouchEvent(up);
+                        down.recycle();
+                        up.recycle();
+                    });
+                    overlay.addView(proxy);
+                    clickProxies.add(proxy);
+                }
+            }
+        }
+
+        private String typeOf(List<View> buttons, int i) {
+            String type = buttonType(buttons.get(i));
+            if (!type.isEmpty()) return type;
+            // Fallback: stock order by vertical position among unrecognized buttons.
+            List<Integer> sorted = new ArrayList<>();
+            for (int j = 0; j < buttons.size(); j++) sorted.add(j);
+            sorted.sort(Comparator.comparingDouble(j -> buttonTops[j]));
+            int rank = sorted.indexOf(i);
+            return rank >= 0 && rank < STOCK_ORDER.size() ? STOCK_ORDER.get(rank) : "";
+        }
+
         private float[] getLayoutMoves(ViewGroup overlay, List<View> buttons, @Nullable View footer) {
             float[] moves = new float[buttons.size()];
-            if (buttons.isEmpty() || buttonTops.length != buttons.size()) return moves;
             Settings.ShortsButtonsLayoutMode mode = Settings.SHORTS_BUTTONS_LAYOUT_MODE.get();
-            // Migration: old reorder on + no positions changed -> custom.
-            if (mode == Settings.ShortsButtonsLayoutMode.ORIGINAL && Settings.SHORTS_BUTTONS_REORDER.get()) {
-                mode = Settings.ShortsButtonsLayoutMode.CUSTOM;
+            Logger.printDebug(() -> "ActionButtonLayout mode=" + mode
+                    + " positions=" + Settings.SHORTS_BUTTONS_POSITIONS.get()
+                    + " buttons=" + buttons.size() + " tops=" + buttonTops.length);
+            if (buttons.isEmpty()) {
+                Logger.printDebug(() -> "ActionButtonLayout early return: no regular button views");
+                return moves;
             }
-            if (mode == Settings.ShortsButtonsLayoutMode.ORIGINAL && !Settings.SHORTS_BUTTONS_DEFAULT_POSITION.get()) {
-                // Stock slots are kept by not moving buttons; hidden buttons were removed by
-                // filtering, so reconstruct stock slots from footer/pitch/stock order below.
+            if (buttonTops.length != buttons.size()) {
+                Logger.printDebug(() -> "ActionButtonLayout early return: tops mismatch");
+                return moves;
             }
             List<Integer> present = new ArrayList<>();
             for (int i = 0; i < buttons.size(); i++) {
-                if (STOCK_ORDER.contains(buttonType(buttons.get(i)))) present.add(i);
+                String type = typeOf(buttons, i);
+                final int index = i;
+                Logger.printDebug(() -> "ActionButtonLayout button " + index + " type=" + type
+                        + " top=" + buttonTops[index] + " bottom=" + buttonBottoms[index]);
+                if (STOCK_ORDER.contains(type)) present.add(i);
             }
-            if (present.isEmpty()) return moves;
+            if (present.isEmpty()) {
+                Logger.printDebug(() -> "ActionButtonLayout early return: no recognized types");
+                return moves;
+            }
             float bottom = 0;
             for (float b : buttonBottoms) bottom = Math.max(bottom, b);
             float footerBottom = footer == null ? bottom
@@ -1277,9 +1373,11 @@ public final class ShortsActionButtonsPatch {
             float usableTop = overlay.getHeight() * ACTION_BUTTONS_MIN_TOP_FRACTION;
             float usableBottom = Math.max(bottom, Math.min(footerBottom, overlay.getHeight()));
             int pitchPx = pitch > 0 ? pitch : dp(64);
+            java.util.Map<String, Float> defaults = parsePositions(
+                    "like:0.20,dislike:0.34,comment:0.48,share:0.62,save:0.70,remix:0.78,sound:0.90");
             switch (mode) {
                 case COMPACT -> {
-                    present.sort(Comparator.comparingInt(i -> STOCK_ORDER.indexOf(buttonType(buttons.get(i)))));
+                    present.sort(Comparator.comparingInt(i -> STOCK_ORDER.indexOf(typeOf(buttons, i))));
                     for (int slot = 0; slot < present.size(); slot++) {
                         int i = present.get(slot);
                         float targetBottom = usableBottom - (present.size() - 1 - slot) * pitchPx;
@@ -1287,18 +1385,43 @@ public final class ShortsActionButtonsPatch {
                     }
                 }
                 case ORIGINAL -> {
-                    // Slots are retained by ShortsFilter bypass + view invisibility,
-                    // so stock positions need no translation.
+                    // Retained slots: no translation.
                 }
                 case CUSTOM -> {
                     java.util.Map<String, Float> positions =
                             parsePositions(Settings.SHORTS_BUTTONS_POSITIONS.get());
                     float usableHeight = Math.max(1, usableBottom - usableTop);
-                    for (int i : present) {
-                        Float pos = positions.get(buttonType(buttons.get(i)));
-                        if (pos == null) continue;
-                        float targetTop = usableTop + pos * usableHeight;
-                        moves[i] = targetTop - buttonTops[i];
+                    float[] centers = new float[present.size()];
+                    float[] heights = new float[present.size()];
+                    for (int slot = 0; slot < present.size(); slot++) {
+                        int i = present.get(slot);
+                        heights[slot] = Math.max(dp(48), buttonBottoms[i] - buttonTops[i] + dp(24));
+                        centers[slot] = (buttonTops[i] + buttonBottoms[i]) / 2f;
+                    }
+                    for (int slot = 0; slot < present.size(); slot++) {
+                        int i = present.get(slot);
+                        String type = typeOf(buttons, i);
+                        float pos = positions.getOrDefault(type, defaults.getOrDefault(type, 0.5f));
+                        float height = heights[slot];
+                        float desiredCenter = usableTop + pos * usableHeight + height / 2f;
+                        float[] otherCenters = new float[present.size() - 1];
+                        float[] otherHeights = new float[present.size() - 1];
+                        int k = 0;
+                        for (int s = 0; s < present.size(); s++) {
+                            if (s != slot) {
+                                otherCenters[k] = centers[s];
+                                otherHeights[k] = heights[s];
+                                k++;
+                            }
+                        }
+                        float resolved = resolveCollision(desiredCenter, height, otherCenters,
+                                otherHeights, dp(8), usableTop + height / 2f,
+                                usableBottom - height / 2f, centers[slot]);
+                        centers[slot] = resolved;
+                        moves[i] = resolved - (buttonTops[i] + buttonBottoms[i]) / 2f;
+                        final float move = moves[i];
+                        Logger.printDebug(() -> "ActionButtonLayout custom type=" + type
+                                + " pos=" + pos + " targetCenter=" + resolved + " move=" + move);
                     }
                 }
             }
