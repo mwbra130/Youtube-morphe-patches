@@ -1499,7 +1499,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             bar.setThumbTintList(ColorStateList.valueOf(Color.WHITE));
             bar.setThumbOffset(Dim.dp(7));
             bar.setPadding(Dim.dp(10), bar.getPaddingTop(), Dim.dp(10), bar.getPaddingBottom());
-            bar.setClipToPadding(false);
             unclipAncestors(bar, page);
             ViewGroup.LayoutParams barParams = bar.getLayoutParams();
             if (barParams instanceof ViewGroup.MarginLayoutParams margin && bar.getWidth() > 0) {
