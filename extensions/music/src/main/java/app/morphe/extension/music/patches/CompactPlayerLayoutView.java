@@ -2240,9 +2240,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (!loggedThumbBounds) {
             loggedThumbBounds = true;
             float thumbCenterX = centerX;
+            float thumbFraction = fraction;
             int thumbCenterY = loc[1] + bar.getHeight() / 2;
             Logger.printDebug(() -> "SpotifyDump thumb centerX=" + (int) thumbCenterX
-                    + " centerY=" + thumbCenterY + " fraction=" + fraction
+                    + " centerY=" + thumbCenterY + " fraction=" + thumbFraction
                     + " barLeft=" + loc[0] + " barWidth=" + bar.getWidth()
                     + " barHeight=" + bar.getHeight());
         }
