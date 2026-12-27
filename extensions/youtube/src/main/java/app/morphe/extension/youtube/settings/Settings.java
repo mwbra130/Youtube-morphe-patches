@@ -450,6 +450,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting PLAYLIST_SEARCH = new BooleanSetting("morphe_playlist_search", TRUE);
     public static final BooleanSetting SAVE_TO_PLAYLIST_SEARCH = new BooleanSetting("morphe_save_to_playlist_search", TRUE);
     public static final BooleanSetting HIDE_MUSIC_PLAYLISTS = new BooleanSetting("morphe_hide_music_playlists", FALSE);
+    public static final BooleanSetting HIDE_YTM_PLAYLISTS_YOU_TAB = new BooleanSetting("morphe_hide_ytm_playlists_you_tab", FALSE);
     public static final StringSetting MUSIC_PLAYLIST_WORDS = new StringSetting("morphe_music_playlist_words", "", parent(HIDE_MUSIC_PLAYLISTS));
     /**
      * Ids of the playlists marked as music playlists, separated by new lines.

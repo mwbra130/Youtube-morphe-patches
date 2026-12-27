@@ -1867,6 +1867,8 @@ Limitations:
 
     <!-- layout.hide.musicplaylists.hideMusicPlaylistsPatch -->
     <string name="morphe_hide_music_playlists_title">Hide music playlists</string>
+    <string name="morphe_hide_ytm_playlists_you_tab_title">Hide YTM playlists on You tab</string>
+    <string name="morphe_hide_ytm_playlists_you_tab_summary">Hides playlist rows from the You tab list</string>
     <string name="morphe_hide_music_playlists_summary">Hides music playlists from the Save to playlist menu. Music playlists are the playlists you select below or mark with the menu of a playlist page, and the playlists whose name has one of the words below</string>
     <string name="morphe_music_playlist_words_title">Music playlist words</string>
     <string name="morphe_music_playlist_words_summary">Playlists whose name contains one of these words or phrases are music playlists. Enter them separated by new lines</string>
