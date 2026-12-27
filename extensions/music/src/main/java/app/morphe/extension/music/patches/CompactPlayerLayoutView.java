@@ -47,6 +47,9 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -78,6 +81,9 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     private static final int BOTTOM_ROW_SWIPE_DP = 24;
     private static final long REFRESH_MS = 350;
     private static final int QUEUE_EXPANDED_STATE = 3;
+    private static final int QUEUE_COLLAPSED_STATE = 4;
+    private static final int QUEUE_HIDDEN_STATE = 5;
+    private static final int QUEUE_HALF_EXPANDED_STATE = 6;
     private static final int SPOTIFY_GREEN = 0xFF1ED760;
     private static final int SPOTIFY_MUTED = 0xFFB3B3B3;
     private static final int SPOTIFY_BASE = 0xFF121212;
@@ -173,8 +179,19 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     @Nullable private TextView shuffleProxy;
     @Nullable private TextView repeatProxy;
     @Nullable private TextView contextLabel;
+    @Nullable private ImageView titleThumbnail;
+    @Nullable private Bitmap lastArtwork;
     @Nullable private View progressThumb;
     private boolean dumpedHierarchy;
+    private boolean queueOpenedByIcon;
+    private boolean loggedQueueLock;
+    private boolean loggedProxyBounds;
+    @Nullable private Object lockedBehavior;
+    @Nullable private Field draggableField;
+    @Nullable private Method setDraggableMethod;
+    @Nullable private Method isDraggableMethod;
+    @Nullable private Method getStateMethod;
+    private boolean behaviorReflectionSearched;
     private boolean statusBarStored;
     private int originalStatusColor;
     private int originalSystemUiFlags;
@@ -210,7 +227,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         return Settings.COMPACT_PLAYER_SHARE.get() || Settings.COMPACT_PLAYER_QUEUE.get()
                 || Settings.COMPACT_PLAYER_DEVICES.get() || Settings.COMPACT_PLAYER_PLAYLIST.get()
                 || Settings.COMPACT_PLAYER_LYRICS.get() || Settings.COMPACT_PLAYER_COLLAPSE_EMPTY.get()
-                || spotify();
+                || Settings.HIDE_UP_NEXT_PANEL.get() || spotify();
     }
 
     @Override
@@ -305,9 +322,11 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         }
     }
 
-    private static boolean expandQueue(View sheet) {
+    private boolean expandQueue(View sheet) {
         try {
             if (behaviorOf(sheet) instanceof QueueBehavior behavior) {
+                queueOpenedByIcon = true;
+                setQueueDraggable(behavior, true);
                 behavior.patch_setState(QUEUE_EXPANDED_STATE);
                 return true;
             }
@@ -315,6 +334,134 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             Logger.printException(() -> "expandQueue failure", ex);
         }
         return false;
+    }
+
+    private static boolean queueLockWanted() {
+        return spotify() || Settings.HIDE_UP_NEXT_PANEL.get()
+                || Settings.COMPACT_PLAYER_QUEUE.get();
+    }
+
+    // BottomSheetBehavior.setDraggable is stripped from the app (never called by
+    // native code), so the draggable flag is reached reflectively: the field is
+    // identified once by flipping boolean fields and watching isDraggable().
+    private void findBehaviorReflection(Object behavior) {
+        if (behaviorReflectionSearched) return;
+        behaviorReflectionSearched = true;
+        try {
+            setDraggableMethod = behavior.getClass().getMethod("setDraggable", boolean.class);
+        } catch (Exception ignored) {
+        }
+        try {
+            isDraggableMethod = behavior.getClass().getMethod("isDraggable");
+        } catch (Exception ignored) {
+        }
+        try {
+            getStateMethod = behavior.getClass().getMethod("getState");
+        } catch (Exception ignored) {
+        }
+        if (setDraggableMethod != null || isDraggableMethod == null) return;
+        try {
+            boolean before = (Boolean) isDraggableMethod.invoke(behavior);
+            for (Class<?> type = behavior.getClass(); type != null && draggableField == null;
+                    type = type.getSuperclass()) {
+                for (Field field : type.getDeclaredFields()) {
+                    if (field.getType() != boolean.class
+                            || Modifier.isStatic(field.getModifiers())
+                            || Modifier.isFinal(field.getModifiers())) continue;
+                    field.setAccessible(true);
+                    boolean original = field.getBoolean(behavior);
+                    field.setBoolean(behavior, !original);
+                    boolean flipped = (Boolean) isDraggableMethod.invoke(behavior);
+                    field.setBoolean(behavior, original);
+                    if (flipped != before) {
+                        draggableField = field;
+                        break;
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "draggable field search failure", ex);
+        }
+    }
+
+    private boolean setQueueDraggable(Object behavior, boolean draggable) {
+        findBehaviorReflection(behavior);
+        try {
+            if (setDraggableMethod != null) {
+                setDraggableMethod.invoke(behavior, draggable);
+                return true;
+            }
+            if (draggableField != null) {
+                draggableField.setBoolean(behavior, draggable);
+                return true;
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "setQueueDraggable failure", ex);
+        }
+        return false;
+    }
+
+    @Nullable
+    private Boolean queueDraggable(Object behavior) {
+        findBehaviorReflection(behavior);
+        try {
+            if (isDraggableMethod != null) {
+                return (Boolean) isDraggableMethod.invoke(behavior);
+            }
+            if (draggableField != null) return draggableField.getBoolean(behavior);
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private int queueState(Object behavior) {
+        findBehaviorReflection(behavior);
+        try {
+            if (getStateMethod != null) return (Integer) getStateMethod.invoke(behavior);
+        } catch (Exception ignored) {
+        }
+        return -1;
+    }
+
+    private void lockQueueSheet(@Nullable View sheet) {
+        if (!queueLockWanted()) {
+            restoreQueueDraggable();
+            return;
+        }
+        if (sheet == null) return;
+        try {
+            Object behavior = behaviorOf(sheet);
+            if (!(behavior instanceof QueueBehavior queueBehavior)) return;
+            lockedBehavior = behavior;
+            int state = queueState(behavior);
+            if ((state == QUEUE_EXPANDED_STATE || state == QUEUE_HALF_EXPANDED_STATE)
+                    && !queueOpenedByIcon) {
+                queueBehavior.patch_setState(QUEUE_COLLAPSED_STATE);
+                state = QUEUE_COLLAPSED_STATE;
+            }
+            if (state == QUEUE_COLLAPSED_STATE || state == QUEUE_HIDDEN_STATE || state == -1) {
+                queueOpenedByIcon = false;
+                boolean locked = setQueueDraggable(behavior, false);
+                if (!loggedQueueLock) {
+                    loggedQueueLock = true;
+                    Boolean draggable = queueDraggable(behavior);
+                    Logger.printDebug(() -> "SpotifyDump queueLock state=" + state
+                            + " locked=" + locked + " draggable=" + draggable
+                            + " field=" + (draggableField == null ? "none" : draggableField.getName())
+                            + " setter=" + (setDraggableMethod != null));
+                }
+            } else if (queueOpenedByIcon) {
+                setQueueDraggable(behavior, true);
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "lockQueueSheet failure", ex);
+        }
+    }
+
+    private void restoreQueueDraggable() {
+        if (lockedBehavior != null) setQueueDraggable(lockedBehavior, true);
+        lockedBehavior = null;
+        queueOpenedByIcon = false;
     }
 
     private static boolean hasVisibleAction(View view) {
@@ -408,6 +555,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             final boolean wantDevices = Settings.COMPACT_PLAYER_DEVICES.get() || spotify();
             final boolean wantPlaylist = Settings.COMPACT_PLAYER_PLAYLIST.get() || spotify();
             View sheet = findId(page, "player_bottom_sheet");
+            lockQueueSheet(sheet);
             ActionTitles titles = actionTitles;
 
             View nativeShare = null;
@@ -846,6 +994,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         detach(shuffleProxy);
         detach(repeatProxy);
         detach(progressThumb);
+        detach(titleThumbnail);
         restoreStatusBar();
         originals.forEach((view, original) -> {
             ViewGroup.LayoutParams params = view.getLayoutParams();
@@ -938,7 +1087,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         bottomRow.setPadding(Dim.dp(spotify ? 16 : 12), 0, Dim.dp(spotify ? 16 : 12), 0);
         ViewGroup.LayoutParams params = bottomRow.getLayoutParams();
         final boolean hasLine = false;
-        params.height = Dim.dp(spotify ? 72 : BOTTOM_ROW_HEIGHT_DP);
+        params.height = Dim.dp(spotify ? 52 : BOTTOM_ROW_HEIGHT_DP);
         bottomRow.setLayoutParams(params);
         bottomRowLabel.setTextSize(spotify ? 17 : 14);
         bottomRowLabel.setTypeface(spotify ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
@@ -958,6 +1107,12 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             expandIcon.setVisibility(VISIBLE);
             if (spotify) {
                 styleCircleButton(expandIcon, "yt_outline_experimental_chevron_up_vd_theme_24");
+                expandIcon.setCompoundDrawablesRelative(null, null, null, null);
+                expandIcon.setText("\u2197");
+                expandIcon.setTextSize(17);
+                expandIcon.setTypeface(Typeface.DEFAULT_BOLD);
+                expandIcon.setTextColor(Color.WHITE);
+                expandIcon.setIncludeFontPadding(false);
                 expandIcon.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
             } else {
                 expandIcon.setBackground(null);
@@ -983,27 +1138,60 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             playlist.setTextColor(Color.BLACK);
             playlist.setTextSize(16);
             playlist.setTypeface(Typeface.DEFAULT_BOLD);
-            params.width = Dim.dp(36);
-            params.height = Dim.dp(36);
+            params.width = Dim.dp(32);
+            params.height = Dim.dp(32);
         } else {
             GradientDrawable ring = new GradientDrawable();
             ring.setShape(GradientDrawable.OVAL);
             ring.setColor(Color.TRANSPARENT);
-            ring.setStroke(Dim.dp(2) + 1, Color.WHITE);
+            ring.setStroke(Dim.dp(3), Color.WHITE);
             playlist.setBackground(ring);
             playlist.setTextColor(Color.WHITE);
-            playlist.setTextSize(22);
-            playlist.setTypeface(Typeface.DEFAULT);
-            params.width = Dim.dp(36);
-            params.height = Dim.dp(36);
+            playlist.setTextSize(20);
+            playlist.setTypeface(Typeface.DEFAULT_BOLD);
+            params.width = Dim.dp(32);
+            params.height = Dim.dp(32);
         }
+        playlist.setMinWidth(0);
+        playlist.setMinimumWidth(0);
+        playlist.setPadding(0, 0, 0, 0);
+        playlist.setIncludeFontPadding(false);
+        playlist.setGravity(Gravity.CENTER);
         playlist.setLayoutParams(params);
+    }
+
+    private void styleTitleThumbnail() {
+        if (titleRow == null) return;
+        if (titleThumbnail == null) {
+            titleThumbnail = new ImageView(getContext());
+            titleThumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            titleThumbnail.setClipToOutline(true);
+            titleThumbnail.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Dim.dp(4));
+                }
+            });
+            titleThumbnail.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+        if (titleThumbnail.getParent() != titleRow) {
+            detach(titleThumbnail);
+            LinearLayout.LayoutParams params =
+                    new LinearLayout.LayoutParams(Dim.dp(56), Dim.dp(56));
+            params.gravity = Gravity.CENTER_VERTICAL;
+            params.rightMargin = Dim.dp(12);
+            titleRow.addView(titleThumbnail, 0, params);
+        }
+        if (lastArtwork != null) titleThumbnail.setImageBitmap(lastArtwork);
+        titleThumbnail.setVisibility(lastArtwork == null ? GONE : VISIBLE);
     }
 
     private void stylePlayer(ViewGroup page, @Nullable View metadata, @Nullable View title,
                              @Nullable View artist, @Nullable View sheet) {
         Bitmap artwork = styleArtwork(page);
+        lastArtwork = artwork;
         styleCanvas(page, artwork);
+        styleTitleThumbnail();
         styleStatusBar();
         styleContext(page, title, artist, sheet);
         styleHeader(page);
@@ -1456,6 +1644,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             label.setTextSize(12);
             label.setTextColor(0xFFE0E0E0);
             label.setGravity(Gravity.CENTER);
+            label.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            label.setSingleLine(true);
             label.setLetterSpacing(0f);
             contextLayout.addView(label, new LinearLayout.LayoutParams(-1, -2));
             contextName = new TextView(context);
@@ -1463,8 +1653,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             contextName.setTextColor(Color.WHITE);
             contextName.setTypeface(Typeface.DEFAULT_BOLD);
             contextName.setGravity(Gravity.CENTER);
+            contextName.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
             contextName.setSingleLine(true);
-            contextName.setEllipsize(TextUtils.TruncateAt.END);
             contextLayout.addView(contextName, new LinearLayout.LayoutParams(-1, -2));
         }
         if (contextLayout.getParent() != parent) {
@@ -1486,8 +1676,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 copy.width = ViewGroup.LayoutParams.MATCH_PARENT;
                 copy.height = ViewGroup.LayoutParams.WRAP_CONTENT;
                 if (copy instanceof ViewGroup.MarginLayoutParams margin) {
-                    margin.leftMargin = Dim.dp(72);
-                    margin.rightMargin = Dim.dp(72);
+                    margin.leftMargin = Dim.dp(56);
+                    margin.rightMargin = Dim.dp(56);
                 }
                 if (copy instanceof FrameLayout.LayoutParams frame) {
                     frame.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
@@ -1498,6 +1688,17 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 }
             }
             parent.addView(contextLayout, parent.indexOfChild(pill), copy);
+        }
+        contextLayout.setGravity(Gravity.CENTER);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (contextLabel != null) {
+                contextLabel.setSingleLine(true);
+                contextLabel.setAutoSizeTextTypeUniformWithConfiguration(
+                        10, 12, 1, TypedValue.COMPLEX_UNIT_SP);
+            }
+            contextName.setSingleLine(true);
+            contextName.setAutoSizeTextTypeUniformWithConfiguration(
+                    11, 14, 1, TypedValue.COMPLEX_UNIT_SP);
         }
         setText(contextName, name);
         if (contextLabel != null) {
@@ -1570,8 +1771,9 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         times.removeIf(text -> isInside(text, miniId));
         times.removeIf(text -> !String.valueOf(text.getText()).trim()
                 .matches("-?\\d+:\\d{2}(:\\d{2})?"));
-        if (!bars.isEmpty()) {
-            int barY = locationIn(bars.get(0), page)[1];
+        SeekBar chosenBar = chosenSeekBar(page, bars);
+        if (chosenBar != null) {
+            int barY = locationIn(chosenBar, page)[1];
             times.removeIf(text -> Math.abs(locationIn(text, page)[1] - barY) > Dim.dp(64));
         }
         if (times.size() < 2) return;
@@ -1587,14 +1789,12 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             time.setTextSize(12);
             time.setTextColor(0xFFD9D9D9);
         }
-        long remaining = VideoInformation.getVideoLength() - VideoInformation.getVideoTime();
-        if (remaining < 0 || VideoInformation.getVideoLength() <= 0) {
-            long elapsed = parseTime(String.valueOf(times.get(0).getText()));
-            long total = parseTime(String.valueOf(times.get(times.size() - 1).getText()));
-            remaining = total > elapsed ? total - elapsed : -1;
-        }
-        if (remaining >= 0) {
-            setText(times.get(times.size() - 1), "-" + formatTime(remaining));
+        // Spotify shows total time on the right, not remaining.
+        TextView rightTime = times.get(times.size() - 1);
+        if (VideoInformation.getVideoLength() > 0) {
+            setText(rightTime, formatTime(VideoInformation.getVideoLength()));
+        } else {
+            setText(rightTime, String.valueOf(rightTime.getText()).trim().replace("-", ""));
         }
     }
 
@@ -1644,8 +1844,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             lyricCurrent.setTextSize(20);
             lyricCurrent.setTextColor(Color.WHITE);
             lyricCurrent.setTypeface(Typeface.DEFAULT_BOLD);
-            lyricCurrent.setSingleLine(true);
-            lyricCurrent.setEllipsize(TextUtils.TruncateAt.END);
             lyricPreview.addView(lyricCurrent, new LinearLayout.LayoutParams(-1, -2));
             lyricNext = new TextView(context);
             lyricNext.setTextSize(16);
@@ -1682,6 +1880,13 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             Logger.printException(() -> "lyric preview failure", ex);
         }
         currentLyricLine = current;
+        lyricCurrent.setSingleLine(false);
+        lyricCurrent.setMaxLines(2);
+        lyricCurrent.setEllipsize(TextUtils.TruncateAt.END);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            lyricCurrent.setAutoSizeTextTypeUniformWithConfiguration(
+                    14, 20, 1, TypedValue.COMPLEX_UNIT_SP);
+        }
         setText(lyricCurrent, current);
         setText(lyricNext, next);
         lyricNext.setVisibility(GONE);
@@ -1761,15 +1966,37 @@ public final class CompactPlayerLayoutView extends LinearLayout {
 
 
 
-    private void styleThumbOverlay(ViewGroup page, List<SeekBar> bars) {
-        SeekBar bar = null;
-        for (SeekBar candidate : bars) {
-            if (candidate.isShown() && candidate.getWidth() >= page.getWidth() / 4) {
-                bar = candidate;
-                break;
-            }
+    // Overlays live on the decor view: player_page is not a FrameLayout, so
+    // adding proxies/thumb to it silently never happened. Positions are
+    // window coordinates, verified against fixed screen-edge targets.
+    @Nullable
+    private FrameLayout overlayHost() {
+        Activity activity = activityOf(getContext());
+        if (activity == null) return null;
+        View decor = activity.getWindow().getDecorView();
+        return decor instanceof FrameLayout frame ? frame : null;
+    }
+
+    private boolean attachOverlay(View overlay, int sizeDp) {
+        FrameLayout host = overlayHost();
+        if (host == null) return false;
+        if (overlay.getParent() != host) {
+            detach(overlay);
+            host.addView(overlay, new FrameLayout.LayoutParams(Dim.dp(sizeDp), Dim.dp(sizeDp)));
         }
-        if (bar == null || !(page instanceof FrameLayout || page instanceof RelativeLayout)) {
+        host.setClipChildren(false);
+        return true;
+    }
+
+    private static int[] windowLocation(View view) {
+        int[] location = new int[2];
+        view.getLocationInWindow(location);
+        return location;
+    }
+
+    private void styleThumbOverlay(ViewGroup page, List<SeekBar> bars) {
+        SeekBar bar = chosenSeekBar(page, bars);
+        if (bar == null) {
             if (progressThumb != null) progressThumb.setVisibility(GONE);
             return;
         }
@@ -1781,20 +2008,33 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             progressThumb.setBackground(dot);
             progressThumb.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
-        if (progressThumb.getParent() != page) {
-            detach(progressThumb);
-            ViewGroup.LayoutParams params = page instanceof FrameLayout
-                    ? new FrameLayout.LayoutParams(Dim.dp(14), Dim.dp(14))
-                    : new RelativeLayout.LayoutParams(Dim.dp(14), Dim.dp(14));
-            page.addView(progressThumb, params);
+        if (!attachOverlay(progressThumb, 14)) {
+            progressThumb.setVisibility(GONE);
+            return;
         }
         float fraction = bar.getMax() > 0 ? (float) bar.getProgress() / bar.getMax() : 0f;
-        int[] loc = locationIn(bar, page);
+        int[] loc = windowLocation(bar);
         int usable = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight();
-        progressThumb.setTranslationX(loc[0] + bar.getPaddingLeft() + usable * fraction - Dim.dp(7));
+        float centerX = loc[0] + bar.getPaddingLeft() + usable * fraction;
+        int[] pageLoc = windowLocation(page);
+        centerX = Math.max(pageLoc[0] + Dim.dp(20),
+                Math.min(pageLoc[0] + page.getWidth() - Dim.dp(20), centerX));
+        progressThumb.setTranslationX(centerX - Dim.dp(7));
         progressThumb.setTranslationY(loc[1] + bar.getHeight() / 2f - Dim.dp(7));
         progressThumb.setVisibility(VISIBLE);
         progressThumb.bringToFront();
+    }
+
+    @Nullable
+    private SeekBar chosenSeekBar(ViewGroup page, List<SeekBar> bars) {
+        final int miniId = id("mini_player");
+        for (SeekBar candidate : bars) {
+            if (candidate.isShown() && candidate.getWidth() >= page.getWidth() / 4
+                    && !isInside(candidate, miniId)) {
+                return candidate;
+            }
+        }
+        return null;
     }
 
     private TextView toggleProxy(String glyph) {
@@ -1808,7 +2048,16 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     private void styleToggleProxies(ViewGroup page) {
-        if (!(page instanceof FrameLayout || page instanceof RelativeLayout)) return;
+        View play = firstShown(page, "player_control_play_pause_replay_button");
+        if (play == null || page.getWidth() == 0) return;
+        int[] pageLoc = windowLocation(page);
+        int[] playLoc = windowLocation(play);
+        int centerY = playLoc[1] + play.getHeight() / 2;
+        // Fixed targets, never native centers: shuffle 36dp from the left
+        // edge, repeat 36dp from the right edge. A 48dp proxy centered there
+        // spans 12..60dp, fully on-screen by construction.
+        int[] targetCenters = {pageLoc[0] + Dim.dp(36),
+                pageLoc[0] + page.getWidth() - Dim.dp(36)};
         String[][] spec = {{"playback_queue_shuffle_button_view", "\u21c4"},
                 {"playback_queue_loop_button_view", "\u21bb"}};
         for (int i = 0; i < spec.length; i++) {
@@ -1822,12 +2071,9 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 proxy = toggleProxy(spec[i][1]);
                 if (i == 0) shuffleProxy = proxy; else repeatProxy = proxy;
             }
-            if (proxy.getParent() != page) {
-                detach(proxy);
-                ViewGroup.LayoutParams params = page instanceof FrameLayout
-                        ? new FrameLayout.LayoutParams(Dim.dp(48), Dim.dp(48))
-                        : new RelativeLayout.LayoutParams(Dim.dp(48), Dim.dp(48));
-                page.addView(proxy, params);
+            if (!attachOverlay(proxy, 48)) {
+                proxy.setVisibility(GONE);
+                continue;
             }
             CharSequence description = nativeView.getContentDescription();
             boolean active = nativeView.isSelected() || nativeView.isActivated()
@@ -1836,16 +2082,28 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             proxy.setTextColor(active ? SPOTIFY_GREEN : SPOTIFY_MUTED);
             proxy.setText(active ? spec[i][1] + "\n\u2022" : spec[i][1]);
             proxy.setLineSpacing(0, 0.7f);
+            proxy.setIncludeFontPadding(false);
             View target = nativeView;
             proxy.setOnClickListener(view -> target.performClick());
             proxy.setContentDescription(description);
             proxy.setVisibility(VISIBLE);
             snapshot(nativeView);
             nativeView.setAlpha(0f);
-            int[] loc = locationIn(nativeView, page);
-            proxy.setTranslationX(loc[0] + nativeView.getWidth() / 2f - Dim.dp(24));
-            proxy.setTranslationY(loc[1] + nativeView.getHeight() / 2f - Dim.dp(24));
+            float left = targetCenters[i] - Dim.dp(24);
+            left = Math.max(pageLoc[0] + Dim.dp(8),
+                    Math.min(pageLoc[0] + page.getWidth() - Dim.dp(56), left));
+            proxy.setTranslationX(left);
+            proxy.setTranslationY(centerY - Dim.dp(24));
             proxy.bringToFront();
+            if (!loggedProxyBounds) {
+                int index = i;
+                float boundsLeft = left;
+                Logger.printDebug(() -> "SpotifyDump proxy " + index
+                        + " left=" + (int) boundsLeft + " right=" + (int) (boundsLeft + Dim.dp(48))
+                        + " pageLeft=" + pageLoc[0] + " pageRight=" + (pageLoc[0] + page.getWidth())
+                        + " centerY=" + centerY);
+                if (i == 1) loggedProxyBounds = true;
+            }
         }
     }
 
@@ -1916,6 +2174,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     private void clearLayout() {
+        restoreQueueDraggable();
         restoreStyled();
         removePanel();
         removePlaylist();
