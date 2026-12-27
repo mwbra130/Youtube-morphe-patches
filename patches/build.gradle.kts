@@ -27,7 +27,7 @@ group = "app.morphe"
 patches {
     about {
         // Pull request builds pass -PpatchesName to tell test builds apart from releases.
-        name = providers.gradleProperty("patchesName").getOrElse("Morphe Patches")
+        name = "Morphe Test Build HideYourVideos"
         description = "Patches for Morphe"
         source = "git@github.com:mwbra130/Youtube-morphe-patches.git"
         author = "mwbra130"
