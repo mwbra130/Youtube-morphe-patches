@@ -16,7 +16,7 @@ import app.morphe.extension.youtube.patches.HideMusicPlaylistsPatch;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
- * Hides the music playlists from the Save to playlist menu.
+ * Hides the music playlists from the Save to playlist menu and the 'You' tab list.
  */
 @SuppressWarnings("unused")
 public final class MusicPlaylistsFilter extends Filter {
@@ -32,6 +32,9 @@ public final class MusicPlaylistsFilter extends Filter {
     public boolean isFiltered(ContextInterface contextInterface, String identifier, String accessibility,
                               CharSequence path, byte[] buffer, BufferAsciiStrings asciiStrings,
                               StringFilterGroup matchedGroup, FilterContentType contentType, int contentIndex) {
+        if (matchedGroup == libraryPlaylist) {
+            return isLibraryMusicPlaylist(path, buffer, asciiStrings);
+        }
         String name = SaveToPlaylistFilter.getPlaylistRowName(buffer);
         if (name == null) {
             return false;
@@ -46,6 +49,25 @@ public final class MusicPlaylistsFilter extends Filter {
                 Logger.printDebug(() -> "Hiding marked music playlist: " + name);
                 return true;
             }
+        }
+        return false;
+    }
+
+    private boolean isLibraryMusicPlaylist(CharSequence path, byte[] buffer, BufferAsciiStrings asciiStrings) {
+        if (!"FElibrary".equals(LayoutComponentsFilter.browseId)
+                || !path.toString().endsWith("|CellType|")) {
+            return false;
+        }
+        for (String playlistId : HideMusicPlaylistsPatch.getMarkedIds()) {
+            if (SaveToPlaylistFilter.hasStringField(buffer, playlistId)
+                    || SaveToPlaylistFilter.hasStringField(buffer, "VL" + playlistId)) {
+                Logger.printDebug(() -> "Hiding marked music playlist on You tab: " + playlistId);
+                return true;
+            }
+        }
+        if (HideMusicPlaylistsPatch.hasMusicPlaylistWord(asciiStrings.getStrings())) {
+            Logger.printDebug(() -> "Hiding music playlist on You tab by its name");
+            return true;
         }
         return false;
     }
