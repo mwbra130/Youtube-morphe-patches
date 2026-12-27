@@ -1936,9 +1936,23 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             column = layout;
         }
         if (title == null) return;
-        final boolean videoMode = clickables.size() > 1 && (clickables.get(1).isSelected()
+        boolean videoMode = clickables.size() > 1 && (clickables.get(1).isSelected()
                 || clickables.get(1).isActivated()
                 || clickables.get(0).getAlpha() < 0.6f);
+        View videoTarget = null;
+        View audioTarget = null;
+        for (View clickable : clickables) {
+            String description = String.valueOf(clickable.getContentDescription())
+                    .toLowerCase();
+            if (description.contains("video")) videoTarget = clickable;
+            if (description.contains("audio") || description.contains("song")) {
+                audioTarget = clickable;
+            }
+            if ((description.contains("video") && (clickable.isSelected()
+                    || clickable.isActivated()))) videoMode = true;
+            if ((description.contains("audio") || description.contains("song"))
+                    && (clickable.isSelected() || clickable.isActivated())) videoMode = false;
+        }
         if (switchPill == null) {
             switchPill = new TextView(getContext());
             switchPill.setTextColor(Color.WHITE);
@@ -1953,7 +1967,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         pillBackground.setColor(0x99000000);
         switchPill.setBackground(pillBackground);
         setText(switchPill, str(PREFIX + (videoMode ? "switch_to_song" : "switch_to_video")));
-        View target = clickables.get(videoMode || clickables.size() < 2 ? 0 : 1);
+        View target = videoMode
+                ? audioTarget != null ? audioTarget : clickables.get(0)
+                : videoTarget != null ? videoTarget
+                : clickables.get(clickables.size() < 2 ? 0 : 1);
         switchPill.setOnClickListener(view -> target.performClick());
         if (column == null) {
             if (switchPill.getParent() != page
