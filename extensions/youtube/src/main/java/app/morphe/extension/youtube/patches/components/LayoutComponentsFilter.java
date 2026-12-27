@@ -1448,6 +1448,19 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     @Override
+    private static String diagTokens(String ascii) {
+        StringBuilder out = new StringBuilder();
+        for (String tok : ascii.split("[^A-Za-z0-9_./?=&-]+")) {
+            if (tok.contains("app_shell") || tok.startsWith("FE") || tok.contains("playlist")
+                    || tok.startsWith("yt_") || tok.contains("mini_app") || tok.contains("my_videos")) {
+                if (out.length() > 0) out.append(" ");
+                out.append(tok);
+                if (out.length() > 350) break;
+            }
+        }
+        return out.toString();
+    }
+
     public boolean isFiltered(ContextInterface contextInterface,
                               String identifier,
                               String accessibility,
@@ -1460,7 +1473,8 @@ public final class LayoutComponentsFilter extends Filter {
         if (matchedGroup == yourVideosDiag) {
             try {
                 String ascii = asciiStrings.getStrings();
-                if (ascii.contains("Your videos") || ascii.contains("FEmy_videos")) {
+                if (ascii.contains("Your videos") || ascii.contains("FEmy_videos")
+                        || ascii.contains("Playables") || ascii.contains("FEmini_app_destination")) {
                     String key = identifier + "|" + buffer.length + "|" + browseId;
                     if (yourVideosDiagSeen.add(key)) {
                         String msg = "YVDIAG id=" + identifier
@@ -1472,7 +1486,8 @@ public final class LayoutComponentsFilter extends Filter {
                                 + " set=" + Settings.HIDE_ACCOUNT_MENU_YOUR_VIDEOS.get()
                                 + " len=" + buffer.length
                                 + " fe=" + ascii.contains("FEmy_videos")
-                                + " idx=" + contentIndex;
+                                + " idx=" + contentIndex
+                                + " toks=" + diagTokens(ascii);
                         Logger.printDebug(() -> msg);
                         Utils.showToastLong(msg);
                     }
