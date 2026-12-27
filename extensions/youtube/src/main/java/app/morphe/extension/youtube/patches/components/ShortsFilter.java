@@ -726,7 +726,18 @@ public final class ShortsFilter extends Filter {
             // Video action buttons (comment, share, remix) have the same path.
             // Like and dislike are separate path filters and don't require buffer searching.
             if (matchedGroup == shortsActionBar) {
+                if (Settings.SHORTS_BUTTONS_LAYOUT_MODE.get()
+                        != Settings.ShortsButtonsLayoutMode.COMPACT) {
+                    // Original/Custom retain layout slots; visibility is applied at view level.
+                    return false;
+                }
                 if (shortsActionButton.check(path).isFiltered()) {
+                    if (Settings.HIDE_SHORTS_DISLIKE_BUTTON.get()
+                            && asciiStrings != null
+                            && (asciiStrings.getStrings().contains("yt_outline_experimental_thumb_down")
+                            || asciiStrings.getStrings().contains("youtube_shorts_dislike_outline"))) {
+                        return true;
+                    }
                     return shortsActionButtonGroupList.check(accessibility).isFiltered();
                 }
                 return false;

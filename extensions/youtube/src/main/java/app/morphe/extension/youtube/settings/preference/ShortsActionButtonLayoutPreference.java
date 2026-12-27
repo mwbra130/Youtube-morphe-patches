@@ -29,13 +29,14 @@ import app.morphe.extension.youtube.settings.Settings;
 @SuppressWarnings({"unused", "deprecation"})
 public final class ShortsActionButtonLayoutPreference extends android.preference.Preference {
 
-    private static final String[] TYPES = {"like", "comment", "share", "save", "remix", "sound"};
-    private static final String[] LABELS = {"Like", "Comments", "Share", "Save", "Remix", "Sound"};
+    private static final String[] TYPES = {"like", "dislike", "comment", "share", "save", "remix", "sound"};
+    private static final String[] LABELS = {"Like", "Dislike", "Comments", "Share", "Save", "Remix", "Sound"};
     private static final String[] ICONS = {"yt_outline_experimental_thumb_up_black_24",
+            "yt_outline_experimental_thumb_down_black_24",
             "yt_outline_experimental_text_bubble_black_24",
             "yt_outline_experimental_share_black_24",
             "yt_outline_experimental_bookmark_black_24", null, null};
-    private static final float[] DEFAULT_POS = {0.20f, 0.48f, 0.62f, 0.70f, 0.78f, 0.90f};
+    private static final float[] DEFAULT_POS = {0.20f, 0.34f, 0.48f, 0.62f, 0.70f, 0.78f, 0.90f};
 
     private FrameLayout preview;
     private final Map<String, View> previewButtons = new HashMap<>();
@@ -50,6 +51,7 @@ public final class ShortsActionButtonLayoutPreference extends android.preference
     private static BooleanSetting hideSetting(String type) {
         return switch (type) {
             case "like" -> Settings.HIDE_SHORTS_LIKE_BUTTON;
+            case "dislike" -> Settings.HIDE_SHORTS_DISLIKE_BUTTON;
             case "comment" -> Settings.HIDE_SHORTS_COMMENTS_BUTTON;
             case "share" -> Settings.HIDE_SHORTS_SHARE_BUTTON;
             case "save" -> Settings.HIDE_SHORTS_SAVE_BUTTON;
@@ -150,11 +152,17 @@ public final class ShortsActionButtonLayoutPreference extends android.preference
         buildPreviewButtons(context);
         refreshPreview();
 
-        new AlertDialog.Builder(context)
+        AlertDialog dialog = new AlertDialog.Builder(context,
+                android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen)
                 .setTitle("Action button layout")
                 .setView(root)
                 .setPositiveButton("Done", null)
-                .show();
+                .create();
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT);
+        }
     }
 
     private void loadPositions() {

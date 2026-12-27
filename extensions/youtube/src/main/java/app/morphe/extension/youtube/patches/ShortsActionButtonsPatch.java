@@ -507,7 +507,7 @@ public final class ShortsActionButtonsPatch {
         DownloadsPatch.downloadVideoWithoutAppButton(videoId);
     }
 
-    private static final class Column {
+    static final class Column {
         private final WeakReference<ViewGroup> overlayRef;
         /** The added buttons, or null if no button is shown. */
         @Nullable
@@ -730,8 +730,35 @@ public final class ShortsActionButtonsPatch {
                     shift(cell, cellMoves[i] + (i < reorderMoves.length ? reorderMoves[i] : 0));
                 }
             }
-            // RenderNext-drawn buttons share a host view and cannot move independently;
-            // only real-view buttons are repositioned. No dragging in the player.
+            // Retained slots: hidden typed buttons stay in layout but invisible/non-clickable.
+            if (Settings.SHORTS_BUTTONS_LAYOUT_MODE.get()
+                    != Settings.ShortsButtonsLayoutMode.COMPACT) {
+                for (View button : buttons) {
+                    String type = buttonType(button);
+                    boolean hidden = switch (type) {
+                        case "like" -> Settings.HIDE_SHORTS_LIKE_BUTTON.get();
+                        case "dislike" -> Settings.HIDE_SHORTS_DISLIKE_BUTTON.get();
+                        case "comment" -> Settings.HIDE_SHORTS_COMMENTS_BUTTON.get();
+                        case "share" -> Settings.HIDE_SHORTS_SHARE_BUTTON.get();
+                        case "save" -> Settings.HIDE_SHORTS_SAVE_BUTTON.get();
+                        case "remix" -> Settings.HIDE_SHORTS_REMIX_BUTTON.get();
+                        case "sound" -> Settings.HIDE_SHORTS_SOUND_BUTTON.get();
+                        default -> false;
+                    };
+                    button.setVisibility(hidden ? View.INVISIBLE : View.VISIBLE);
+                    button.setClickable(!hidden);
+                }
+            }
+            // RenderNext-drawn buttons share a host view; shift the whole host by the
+            // average requested move so the drawn column follows the layout mode.
+            if (reorderMoves.length > 0 && !drawnButtons.isEmpty()) {
+                float sum = 0;
+                for (float move : reorderMoves) sum += move;
+                float average = sum / reorderMoves.length;
+                for (View view : drawnButtons) {
+                    shift(view, average);
+                }
+            }
 
             if (layout == null) {
                 return;
@@ -1260,12 +1287,8 @@ public final class ShortsActionButtonsPatch {
                     }
                 }
                 case ORIGINAL -> {
-                    for (int i : present) {
-                        int stockIndex = STOCK_ORDER.indexOf(buttonType(buttons.get(i)));
-                        float targetBottom = usableBottom - (STOCK_ORDER.size() - 1 - stockIndex) * pitchPx;
-                        // Only move if current position differs from stock slot (hidden gaps).
-                        moves[i] = (targetBottom - (buttonBottoms[i] - buttonTops[i])) - buttonTops[i];
-                    }
+                    // Slots are retained by ShortsFilter bypass + view invisibility,
+                    // so stock positions need no translation.
                 }
                 case CUSTOM -> {
                     java.util.Map<String, Float> positions =
