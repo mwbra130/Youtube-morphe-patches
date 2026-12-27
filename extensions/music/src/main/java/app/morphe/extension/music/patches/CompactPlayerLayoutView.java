@@ -872,8 +872,31 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     private static boolean runAction(@Nullable View source, String videoId,
                                      @Nullable byte[] command) {
         try {
-            if (source != null && source.isAttachedToWindow() && source.isEnabled()
-                    && source.performClick()) return true;
+            if (source != null && source.isAttachedToWindow() && source.isEnabled()) {
+                int visibility = source.getVisibility();
+                source.setVisibility(VISIBLE);
+                boolean clicked = source.performClick();
+                if (!clicked && source instanceof ViewGroup group) {
+                    for (int i = 0; i < group.getChildCount() && !clicked; i++) {
+                        View child = group.getChildAt(i);
+                        if (child.isClickable() && child.isEnabled()) {
+                            clicked = child.performClick();
+                        }
+                    }
+                }
+                for (View parent = source.getParent() instanceof View view ? view : null;
+                        !clicked && parent != null;
+                        parent = parent.getParent() instanceof View view ? view : null) {
+                    if (parent.isClickable() && parent.isEnabled()
+                            && parent.getContentDescription() != null
+                            && String.valueOf(parent.getContentDescription())
+                                    .equals(String.valueOf(source.getContentDescription()))) {
+                        clicked = parent.performClick();
+                    }
+                }
+                source.setVisibility(visibility);
+                if (clicked) return true;
+            }
             if (command != null && !videoId.isEmpty() && videoId.equals(VideoInformation.getVideoId())) {
                 var resolvers = CommandResolvers.getCommandResolvers();
                 if (resolvers.size() == 1) {
@@ -1158,6 +1181,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         playlist.setPadding(0, 0, 0, 0);
         playlist.setIncludeFontPadding(false);
         playlist.setGravity(Gravity.CENTER);
+        playlist.setClickable(true);
+        playlist.setFocusable(true);
+        playlist.setElevation(Dim.dp(4));
+        playlist.bringToFront();
         playlist.setLayoutParams(params);
     }
 
