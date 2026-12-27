@@ -1447,7 +1447,6 @@ public final class LayoutComponentsFilter extends Filter {
         return false;
     }
 
-    @Override
     private static String diagTokens(String ascii) {
         StringBuilder out = new StringBuilder();
         for (String tok : ascii.split("[^A-Za-z0-9_./?=&-]+")) {
@@ -1461,6 +1460,7 @@ public final class LayoutComponentsFilter extends Filter {
         return out.toString();
     }
 
+    @Override
     public boolean isFiltered(ContextInterface contextInterface,
                               String identifier,
                               String accessibility,
