@@ -1210,7 +1210,7 @@ public final class ShortsActionButtonsPatch {
             if (value != null) {
                 for (String part : value.split(",")) {
                     String[] kv = part.trim().split(":");
-                    if (kv.length == 2) {
+                    if (kv.length == 2 && !kv[0].trim().isEmpty()) {
                         try {
                             float v = Float.parseFloat(kv[1]);
                             if (v >= 0f && v <= 1f) positions.put(kv[0].trim(), v);
