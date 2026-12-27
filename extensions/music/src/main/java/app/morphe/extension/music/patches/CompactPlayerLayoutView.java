@@ -445,7 +445,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 if (!loggedQueueLock) {
                     loggedQueueLock = true;
                     Boolean draggable = queueDraggable(behavior);
-                    Logger.printDebug(() -> "SpotifyDump queueLock state=" + state
+                    int lockedState = state;
+                    Logger.printDebug(() -> "SpotifyDump queueLock state=" + lockedState
                             + " locked=" + locked + " draggable=" + draggable
                             + " field=" + (draggableField == null ? "none" : draggableField.getName())
                             + " setter=" + (setDraggableMethod != null));
@@ -1066,7 +1067,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             toolbar.setLayoutParams(toolbarParams);
         }
         if (spotify) {
-            if (devices != null) addIcon(devices, "yt_outline_experimental_chromecast_vd_theme_24", 22);
+            if (devices != null) addIcon(devices, "yt_outline_speaker_vd_theme_24", 22);
             if (share != null) addIcon(share, "@android:ic_menu_share", 22);
             if (queue != null) { queue.setCompoundDrawablesRelative(null, null, null, null); queue.setText("\u2630"); queue.setTextSize(20); }
         }
@@ -1236,6 +1237,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         styleSwitchPill(page, metadata, title);
         closeDeadGap(page, metadata, title);
         styleToggleProxies(page);
+        tightenArtistProgress(page, artist);
+        styleDeviceSheet();
         styleExpandedLyrics(page);
         if (!dumpedHierarchy) {
             dumpedHierarchy = true;
@@ -2104,6 +2107,63 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                         + " centerY=" + centerY);
                 if (i == 1) loggedProxyBounds = true;
             }
+        }
+    }
+
+    private void tightenArtistProgress(ViewGroup page, @Nullable View artist) {
+        if (artist == null) return;
+        List<SeekBar> bars = new ArrayList<>();
+        collectSeekBars(page, bars);
+        SeekBar bar = chosenSeekBar(page, bars);
+        View play = firstShown(page, "player_control_play_pause_replay_button");
+        if (bar == null || play == null) return;
+        int artistBottom = windowLocation(artist)[1] + artist.getHeight();
+        int barTop = windowLocation(bar)[1];
+        int excess = barTop - artistBottom - Dim.dp(18);
+        if (excess <= Dim.dp(4)) return;
+        View target = commonAncestor(bar, play);
+        if (target == null || target == page || isDescendant(artist, target)) target = bar;
+        snapshot(target);
+        target.setTranslationY(target.getTranslationY() - excess);
+        unclipAncestors(target, page);
+    }
+
+    private void styleDeviceSheet() {
+        FrameLayout host = overlayHost();
+        if (host == null) return;
+        List<TextView> texts = new ArrayList<>();
+        collectTexts(host, texts);
+        TextView title = null;
+        for (TextView text : texts) {
+            String value = String.valueOf(text.getText()).trim();
+            if (value.equalsIgnoreCase("Select a device")
+                    || value.equalsIgnoreCase("Connect to a device")) {
+                title = text;
+                break;
+            }
+        }
+        if (title == null) return;
+        View sheet = title;
+        for (View current = title; current.getParent() instanceof View parent;
+                current = parent) {
+            if (parent.getHeight() > Dim.dp(200) && parent.getWidth() > Dim.dp(280)) {
+                sheet = parent;
+                break;
+            }
+        }
+        GradientDrawable background = new GradientDrawable();
+        float r = Dim.dp(16);
+        background.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        background.setColor(0xFF282828);
+        sheet.setBackground(background);
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        List<TextView> sheetTexts = new ArrayList<>();
+        collectTexts(sheet, sheetTexts);
+        for (TextView text : sheetTexts) {
+            if (text == title) continue;
+            text.setTextColor(0xFFE0E0E0);
         }
     }
 
