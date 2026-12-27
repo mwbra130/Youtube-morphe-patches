@@ -1461,6 +1461,36 @@ public final class LayoutComponentsFilter extends Filter {
         return out.toString();
     }
 
+    private static void writeDiagFile(String text) {
+        try {
+            android.content.Context ctx = Utils.getContext();
+            android.content.ContentResolver resolver = ctx.getContentResolver();
+            android.net.Uri collection = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+            android.net.Uri uri = null;
+            try (android.database.Cursor cursor = resolver.query(collection,
+                    new String[]{android.provider.MediaStore.Downloads._ID},
+                    android.provider.MediaStore.Downloads.DISPLAY_NAME + "=?",
+                    new String[]{"yvdiag.txt"}, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    uri = android.content.ContentUris.withAppendedId(collection, cursor.getLong(0));
+                }
+            }
+            if (uri == null) {
+                android.content.ContentValues values = new android.content.ContentValues();
+                values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "yvdiag.txt");
+                values.put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain");
+                values.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+                uri = resolver.insert(collection, values);
+            }
+            if (uri != null) {
+                try (java.io.OutputStream out = resolver.openOutputStream(uri, "wa")) {
+                    if (out != null) out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     @Override
     public boolean isFiltered(ContextInterface contextInterface,
                               String identifier,
@@ -1491,7 +1521,11 @@ public final class LayoutComponentsFilter extends Filter {
                                 + " idx=" + contentIndex
                                 + " toks=" + diagTokens(ascii);
                         Logger.printDebug(() -> msg);
-                        Utils.showToastLong(msg);
+                        writeDiagFile(msg + "\nASCII=" + ascii + "\n---\n");
+                        Utils.showToastLong("YVDIAG fe=" + ascii.contains("FEmy_videos")
+                                + " set=" + Settings.HIDE_ACCOUNT_MENU_YOUR_VIDEOS.get()
+                                + " br=" + browseId + " len=" + buffer.length
+                                + " toks=" + diagTokens(ascii));
                     }
                 }
             } catch (Exception ignored) {
