@@ -1246,18 +1246,21 @@ public final class ShortsActionButtonsPatch {
             return true;
         }
 
-        private final java.util.Map<View, Float> drawnUnitOffsets = new java.util.WeakHashMap<>();
-        private final List<View> clickProxies = new ArrayList<>();
+        private final java.util.Map<Object, android.graphics.Rect> drawnUnitOriginalBounds =
+                new java.util.WeakHashMap<>();
+        private final java.util.Map<String, View> clickProxies = new java.util.HashMap<>();
+        private String lastDrawnLayoutKey = "";
 
         private void applyDrawnLayout(ViewGroup overlay, List<View> drawnButtons,
                                       List<RectF> drawnIcons, @Nullable View footer) {
             Settings.ShortsButtonsLayoutMode mode = Settings.SHORTS_BUTTONS_LAYOUT_MODE.get();
+            String key = mode + "|" + Settings.SHORTS_BUTTONS_POSITIONS.get() + "|"
+                    + drawnButtons.size() + "|" + drawnIcons.size() + "|" + overlay.getHeight();
             Logger.printDebug(() -> "ActionButtonLayout drawn hosts=" + drawnButtons.size()
                     + " icons=" + drawnIcons.size() + " mode=" + mode);
-            if (drawnButtons.isEmpty() || drawnIcons.isEmpty()
-                    || mode == Settings.ShortsButtonsLayoutMode.ORIGINAL) {
-                return;
-            }
+            if (drawnButtons.isEmpty() || drawnIcons.isEmpty()) return;
+            if (key.equals(lastDrawnLayoutKey)) return;
+            lastDrawnLayoutKey = key;
             float usableTop = overlay.getHeight() * ACTION_BUTTONS_MIN_TOP_FRACTION;
             float usableBottom = footer == null ? overlay.getHeight()
                     : Math.min(overlay.getHeight(),
@@ -1267,15 +1270,13 @@ public final class ShortsActionButtonsPatch {
                     parsePositions(Settings.SHORTS_BUTTONS_POSITIONS.get());
             List<RectF> sorted = new ArrayList<>(drawnIcons);
             sorted.sort(Comparator.comparingDouble(icon -> icon.top));
-            for (View proxy : clickProxies) {
-                if (proxy.getParent() instanceof ViewGroup parent) parent.removeView(proxy);
-            }
-            clickProxies.clear();
             for (int slot = 0; slot < sorted.size(); slot++) {
                 RectF icon = sorted.get(slot);
                 String type = slot < STOCK_ORDER.size() ? STOCK_ORDER.get(slot) : "";
                 float targetTop;
-                if (mode == Settings.ShortsButtonsLayoutMode.COMPACT) {
+                if (mode == Settings.ShortsButtonsLayoutMode.ORIGINAL) {
+                    targetTop = icon.top;
+                } else if (mode == Settings.ShortsButtonsLayoutMode.COMPACT) {
                     int pitchPx = pitch > 0 ? pitch : dp(64);
                     targetTop = usableBottom - (sorted.size() - slot) * pitchPx;
                 } else {
@@ -1292,39 +1293,49 @@ public final class ShortsActionButtonsPatch {
                         android.graphics.Rect bounds =
                                 ((RenderNextElementsPatch.PaintUnitInterface) unit).patch_getBounds();
                         if (bounds == null) continue;
+                        android.graphics.Rect original = drawnUnitOriginalBounds.get(unit);
+                        if (original == null) {
+                            original = new android.graphics.Rect(bounds);
+                            drawnUnitOriginalBounds.put(unit, original);
+                        }
                         float[] hostPos = getPositionInOverlay(overlay, host);
-                        float unitTop = hostPos[1] + bounds.top;
+                        float unitTop = hostPos[1] + original.top;
                         if (Math.abs(unitTop - icon.top) > dp(40)) continue;
-                        float previous = drawnUnitOffsets.getOrDefault(host, 0f);
-                        bounds.offset(0, Math.round(dy - previous));
+                        bounds.set(original.left, original.top + Math.round(dy),
+                                original.right, original.bottom + Math.round(dy));
                     }
-                    drawnUnitOffsets.put(host, dy);
                     host.invalidate();
-                    // Click proxy at target forwarding touch to host original center.
-                    View proxy = new View(overlay.getContext());
-                    FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                            dp(64), dp(64));
-                    proxy.setLayoutParams(params);
+                    View proxy = clickProxies.get(type);
+                    if (proxy == null || proxy.getParent() != overlay) {
+                        if (proxy != null && proxy.getParent() instanceof ViewGroup parent) {
+                            parent.removeView(proxy);
+                        }
+                        proxy = new View(overlay.getContext());
+                        proxy.setLayoutParams(new FrameLayout.LayoutParams(dp(64), dp(64)));
+                        overlay.addView(proxy);
+                        clickProxies.put(type, proxy);
+                    }
                     proxy.setX(icon.left - dp(16));
                     proxy.setY(targetTop - dp(16));
+                    proxy.setVisibility(mode == Settings.ShortsButtonsLayoutMode.ORIGINAL
+                            ? View.GONE : View.VISIBLE);
                     final float originalX = icon.centerX();
                     final float originalY = icon.centerY();
+                    final View hostView = host;
                     proxy.setOnClickListener(v -> {
                         long now = android.os.SystemClock.uptimeMillis();
-                        float[] hostPos = getPositionInOverlay(overlay, host);
+                        float[] hostPos = getPositionInOverlay(overlay, hostView);
                         float x = originalX - hostPos[0];
                         float y = originalY - hostPos[1];
                         android.view.MotionEvent down = android.view.MotionEvent.obtain(
                                 now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
                         android.view.MotionEvent up = android.view.MotionEvent.obtain(
                                 now, now + 50, android.view.MotionEvent.ACTION_UP, x, y, 0);
-                        host.dispatchTouchEvent(down);
-                        host.dispatchTouchEvent(up);
+                        hostView.dispatchTouchEvent(down);
+                        hostView.dispatchTouchEvent(up);
                         down.recycle();
                         up.recycle();
                     });
-                    overlay.addView(proxy);
-                    clickProxies.add(proxy);
                 }
             }
         }
