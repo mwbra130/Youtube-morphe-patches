@@ -54,6 +54,7 @@ import java.util.Map;
 
 import app.morphe.extension.music.patches.lyrics.LyricsManager;
 import app.morphe.extension.music.patches.lyrics.ui.LyricsPanelInstaller;
+import app.morphe.extension.music.patches.lyrics.ui.LyricsPanelView;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.CommandResolvers;
 import app.morphe.extension.music.shared.PlayerActionBar;
@@ -169,6 +170,11 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     @Nullable private TextView switchPill;
     @Nullable private View nativePill;
     @Nullable private TextView lyricsShare;
+    @Nullable private TextView shuffleProxy;
+    @Nullable private TextView repeatProxy;
+    @Nullable private TextView contextLabel;
+    @Nullable private View progressThumb;
+    private boolean dumpedHierarchy;
     private boolean statusBarStored;
     private int originalStatusColor;
     private int originalSystemUiFlags;
@@ -554,6 +560,11 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         bottomRow.setFocusable(true);
         bottomRow.setContentDescription(str(PREFIX + "lyrics_gesture"));
         bottomRow.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
+        bottomRow.setOnLongClickListener(view -> {
+            ViewGroup page = PlayerPage.find(this);
+            if (page != null) dumpHierarchy(page);
+            return true;
+        });
         bottomRow.setOnTouchListener(new OnTouchListener() {
             private float downX;
             private float downY;
@@ -684,7 +695,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     private void styleCircleButton(TextView button, String icon) {
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(0x33FFFFFF);
+        circle.setColor(spotify() ? darken(cardColor(extractedColor), 0.55f) : 0x33FFFFFF);
         button.setBackground(circle);
         button.setGravity(Gravity.CENTER);
         addIcon(button, icon, 18);
@@ -832,6 +843,9 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         detach(canvasBackground);
         canvasFor = null;
         detach(switchPill);
+        detach(shuffleProxy);
+        detach(repeatProxy);
+        detach(progressThumb);
         restoreStatusBar();
         originals.forEach((view, original) -> {
             ViewGroup.LayoutParams params = view.getLayoutParams();
@@ -905,7 +919,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (spotify) {
             if (devices != null) addIcon(devices, "yt_outline_experimental_chromecast_vd_theme_24", 22);
             if (share != null) addIcon(share, "@android:ic_menu_share", 22);
-            if (queue != null) addIcon(queue, "yt_outline_experimental_queue_vd_theme_24", 22);
+            if (queue != null) { queue.setCompoundDrawablesRelative(null, null, null, null); queue.setText("\u2630"); queue.setTextSize(20); }
         }
         float alpha = spotify ? 0.9f : 1f;
         if (devices != null) devices.setAlpha(alpha);
@@ -923,8 +937,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         bottomRow.setBackground(background);
         bottomRow.setPadding(Dim.dp(spotify ? 16 : 12), 0, Dim.dp(spotify ? 16 : 12), 0);
         ViewGroup.LayoutParams params = bottomRow.getLayoutParams();
-        final boolean hasLine = spotify && !currentLyricLine.isEmpty();
-        params.height = Dim.dp(spotify ? (hasLine ? 118 : 84) : BOTTOM_ROW_HEIGHT_DP);
+        final boolean hasLine = false;
+        params.height = Dim.dp(spotify ? 72 : BOTTOM_ROW_HEIGHT_DP);
         bottomRow.setLayoutParams(params);
         bottomRowLabel.setTextSize(spotify ? 17 : 14);
         bottomRowLabel.setTypeface(spotify ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
@@ -1031,8 +1045,14 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         }
         positionControls(page);
         styleLyricPreview(metadata, title);
-        styleSwitchPill(metadata, title);
+        styleSwitchPill(page, metadata, title);
         closeDeadGap(page, metadata, title);
+        styleToggleProxies(page);
+        styleExpandedLyrics(page);
+        if (!dumpedHierarchy) {
+            dumpedHierarchy = true;
+            dumpHierarchy(page);
+        }
     }
 
     private static int[] locationIn(View view, View ancestor) {
@@ -1107,6 +1127,14 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                     && (chevron == null || centerX < centerXOf(chevron, page))) chevron = view;
             if (centerX > page.getWidth() * 55 / 100
                     && (menu == null || centerX > centerXOf(menu, page))) menu = view;
+        }
+        for (View view : candidates) {
+            if (view == chevron || view == menu) continue;
+            int[] loc = locationIn(view, page);
+            if (loc[1] < Dim.dp(48) && loc[0] > page.getWidth() * 85 / 100) {
+                snapshot(view);
+                view.setVisibility(GONE);
+            }
         }
         final int headerCenterY = Dim.dp(64);
         if (chevron != null) translateCenterTo(page, chevron, Dim.dp(32), headerCenterY);
@@ -1355,25 +1383,41 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (bitmap == null || bitmap.isRecycled()) return SPOTIFY_FALLBACK;
         if (bitmap == extractedFor) return extractedColor;
         try {
-            Bitmap small = Bitmap.createScaledBitmap(bitmap, 12, 12, true);
+            Bitmap small = Bitmap.createScaledBitmap(bitmap, 24, 24, true);
+            float[] bins = new float[36];
+            int[] binColors = new int[36];
             long red = 0;
             long green = 0;
             long blue = 0;
             int count = 0;
-            for (int x = 0; x < 12; x++) {
-                for (int y = 0; y < 12; y++) {
+            for (int x = 0; x < 24; x++) {
+                for (int y = 0; y < 24; y++) {
                     int color = small.getPixel(x, y);
                     if (Color.alpha(color) < 200) continue;
                     red += Color.red(color);
                     green += Color.green(color);
                     blue += Color.blue(color);
                     count++;
+                    float[] hsv = new float[3];
+                    Color.colorToHSV(color, hsv);
+                    if (hsv[1] < 0.25f || hsv[2] < 0.15f) continue;
+                    int bin = Math.min(35, (int) (hsv[0] / 10f));
+                    float weight = hsv[1] * hsv[1] * hsv[2];
+                    if (weight > bins[bin]) {
+                        bins[bin] = weight;
+                        binColors[bin] = color;
+                    }
                 }
             }
             if (small != bitmap) small.recycle();
             if (count == 0) return SPOTIFY_FALLBACK;
+            int best = -1;
+            for (int i = 0; i < 36; i++) {
+                if (bins[i] > 0 && (best < 0 || bins[i] > bins[best])) best = i;
+            }
             extractedFor = bitmap;
-            return Color.rgb((int) (red / count), (int) (green / count), (int) (blue / count));
+            return best >= 0 ? binColors[best]
+                    : Color.rgb((int) (red / count), (int) (green / count), (int) (blue / count));
         } catch (Exception ex) {
             return SPOTIFY_FALLBACK;
         }
@@ -1383,8 +1427,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         float[] hsv = new float[3];
         Color.colorToHSV(color, hsv);
         if (hsv[1] < 0.15f) return 0xFF282828;
-        hsv[1] = Math.max(hsv[1], 0.55f);
-        hsv[2] = Math.min(Math.max(hsv[2], 0.45f), 0.65f);
+        hsv[1] = Math.max(hsv[1], 0.75f);
+        hsv[2] = Math.min(Math.max(hsv[2], 0.5f), 0.62f);
         return Color.HSVToColor(hsv);
     }
 
@@ -1407,6 +1451,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             contextLayout.setOrientation(VERTICAL);
             contextLayout.setGravity(Gravity.CENTER);
             TextView label = new TextView(context);
+            contextLabel = label;
             label.setText(str(PREFIX + "playing_from"));
             label.setTextSize(12);
             label.setTextColor(0xFFE0E0E0);
@@ -1455,6 +1500,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             parent.addView(contextLayout, parent.indexOfChild(pill), copy);
         }
         setText(contextName, name);
+        if (contextLabel != null) {
+            setText(contextLabel, name.toLowerCase().endsWith(" mix")
+                    ? "Playing from Mix" : "Playing from Playlist");
+        }
         contextLayout.setVisibility(name.isEmpty() ? INVISIBLE : VISIBLE);
     }
 
@@ -1515,11 +1564,16 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             bar.setMinHeight(Dim.dp(4));
             bar.setMaxHeight(Dim.dp(4));
         }
+        styleThumbOverlay(page, bars);
         List<TextView> times = new ArrayList<>();
         collectTexts(page, times);
         times.removeIf(text -> isInside(text, miniId));
         times.removeIf(text -> !String.valueOf(text.getText()).trim()
                 .matches("-?\\d+:\\d{2}(:\\d{2})?"));
+        if (!bars.isEmpty()) {
+            int barY = locationIn(bars.get(0), page)[1];
+            times.removeIf(text -> Math.abs(locationIn(text, page)[1] - barY) > Dim.dp(64));
+        }
         if (times.size() < 2) return;
         int[] location = new int[2];
         times.sort((a, b) -> {
@@ -1587,7 +1641,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             lyricPreview.setOrientation(VERTICAL);
             lyricPreview.setPadding(0, 0, 0, Dim.dp(12));
             lyricCurrent = new TextView(context);
-            lyricCurrent.setTextSize(16);
+            lyricCurrent.setTextSize(20);
             lyricCurrent.setTextColor(Color.WHITE);
             lyricCurrent.setTypeface(Typeface.DEFAULT_BOLD);
             lyricCurrent.setSingleLine(true);
@@ -1630,18 +1684,15 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         currentLyricLine = current;
         setText(lyricCurrent, current);
         setText(lyricNext, next);
-        lyricNext.setVisibility(next.isEmpty() ? GONE : VISIBLE);
+        lyricNext.setVisibility(GONE);
         lyricPreview.setVisibility(current.isEmpty() ? GONE : VISIBLE);
     }
 
-    private void styleSwitchPill(@Nullable View metadata, @Nullable View title) {
+    private void styleSwitchPill(ViewGroup page, @Nullable View metadata, @Nullable View title) {
         if (nativePill == null) return;
         List<View> clickables = new ArrayList<>();
         collectClickables(nativePill, clickables);
-        if (clickables.size() < 2) {
-            if (switchPill != null) switchPill.setVisibility(GONE);
-            return;
-        }
+        if (clickables.isEmpty()) clickables.add(nativePill);
         LinearLayout column = metadata instanceof LinearLayout layout
                 && layout.getOrientation() == VERTICAL ? layout : null;
         if (column == null && titleRow != null
@@ -1649,10 +1700,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 && layout.getOrientation() == VERTICAL) {
             column = layout;
         }
-        if (column == null || title == null) return;
-        final boolean videoMode = clickables.get(1).isSelected()
+        if (title == null) return;
+        final boolean videoMode = clickables.size() > 1 && (clickables.get(1).isSelected()
                 || clickables.get(1).isActivated()
-                || clickables.get(0).getAlpha() < 0.6f;
+                || clickables.get(0).getAlpha() < 0.6f);
         if (switchPill == null) {
             switchPill = new TextView(getContext());
             switchPill.setTextColor(Color.WHITE);
@@ -1667,9 +1718,22 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         pillBackground.setColor(0x99000000);
         switchPill.setBackground(pillBackground);
         setText(switchPill, str(PREFIX + (videoMode ? "switch_to_song" : "switch_to_video")));
-        View target = clickables.get(videoMode ? 0 : 1);
+        View target = clickables.get(videoMode || clickables.size() < 2 ? 0 : 1);
         switchPill.setOnClickListener(view -> target.performClick());
-        if (switchPill.getParent() != column) {
+        if (column == null) {
+            if (switchPill.getParent() != page
+                    && (page instanceof FrameLayout || page instanceof RelativeLayout)) {
+                detach(switchPill);
+                ViewGroup.LayoutParams params = page instanceof FrameLayout
+                        ? new FrameLayout.LayoutParams(-2, -2)
+                        : new RelativeLayout.LayoutParams(-2, -2);
+                page.addView(switchPill, params);
+            }
+            int[] titleLoc = locationIn(title, page);
+            switchPill.setTranslationX(Dim.dp(20));
+            switchPill.setTranslationY(Math.max(Dim.dp(120), titleLoc[1] - Dim.dp(110)));
+            switchPill.bringToFront();
+        } else if (switchPill.getParent() != column) {
             detach(switchPill);
             View anchor = lyricPreview != null && lyricPreview.getParent() == column
                     ? lyricPreview
@@ -1691,6 +1755,162 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (root instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 collectClickables(group.getChildAt(i), out);
+            }
+        }
+    }
+
+
+
+    private void styleThumbOverlay(ViewGroup page, List<SeekBar> bars) {
+        SeekBar bar = null;
+        for (SeekBar candidate : bars) {
+            if (candidate.isShown() && candidate.getWidth() >= page.getWidth() / 4) {
+                bar = candidate;
+                break;
+            }
+        }
+        if (bar == null || !(page instanceof FrameLayout || page instanceof RelativeLayout)) {
+            if (progressThumb != null) progressThumb.setVisibility(GONE);
+            return;
+        }
+        if (progressThumb == null) {
+            progressThumb = new View(getContext());
+            GradientDrawable dot = new GradientDrawable();
+            dot.setShape(GradientDrawable.OVAL);
+            dot.setColor(Color.WHITE);
+            progressThumb.setBackground(dot);
+            progressThumb.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+        if (progressThumb.getParent() != page) {
+            detach(progressThumb);
+            ViewGroup.LayoutParams params = page instanceof FrameLayout
+                    ? new FrameLayout.LayoutParams(Dim.dp(14), Dim.dp(14))
+                    : new RelativeLayout.LayoutParams(Dim.dp(14), Dim.dp(14));
+            page.addView(progressThumb, params);
+        }
+        float fraction = bar.getMax() > 0 ? (float) bar.getProgress() / bar.getMax() : 0f;
+        int[] loc = locationIn(bar, page);
+        int usable = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight();
+        progressThumb.setTranslationX(loc[0] + bar.getPaddingLeft() + usable * fraction - Dim.dp(7));
+        progressThumb.setTranslationY(loc[1] + bar.getHeight() / 2f - Dim.dp(7));
+        progressThumb.setVisibility(VISIBLE);
+        progressThumb.bringToFront();
+    }
+
+    private TextView toggleProxy(String glyph) {
+        TextView proxy = new TextView(getContext());
+        proxy.setText(glyph);
+        proxy.setTextSize(24);
+        proxy.setGravity(Gravity.CENTER);
+        proxy.setClickable(true);
+        proxy.setFocusable(true);
+        return proxy;
+    }
+
+    private void styleToggleProxies(ViewGroup page) {
+        if (!(page instanceof FrameLayout || page instanceof RelativeLayout)) return;
+        String[][] spec = {{"playback_queue_shuffle_button_view", "\u21c4"},
+                {"playback_queue_loop_button_view", "\u21bb"}};
+        for (int i = 0; i < spec.length; i++) {
+            View nativeView = firstShown(page, spec[i][0]);
+            TextView proxy = i == 0 ? shuffleProxy : repeatProxy;
+            if (nativeView == null) {
+                if (proxy != null) proxy.setVisibility(GONE);
+                continue;
+            }
+            if (proxy == null) {
+                proxy = toggleProxy(spec[i][1]);
+                if (i == 0) shuffleProxy = proxy; else repeatProxy = proxy;
+            }
+            if (proxy.getParent() != page) {
+                detach(proxy);
+                ViewGroup.LayoutParams params = page instanceof FrameLayout
+                        ? new FrameLayout.LayoutParams(Dim.dp(48), Dim.dp(48))
+                        : new RelativeLayout.LayoutParams(Dim.dp(48), Dim.dp(48));
+                page.addView(proxy, params);
+            }
+            CharSequence description = nativeView.getContentDescription();
+            boolean active = nativeView.isSelected() || nativeView.isActivated()
+                    || description != null && (description.toString().endsWith(" on")
+                    || description.toString().contains("enabled"));
+            proxy.setTextColor(active ? SPOTIFY_GREEN : SPOTIFY_MUTED);
+            proxy.setText(active ? spec[i][1] + "\n\u2022" : spec[i][1]);
+            proxy.setLineSpacing(0, 0.7f);
+            View target = nativeView;
+            proxy.setOnClickListener(view -> target.performClick());
+            proxy.setContentDescription(description);
+            proxy.setVisibility(VISIBLE);
+            snapshot(nativeView);
+            nativeView.setAlpha(0f);
+            int[] loc = locationIn(nativeView, page);
+            proxy.setTranslationX(loc[0] + nativeView.getWidth() / 2f - Dim.dp(24));
+            proxy.setTranslationY(loc[1] + nativeView.getHeight() / 2f - Dim.dp(24));
+            proxy.bringToFront();
+        }
+    }
+
+    private void styleExpandedLyrics(ViewGroup page) {
+        Activity activity = activityOf(getContext());
+        View root = activity == null ? page : activity.getWindow().getDecorView();
+        List<LyricsPanelView> panels = new ArrayList<>();
+        collectPanels(root, panels);
+        boolean expanded = false;
+        for (LyricsPanelView panelView : panels) {
+            if (!panelView.isShown() || panelView.getHeight() < page.getHeight() / 3) continue;
+            expanded = true;
+            panelView.applySpotifyStyle(cardColor(extractedColor));
+            if (panelView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margin) {
+                margin.leftMargin = Dim.dp(16);
+                margin.rightMargin = Dim.dp(16);
+                panelView.setLayoutParams(margin);
+            }
+        }
+        if (expanded && bottomRow != null) bottomRow.setVisibility(GONE);
+    }
+
+    private static void collectPanels(View root, List<LyricsPanelView> out) {
+        if (root instanceof LyricsPanelView panelView) out.add(panelView);
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) collectPanels(group.getChildAt(i), out);
+        }
+    }
+
+    public void dumpHierarchy(View root) {
+        StringBuilder out = new StringBuilder("SpotifyDump start\n");
+        dumpView(root, root, 0, out);
+        String text = out.toString();
+        for (int i = 0; i < text.length(); i += 3000) {
+            String chunk = text.substring(i, Math.min(text.length(), i + 3000));
+            Logger.printDebug(() -> chunk);
+        }
+    }
+
+    private void dumpView(View root, View view, int depth, StringBuilder out) {
+        if (depth > 14 || out.length() > 60000) return;
+        int[] loc = locationIn(view, root);
+        String idName = "";
+        try {
+            if (view.getId() != NO_ID) idName = getResources().getResourceEntryName(view.getId());
+        } catch (Exception ignored) {
+        }
+        out.append("  ".repeat(depth))
+                .append(view.getClass().getSimpleName())
+                .append(" id=").append(idName)
+                .append(" xy=").append(loc[0]).append(",").append(loc[1])
+                .append(" wh=").append(view.getWidth()).append("x").append(view.getHeight())
+                .append(" vis=").append(view.getVisibility())
+                .append(" click=").append(view.isClickable())
+                .append(" tx=").append((int) view.getTranslationX())
+                .append(" ty=").append((int) view.getTranslationY());
+        if (view instanceof ViewGroup group) out.append(" clip=").append(group.getClipChildren());
+        if (view instanceof TextView text) {
+            String value = String.valueOf(text.getText());
+            out.append(" text=").append(value.substring(0, Math.min(30, value.length())));
+        }
+        out.append("\n");
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                dumpView(root, group.getChildAt(i), depth + 1, out);
             }
         }
     }

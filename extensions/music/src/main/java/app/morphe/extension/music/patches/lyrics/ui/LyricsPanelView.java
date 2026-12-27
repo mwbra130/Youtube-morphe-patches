@@ -298,6 +298,26 @@ public final class LyricsPanelView extends FrameLayout
         }
     }
 
+    public void applySpotifyStyle(int cardColor) {
+        if (!Settings.SPOTIFY_PLAYER.get()) return;
+        GradientDrawable background = new GradientDrawable();
+        background.setCornerRadius(Dim.dp(18));
+        background.setColor(cardColor);
+        setBackground(background);
+        dynamicBackgroundView.setVisibility(GONE);
+        artworkBackgroundView.setVisibility(GONE);
+        buttonRow.setVisibility(GONE);
+        linesContainer.setPadding(Dim.dp(24), Dim.dp(16), Dim.dp(24), Dim.dp(96));
+        for (int i = 0; i < lineViews.size(); i++) {
+            TextView line = lineViews.get(i);
+            line.setTextSize(28);
+            line.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            line.setTextColor(0xFFFFE3E3);
+            int distance = highlightedIndex < 0 ? 0 : Math.abs(i - highlightedIndex);
+            line.setAlpha(distance == 0 ? 1f : distance == 1 ? 0.85f : distance == 2 ? 0.65f : 0.45f);
+        }
+    }
+
     private void refreshBackgroundIfArtworkChanged() {
         if (LyricsBackgroundStyle.savedSurfaceMode(isFullscreen()) == LyricsShareCardRenderer.BackgroundMode.ALBUM_COVER
                 && LyricsManager.getInstance().getCurrentArtworkBitmap() != lastBackgroundArtwork) {
