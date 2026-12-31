@@ -100,7 +100,8 @@ val hideVideoActionButtonsPatch = patch(
                             SwitchPreference("morphe_hide_quick_actions_more_videos_button"),
                             SwitchPreference("morphe_hide_quick_actions_playlist_button"),
                             SwitchPreference("morphe_hide_quick_actions_save_button", titleKey = "morphe_hide_save_button_title"),
-                            SwitchPreference("morphe_hide_quick_actions_share_button", titleKey = "morphe_hide_share_button_title")
+                            SwitchPreference("morphe_hide_quick_actions_share_button", titleKey = "morphe_hide_share_button_title"),
+                            SwitchPreference("morphe_hide_quick_actions_store_button")
                         )
                     )
                 )

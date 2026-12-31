@@ -83,6 +83,10 @@ public final class QuickActionButtonsFilter extends Filter {
 
         quickActionButtonsBufferGroupList.addAll(
                 new ByteArrayFilterGroup(
+                        Settings.HIDE_QUICK_ACTIONS_STORE_BUTTON,
+                        "yt_outline_experimental_bag_vd_theme_24"
+                ),
+                new ByteArrayFilterGroup(
                         Settings.HIDE_QUICK_ACTIONS_ASK_BUTTON,
                         "yt_fill_experimental_spark",
                         "yt_fill_spark",
