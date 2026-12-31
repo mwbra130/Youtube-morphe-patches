@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - dev
+      - test-all-25-features
   pull_request:
     branches:
       - dev

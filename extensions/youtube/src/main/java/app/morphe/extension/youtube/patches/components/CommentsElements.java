@@ -331,6 +331,12 @@ final class CommentsElements {
      */
     @Nullable
     static NewElement filterCarousel(NewElement element, boolean hideTopicPreviews, boolean hidePreviewComment,
+                                     List<String> filterTitles, @Nullable DiscoveredNames titles) {
+        return filterCarousel(element, hideTopicPreviews, hidePreviewComment, filterTitles, titles, false);
+    }
+
+    @Nullable
+    static NewElement filterCarousel(NewElement element, boolean hideTopicPreviews, boolean hidePreviewComment,
                                      List<String> filterTitles, @Nullable DiscoveredNames titles, boolean allowlist) {
         Model model = element.getType().getComponentType().getModel();
         if (!model.hasVideoMetadataCarouselModel()) {
@@ -370,8 +376,14 @@ final class CommentsElements {
                 }
 
                 boolean matches = StringLists.containsAnyIgnoreCase(title, filterTitles);
-                boolean isCommentsCard = data.getCarouselItemDatas(i).getCarouselItemViewModel()
-                        .hasCommentTeaserCarouselItemViewModel();
+                var item = data.getCarouselItemDatas(i);
+                var viewModel = item.getCarouselItemViewModel();
+                boolean isCommentsCard = viewModel.hasCommentTeaserCarouselItemViewModel()
+                        || viewModel.hasCommentsSimpleboxViewModel()
+                        || item.hasCommentTeaserCarouselItemModel()
+                        || item.hasCommentsSimpleboxModel()
+                        || (item.hasAnimatedTeaserCarouselItemModel()
+                            && item.getTeaserType() == COMMENTS_TEASER_TYPE);
                 if (allowlist ? !isCommentsCard && !matches && data.getCarouselItemDatasCount() > 1 : matches) {
                     data.removeCarouselItemDatas(i);
                     data.removeCarouselTitleDatas(i);

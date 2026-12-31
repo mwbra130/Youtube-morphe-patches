@@ -399,4 +399,30 @@ public class CommentsElementsTest {
         assertNull(CommentsElements.filterCarousel(carousel(new String[]{"Comments"}), false, true,
                 Collections.emptyList(), null));
     }
+
+    @Test
+    public void allowlistKeepsCommentsAndMatchingCards() {
+        var data = Data.newBuilder()
+                .addCarouselTitleDatas(CarouselTitleDatas.newBuilder().setTitle("Comments"))
+                .addCarouselItemDatas(CarouselItemDatas.newBuilder().setCommentTeaserCarouselItemModel(
+                        CommentTeaserCarouselItemViewModel.newBuilder().addTeasers(teaser(true))))
+                .addCarouselTitleDatas(CarouselTitleDatas.newBuilder().setTitle("Community"))
+                .addCarouselItemDatas(CarouselItemDatas.getDefaultInstance())
+                .addCarouselTitleDatas(CarouselTitleDatas.newBuilder().setTitle("Ask"))
+                .addCarouselItemDatas(CarouselItemDatas.getDefaultInstance());
+        var element = element(Model.newBuilder().setVideoMetadataCarouselModel(
+                VideoMetadataCarouselModel.newBuilder().setData(data)).build());
+
+        var result = CommentsElements.filterCarousel(element, false, false, List.of("community"), null, true);
+        assertNotNull(result);
+        assertEquals(2, dataOf(result).getCarouselTitleDatasCount());
+        assertEquals(2, dataOf(result).getCarouselItemDatasCount());
+        assertEquals("Comments", dataOf(result).getCarouselTitleDatas(0).getTitle());
+        assertEquals("Community", dataOf(result).getCarouselTitleDatas(1).getTitle());
+
+        var commentsOnly = CommentsElements.filterCarousel(element, false, false, Collections.emptyList(), null, true);
+        assertNotNull(commentsOnly);
+        assertEquals(1, dataOf(commentsOnly).getCarouselItemDatasCount());
+        assertEquals("Comments", dataOf(commentsOnly).getCarouselTitleDatas(0).getTitle());
+    }
 }
