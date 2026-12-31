@@ -599,6 +599,7 @@ val hideLayoutComponentsPatch = patch(
             ),
             SwitchPreference("morphe_hide_video_thumbnail"),
             SwitchPreference("morphe_hide_video_labels", summary = true),
+            SwitchPreference("morphe_feed_text_view_count", summary = true),
             SwitchPreference(
                 "morphe_hide_view_count",
                 summary = true,

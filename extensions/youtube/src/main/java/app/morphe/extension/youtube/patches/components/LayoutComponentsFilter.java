@@ -1766,7 +1766,8 @@ public final class LayoutComponentsFilter extends Filter {
         try {
             final boolean hideViewCount = Settings.HIDE_VIEW_COUNT.get() || FeedViewCountPatch.ENABLED;
             final boolean hideUploadTime = Settings.HIDE_UPLOAD_TIME.get();
-            if (!hideViewCount && !hideUploadTime) {
+            final boolean restoreText = Settings.FEED_TEXT_VIEW_COUNT.get() && !hideViewCount;
+            if (!hideViewCount && !hideUploadTime && !restoreText) {
                 return bytes;
             }
 
@@ -1796,6 +1797,20 @@ public final class LayoutComponentsFilter extends Filter {
                 }
                 if (viewCountIndex < 0) {
                     continue;
+                }
+
+                if (restoreText) {
+                    ProtoNode part = fields.get(viewCountIndex);
+                    ProtoNode icon = ProtoNode.field(part.children, METADATA_PART_ICON_FIELD);
+                    ProtoNode attributed = ProtoNode.field(part.children, METADATA_PART_TEXT_FIELD);
+                    ProtoNode count = attributed == null ? null
+                            : ProtoNode.field(attributed.children, METADATA_PART_TEXT_CONTENT_FIELD);
+                    if (icon != null && count != null && count.isText()) {
+                        count.setText(app.morphe.extension.shared.StringRef.str(
+                                "morphe_feed_text_view_count_format", count.getText()));
+                        icon.remove();
+                        modified = true;
+                    }
                 }
 
                 List<ProtoNode> removed = new ArrayList<>();
