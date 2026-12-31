@@ -2902,6 +2902,8 @@ Automatic recording stops in incognito, when account identity is unavailable, or
     <!-- video.speed.remember.rememberPlaybackSpeedPatch -->
     <string name="morphe_disable_playback_speed_music_title">Use normal speed for music</string>
     <string name="morphe_disable_playback_speed_music_summary">Always play music videos at 1.0x speed</string>
+    <string name="morphe_disable_playback_speed_asmr_title">Use normal speed for ASMR</string>
+    <string name="morphe_disable_playback_speed_asmr_summary">Starts videos with ASMR in the title at 1.0x speed. Manual changes do not update the saved default for these videos.</string>
     <string name="morphe_playback_audio_pitch_default_title">Default playback audio pitch</string>
     <string name="morphe_playback_speed_default_title">Default playback speed</string>
     <string name="morphe_remember_playback_audio_pitch_toast">Changed default audio pitch to: %s</string>

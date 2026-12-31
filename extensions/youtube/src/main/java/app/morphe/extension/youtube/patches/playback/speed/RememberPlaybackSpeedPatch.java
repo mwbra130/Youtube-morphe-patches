@@ -14,6 +14,7 @@ import static app.morphe.extension.shared.StringRef.str;
 
 import java.util.Collections;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -30,6 +31,7 @@ import app.morphe.extension.youtube.whitelist.WhitelistType;
 public final class RememberPlaybackSpeedPatch {
 
     private static final boolean DISABLE_PLAYBACK_SPEED_MUSIC = Settings.DISABLE_PLAYBACK_SPEED_MUSIC.get();
+    private static final Pattern ASMR_TITLE = Pattern.compile("(?i)(?<![\\p{L}\\p{N}])ASMR(?![\\p{L}\\p{N}])");
 
     private static final long TOAST_DELAY_MILLISECONDS = 750;
 
@@ -209,7 +211,7 @@ public final class RememberPlaybackSpeedPatch {
                 // after the channel was added.
                 final float defaultSpeed = Settings.PLAYBACK_SPEED_DEFAULT.get();
                 if (defaultSpeed > 0 && VideoInformation.getPlaybackSpeed() == 1.0f
-                        && !isMusicVideo(VideoInformation.getVideoId())) {
+                        && !isMusicVideo(VideoInformation.getVideoId()) && !isAsmrVideo()) {
                     Logger.printDebug(() -> "Channel removed from whitelist, restoring video speed " + defaultSpeed);
                     VideoInformation.changePlaybackSpeed(defaultSpeed);
                 }
@@ -217,6 +219,12 @@ public final class RememberPlaybackSpeedPatch {
                 Logger.printException(() -> "onCurrentChannelWhitelistChanged failure", ex);
             }
         });
+    }
+
+    private static boolean isAsmrVideo() {
+        if (!Settings.DISABLE_PLAYBACK_SPEED_ASMR.get()) return false;
+        String title = VideoInformation.getVideoTitle();
+        return title != null && ASMR_TITLE.matcher(title).find();
     }
 
     /**
@@ -255,6 +263,8 @@ public final class RememberPlaybackSpeedPatch {
         try {
             // Speed changes in the Shorts player are remembered separately.
             final boolean isShorts = ShortsPlayerState.isOpen();
+            // Leave manual speed controls usable without changing the saved default for ASMR.
+            if (!isShorts && isAsmrVideo()) return;
             final BooleanSetting rememberSetting = isShorts
                     ? Settings.SHORTS_REMEMBER_PLAYBACK_SPEED
                     : Settings.REMEMBER_PLAYBACK_SPEED_LAST_SELECTED;
@@ -413,6 +423,8 @@ public final class RememberPlaybackSpeedPatch {
             if (!useReloadPlaybackSpeed && defaultSpeed != 1.0f) {
                 if (ChannelWhitelist.isCurrentChannelWhitelisted(WhitelistType.PLAYBACK_SPEED)) {
                     Logger.printDebug(() -> "Overriding whitelisted channel video speed to 1.0x");
+                    defaultSpeed = 1.0f;
+                } else if (isAsmrVideo()) {
                     defaultSpeed = 1.0f;
                 } else if (DISABLE_PLAYBACK_SPEED_MUSIC) {
                     String videoId = VideoInformation.getVideoId();
