@@ -45,7 +45,9 @@ val customSeekbarThumbPatch = patch(
                     tag = "app.morphe.extension.youtube.settings.preference.CustomSeekbarThumbPreference",
                     selectable = true
                 ),
-                ListPreference("morphe_custom_seekbar_thumb_scale_type")
+                ListPreference("morphe_custom_seekbar_thumb_scale_type"),
+                SwitchPreference("morphe_custom_seekbar_thumb_separate_fullscreen", summary = true),
+                ListPreference("morphe_custom_seekbar_thumb_fullscreen_scale_type")
             )
         )
 
