@@ -97,6 +97,8 @@ public class CommentsFilter extends Filter {
 
     private static final List<String> commentsCarouselFilterStrings =
             Utils.getFilterStrings(Settings.HIDE_COMMENTS_CAROUSEL_FILTER_STRINGS);
+    private static final List<String> commentsCarouselAllowlist =
+            Utils.getFilterStrings(Settings.HIDE_COMMENTS_CAROUSEL_ALLOWLIST_STRINGS);
     private static final DiscoveredNames commentsCarouselNames =
             new DiscoveredNames(Settings.HIDE_COMMENTS_CAROUSEL_FILTER_STRINGS_DISCOVERED);
 
@@ -608,6 +610,7 @@ public class CommentsFilter extends Filter {
             final boolean hideTopics = Settings.HIDE_COMMENTS_TOPICS.get();
             // The titles are also read while none is filtered, so the filter can list them.
             final boolean filterCarousel = Settings.HIDE_COMMENTS_CAROUSEL.get();
+            final boolean allowlist = filterCarousel && Settings.HIDE_COMMENTS_CAROUSEL_ALLOWLIST.get();
             // Every element is parsed here otherwise, on the main thread. The identifiers of the filter bar,
             // the carousel and the replies button are also in the bytes of their element,
             // see FeedVideoCardsPatch.getElementText().
@@ -617,8 +620,9 @@ public class CommentsFilter extends Filter {
                 newElement = CommentsElements.removeTopicsFilter(NewElement.parseFrom(bytes));
             } else if ((hideTopics || filterCarousel) && elementText.contains(VIDEO_METADATA_CAROUSEL_PATH)) {
                 newElement = CommentsElements.filterCarousel(NewElement.parseFrom(bytes), hideTopics,
-                        filterCarousel ? commentsCarouselFilterStrings : Collections.emptyList(),
-                        filterCarousel ? commentsCarouselNames : null);
+                        allowlist ? commentsCarouselAllowlist
+                                : filterCarousel ? commentsCarouselFilterStrings : Collections.emptyList(),
+                        filterCarousel ? commentsCarouselNames : null, allowlist);
             } else if (elementText.contains(VIEW_REPLIES_BUTTON_PATH)) {
                 newElement = CommentsElements.setRepliesCollapse(NewElement.parseFrom(bytes),
                         !Settings.DISABLE_COMMENT_REPLIES_COLLAPSE.get());

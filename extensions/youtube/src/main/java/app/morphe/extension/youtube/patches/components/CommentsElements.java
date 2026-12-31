@@ -197,7 +197,7 @@ final class CommentsElements {
 
     /**
      * Removes the 'Topic' previews from the comment previews of the carousel below the video,
-     * and the carousel items whose title includes any of the hidden titles.
+     * and filters carousel items by title using either a hide list or an allowlist.
      *
      * @return The changed element, or null if nothing is removed.
      */
@@ -205,8 +205,8 @@ final class CommentsElements {
     /**
      * @param titles Saves the titles of the carousel, or null to not save them.
      */
-    static NewElement filterCarousel(NewElement element, boolean hideTopicPreviews, List<String> hiddenTitles,
-                                     @Nullable DiscoveredNames titles) {
+    static NewElement filterCarousel(NewElement element, boolean hideTopicPreviews, List<String> filterTitles,
+                                     @Nullable DiscoveredNames titles, boolean allowlist) {
         Model model = element.getType().getComponentType().getModel();
         if (!model.hasVideoMetadataCarouselModel()) {
             return null;
@@ -226,7 +226,9 @@ final class CommentsElements {
             }
         }
 
-        if (!hiddenTitles.isEmpty() || titles != null) {
+        if (allowlist || !filterTitles.isEmpty() || titles != null) {
+            // A title and its corresponding card must be removed together.
+            if (data.getCarouselTitleDatasCount() != data.getCarouselItemDatasCount()) return null;
             // The items and their titles have the same index.
             for (int i = data.getCarouselTitleDatasCount() - 1; i >= 0; i--) {
                 String title = data.getCarouselTitleDatas(i).getTitle();
@@ -235,13 +237,19 @@ final class CommentsElements {
                     titles.add(title);
                 }
 
-                for (String hiddenTitle : hiddenTitles) {
-                    if (title.contains(hiddenTitle)) {
-                        data.removeCarouselItemDatas(i);
-                        data.removeCarouselTitleDatas(i);
-                        modified = true;
+                boolean matches = false;
+                for (String filterTitle : filterTitles) {
+                    if (title.contains(filterTitle)) {
+                        matches = true;
                         break;
                     }
+                }
+                boolean isCommentsCard = data.getCarouselItemDatas(i).getCarouselItemViewModel()
+                        .hasCommentTeaserCarouselItemViewModel();
+                if (allowlist ? !isCommentsCard && !matches && data.getCarouselItemDatasCount() > 1 : matches) {
+                    data.removeCarouselItemDatas(i);
+                    data.removeCarouselTitleDatas(i);
+                    modified = true;
                 }
             }
         }

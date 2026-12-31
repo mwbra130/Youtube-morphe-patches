@@ -1598,6 +1598,10 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
     <string name="morphe_hide_comments_carousel_title">Enable comments carousel filter</string>
     <string name="morphe_hide_comments_carousel_summary">"• Enter a keyword or full name (e.g., Ask, Community, Hype, Listen)
 • Hiding all items hides the entire comments section"</string>
+    <string name="morphe_hide_comments_carousel_allowlist_title">Keep only selected carousel cards</string>
+    <string name="morphe_hide_comments_carousel_allowlist_summary">Keep the comments card and cards matching the allowlist. Ignore the regular carousel hide list while enabled.</string>
+    <string name="morphe_hide_comments_carousel_allowlist_strings_title">Comments carousel allowlist</string>
+    <string name="morphe_hide_comments_carousel_allowlist_strings_summary">Enter a keyword or card title per line to keep additional cards.</string>
     <string name="morphe_hide_comments_carousel_filter_strings_title">Comments carousel filter</string>
     <string name="morphe_hide_comments_carousel_filter_strings_summary">Comments carousel items to hide</string>
     <string name="morphe_hide_comments_channel_guidelines_title">Hide channel guidelines</string>

@@ -770,6 +770,8 @@ public class Settings extends SharedYouTubeSettings {
     // Comments (Player)
     public static final BooleanSetting DISABLE_COMMENT_REPLIES_COLLAPSE = new BooleanSetting("morphe_disable_comment_replies_collapse", FALSE, true);
     public static final BooleanSetting HIDE_COMMENTS_CAROUSEL = new BooleanSetting("morphe_hide_comments_carousel", FALSE);
+    public static final BooleanSetting HIDE_COMMENTS_CAROUSEL_ALLOWLIST = new BooleanSetting("morphe_hide_comments_carousel_allowlist", FALSE, true, parent(HIDE_COMMENTS_CAROUSEL));
+    public static final StringSetting HIDE_COMMENTS_CAROUSEL_ALLOWLIST_STRINGS = new StringSetting("morphe_hide_comments_carousel_allowlist_strings", "", true, parent(HIDE_COMMENTS_CAROUSEL_ALLOWLIST));
     public static final StringSetting HIDE_COMMENTS_CAROUSEL_FILTER_STRINGS = new StringSetting("morphe_hide_comments_carousel_filter_strings", "", true, parent(HIDE_COMMENTS_CAROUSEL));
     public static final StringSetting HIDE_COMMENTS_CAROUSEL_FILTER_STRINGS_DISCOVERED = new StringSetting("morphe_hide_comments_carousel_filter_strings_discovered", "", false, ImportExport.EXCLUDE);
     public static final BooleanSetting HIDE_COMMENTS_BY_MEMBERS_HEADER = new BooleanSetting("morphe_hide_comments_by_members_header", FALSE);
