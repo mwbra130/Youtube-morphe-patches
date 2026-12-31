@@ -82,10 +82,20 @@ public final class SeekbarColorPatch {
 
     private static int loadCustomSeekbarColor() {
         try {
-            final int color = Color.parseColor(Settings.SEEKBAR_CUSTOM_COLOR_PRIMARY.get());
+            String preset = Settings.SEEKBAR_COLOR_PRESET.get();
+            int[] colors = switch (preset) {
+                case "red" -> new int[] {0xFFF44336, 0xFFFF7043};
+                case "blue" -> new int[] {0xFF2196F3, 0xFF03A9F4};
+                case "teal" -> new int[] {0xFF009688, 0xFF4DB6AC};
+                case "purple" -> new int[] {0xFF9C27B0, 0xFFBA68C8};
+                case "amber" -> new int[] {0xFFFFC107, 0xFFFF9800};
+                case "white" -> new int[] {0xFFFFFFFF, 0xFFFFFFFF};
+                default -> null;
+            };
+            final int color = colors == null ? Color.parseColor(Settings.SEEKBAR_CUSTOM_COLOR_PRIMARY.get()) : colors[0];
             Color.colorToHSV(color, customSeekbarColorHSV);
             customSeekbarColorGradient[0] = color;
-            customSeekbarColorGradient[1] = Color.parseColor(Settings.SEEKBAR_CUSTOM_COLOR_ACCENT.get());
+            customSeekbarColorGradient[1] = colors == null ? Color.parseColor(Settings.SEEKBAR_CUSTOM_COLOR_ACCENT.get()) : colors[1];
 
             return color;
         } catch (Exception ex) {

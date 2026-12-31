@@ -1547,4 +1547,22 @@
         <item>custom</item>
         <item>ambient</item>
     </string-array>
+    <string-array name="morphe_seekbar_color_preset_entries">
+        <item>@string/morphe_seekbar_color_preset_entry_custom</item>
+        <item>@string/morphe_seekbar_color_preset_entry_red</item>
+        <item>@string/morphe_seekbar_color_preset_entry_blue</item>
+        <item>@string/morphe_seekbar_color_preset_entry_teal</item>
+        <item>@string/morphe_seekbar_color_preset_entry_purple</item>
+        <item>@string/morphe_seekbar_color_preset_entry_amber</item>
+        <item>@string/morphe_seekbar_color_preset_entry_white</item>
+    </string-array>
+    <string-array name="morphe_seekbar_color_preset_entry_values" translatable="false">
+        <item>custom</item>
+        <item>red</item>
+        <item>blue</item>
+        <item>teal</item>
+        <item>purple</item>
+        <item>amber</item>
+        <item>white</item>
+    </string-array>
 </resources>
