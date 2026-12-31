@@ -369,6 +369,8 @@ public class Settings extends SharedYouTubeSettings {
 
     // Keyword filter (Feed)
     public static final BooleanSetting HIDE_KEYWORD_CONTENT_COMMENTS = new BooleanSetting("morphe_hide_keyword_content_comments", FALSE);
+    public static final BooleanSetting HIDE_KEYWORD_CONTENT_SEPARATE_COMMENTS = new BooleanSetting("morphe_hide_keyword_content_separate_comments", FALSE, parent(HIDE_KEYWORD_CONTENT_COMMENTS));
+    public static final StringSetting HIDE_KEYWORD_CONTENT_COMMENT_PHRASES = new StringSetting("morphe_hide_keyword_content_comment_phrases", "", parent(HIDE_KEYWORD_CONTENT_SEPARATE_COMMENTS));
     public static final BooleanSetting HIDE_KEYWORD_CONTENT_HOME = new BooleanSetting("morphe_hide_keyword_content_home", FALSE);
     public static final BooleanSetting HIDE_KEYWORD_CONTENT_POSTS = new BooleanSetting("morphe_hide_keyword_content_posts", FALSE);
     public static final BooleanSetting HIDE_KEYWORD_CONTENT_SEARCH = new BooleanSetting("morphe_hide_keyword_content_search", FALSE);

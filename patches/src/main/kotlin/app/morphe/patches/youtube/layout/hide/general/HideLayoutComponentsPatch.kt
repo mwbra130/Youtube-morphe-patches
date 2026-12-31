@@ -405,6 +405,8 @@ val hideLayoutComponentsPatch = patch(
                         )
                     ),
                     TextPreference("morphe_hide_keyword_content_phrases", inputType = InputType.TEXT_MULTI_LINE),
+                    SwitchPreference("morphe_hide_keyword_content_separate_comments", summary = true),
+                    TextPreference("morphe_hide_keyword_content_comment_phrases", inputType = InputType.TEXT_MULTI_LINE),
                     PreferenceCategory(
                         key = "morphe_hide_keyword_content_stats_category",
                         titleKey = "morphe_hide_stats_category_title",
