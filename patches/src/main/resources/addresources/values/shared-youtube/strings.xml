@@ -618,6 +618,8 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <!-- 'Discord Rich Presence' is the name of a Discord feature. -->
     <string name="morphe_discord_rpc_screen_title">Discord Rich Presence</string>
     <string name="morphe_discord_rpc_enabled_title">Enable Discord Rich Presence</string>
+    <string name="morphe_discord_rpc_excluded_authors_title">Excluded channels and artists</string>
+    <string name="morphe_discord_rpc_excluded_authors_summary">Enter one exact channel or artist name per line. Matching tracks are not displayed in Discord. Changes apply on the next track.</string>
     <string name="morphe_discord_rpc_account_title">Discord account</string>
     <string name="morphe_discord_rpc_account_login_failed">Could not log in to Discord: %s</string>
     <string name="morphe_discord_rpc_account_no_browser">Could not log in to Discord, no web browser is installed</string>

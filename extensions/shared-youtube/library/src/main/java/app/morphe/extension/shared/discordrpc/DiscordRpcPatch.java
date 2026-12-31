@@ -111,8 +111,21 @@ public final class DiscordRpcPatch {
         Utils.verifyOnMainThread();
         DiscordRpcManager current = getManager();
         if (current != null) {
-            current.onTrackChanged(track);
+            if (isExcludedAuthor(track.author)) {
+                current.clearPresence();
+            } else {
+                current.onTrackChanged(track);
+            }
         }
+    }
+
+    private static boolean isExcludedAuthor(String author) {
+        if (author == null || author.isBlank()) return false;
+        String excluded = SharedYouTubeSettings.DISCORD_RPC_EXCLUDED_AUTHORS.get();
+        for (String name : excluded.split("\\R")) {
+            if (!name.isBlank() && name.strip().equalsIgnoreCase(author.strip())) return true;
+        }
+        return false;
     }
 
     /**
