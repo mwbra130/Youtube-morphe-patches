@@ -195,6 +195,8 @@ public final class ShortsFilter extends Filter {
     private final ByteArrayFilterGroup regularVideoThumbnailBuffer;
     private final StringFilterGroup joinButton;
     private final StringFilterGroup reelCarousel;
+    private final StringFilterGroup trendLabel;
+    private final ByteArrayFilterGroup trendLabelBuffer;
     private final ByteArrayFilterGroupList reelCarouselBuffer = new ByteArrayFilterGroupList();
     private final ByteArrayFilterGroup searchResultsBuffer;
     private final StringFilterGroup shelfHeaderIdentifier;
@@ -318,6 +320,16 @@ public final class ShortsFilter extends Filter {
                 // Preview comment that can popup while a Short is playing.
                 // Uses no bundled icons, and instead the users profile photo is shown.
                 "participation_bar.e"
+        );
+
+        trendLabel = new StringFilterGroup(
+                Settings.HIDE_SHORTS_TREND_LABELS,
+                "|button_inner.e"
+        );
+        trendLabelBuffer = new ByteArrayFilterGroup(
+                null,
+                "yt_outline_experimental_trending",
+                "\003New"
         );
 
         reelCarousel = new StringFilterGroup(
@@ -537,6 +549,7 @@ public final class ShortsFilter extends Filter {
                 likeFountain,
                 pausedOverlayButtons,
                 previewComment,
+                trendLabel,
                 reelCarousel,
                 reelSoundMetadata,
                 saveButton,
@@ -609,6 +622,13 @@ public final class ShortsFilter extends Filter {
                 // Selectively filter to avoid false positive filtering of other subscribe/join buttons.
                 return Utils.startsWith(path, REEL_CHANNEL_BAR_PATH) || Utils.startsWith(path, REEL_METAPANEL_PATH)
                         || Utils.startsWith(path, REEL_PLAYER_OVERLAY_PATH);
+            }
+
+            if (matchedGroup == trendLabel) {
+                return Utils.startsWith(path, REEL_PLAYER_OVERLAY_PATH)
+                        && Utils.contains(path, REEL_METAPANEL_PATH)
+                        && Utils.contains(path, "reel_carousel.e")
+                        && trendLabelBuffer.check(buffer).isFiltered();
             }
 
             if (matchedGroup == reelCarousel) {
