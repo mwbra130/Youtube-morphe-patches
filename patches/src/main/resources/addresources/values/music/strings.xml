@@ -758,6 +758,8 @@ The database is licensed under the ODC Open Database License (ODbL). Entries fro
     <string name="morphe_music_animated_artwork_priority_entry_yandex_music">Yandex Music</string>
     <string name="morphe_music_glass_action_buttons_title">Glass action buttons</string>
     <string name="morphe_music_glass_action_buttons_summary">Shows the action buttons of the player, such as like and share, with a glass style, so they stay readable over animated artwork</string>
+    <string name="morphe_music_animated_artwork_keep_screen_on_title">Keep screen on during animated artwork</string>
+    <string name="morphe_music_animated_artwork_keep_screen_on_summary">Prevents screen timeout while animated artwork is visible and playing. Normal screen timeout resumes when the artwork stops or is hidden.</string>
     <string name="morphe_music_sharp_album_art_corners_title">Sharp album art corners</string>
     <string name="morphe_music_sharp_album_art_corners_summary">Shows the album art of the player with square corners instead of rounded corners</string>
     <string name="morphe_music_fullscreen_animated_player_title">Full-screen player</string>

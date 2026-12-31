@@ -91,6 +91,7 @@ val animatedArtworkPatch = patch(
                         sorting = Sorting.UNSORTED,
                         preferences = setOf(
                             SwitchPreference("morphe_music_fullscreen_animated_player", summary = true),
+                            SwitchPreference("morphe_music_animated_artwork_keep_screen_on", summary = true),
                             SwitchPreference("morphe_music_fullscreen_exclude_apple_artwork", summary = true),
                             SwitchPreference("morphe_music_fullscreen_hide_status_bar", summary = true)
                         )
