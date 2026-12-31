@@ -43,7 +43,7 @@ private val QUEUE_INTERFACE = "${EXTENSION_TYPE.removeSuffix(";")}\$QueueBehavio
 @Suppress("unused")
 val compactPlayerLayoutPatch = patch(
     name = "Custom player layout",
-    description = "Adds independent options to reposition player actions, show a playlist button by the song title, add shortcuts to the queue or lyrics below the controls, and restyle the player like Spotify."
+    description = "Repositions player actions and adds a scrollable portrait player with inline lyrics and a queue shortcut."
 ) {
     dependsOn(
         sharedExtensionPatch,

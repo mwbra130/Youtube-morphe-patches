@@ -15,20 +15,10 @@ import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.RectF;
 import android.graphics.Outline;
-import android.graphics.PorterDuff;
-import android.graphics.RenderEffect;
-import android.graphics.Shader;
 import android.os.Build;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
@@ -63,7 +53,7 @@ import java.util.Map;
 
 import app.morphe.extension.music.patches.lyrics.LyricsManager;
 import app.morphe.extension.music.patches.lyrics.ui.LyricsPanelInstaller;
-import app.morphe.extension.music.patches.lyrics.ui.LyricsPanelView;
+
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.CommandResolvers;
 import app.morphe.extension.music.shared.PlayerActionBar;
@@ -90,10 +80,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     private static final int QUEUE_COLLAPSED_STATE = 4;
     private static final int QUEUE_HIDDEN_STATE = 5;
     private static final int QUEUE_HALF_EXPANDED_STATE = 6;
-    private static final int SPOTIFY_GREEN = 0xFF1ED760;
-    private static final int SPOTIFY_MUTED = 0xFFB3B3B3;
-    private static final int SPOTIFY_BASE = 0xFF121212;
-    private static final int SPOTIFY_FALLBACK = 0xFF191414;
+    private static final int PLAYER_ACCENT = 0xFFFF3355;
+
+    private static final int PLAYER_BASE = 0xFF101010;
+    private static final int PLAYER_FALLBACK = 0xFF252525;
 
     public interface QueueBehavior {
         void patch_setState(int state);
@@ -105,7 +95,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     public static int queuePeekHeight(int height) {
-        return Settings.COMPACT_PLAYER_QUEUE.get() ? 0 : height;
+        return Settings.COMPACT_PLAYER_QUEUE.get() || immersive() ? 0 : height;
     }
     private static final ByteArrayFilterGroup ACTION_BAR_TEMPLATE = new ByteArrayFilterGroup(
             null, "video_action_bar.e");
@@ -177,22 +167,14 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     @Nullable private LinearLayout contextLayout;
     @Nullable private TextView contextName;
     @Nullable private LinearLayout lyricPreview;
-    @Nullable private ImageView canvasBackground;
-    @Nullable private Bitmap canvasFor;
+
     @Nullable private TextView switchPill;
     @Nullable private View nativePill;
     @Nullable private TextView lyricsShare;
-    @Nullable private ToggleGlyphView shuffleProxy;
-    @Nullable private ToggleGlyphView repeatProxy;
     @Nullable private TextView contextLabel;
-    @Nullable private ImageView titleThumbnail;
-    @Nullable private Bitmap lastArtwork;
-    @Nullable private View progressThumb;
-    private boolean dumpedHierarchy;
+
     private boolean queueOpenedByIcon;
     private boolean loggedQueueLock;
-    private boolean loggedProxyBounds;
-    private boolean loggedThumbBounds;
     @Nullable private Object lockedBehavior;
     @Nullable private Field draggableField;
     @Nullable private Method setDraggableMethod;
@@ -207,8 +189,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     @Nullable private LinearLayout titleInner;
     @Nullable private View playlistArtist;
     @Nullable private LinearLayout.LayoutParams originalArtistParams;
-    private int extractedColor = SPOTIFY_FALLBACK;
-    private String currentLyricLine = "";
+    private int extractedColor = PLAYER_FALLBACK;
     @Nullable private Bitmap extractedFor;
     private final Map<View, Original> originals = new IdentityHashMap<>();
 
@@ -226,7 +207,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         setOrientation(VERTICAL);
     }
 
-    private static boolean spotify() {
+    private static boolean immersive() {
         return Settings.SPOTIFY_PLAYER.get();
     }
 
@@ -234,7 +215,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         return Settings.COMPACT_PLAYER_SHARE.get() || Settings.COMPACT_PLAYER_QUEUE.get()
                 || Settings.COMPACT_PLAYER_DEVICES.get() || Settings.COMPACT_PLAYER_PLAYLIST.get()
                 || Settings.COMPACT_PLAYER_LYRICS.get() || Settings.COMPACT_PLAYER_COLLAPSE_EMPTY.get()
-                || Settings.HIDE_UP_NEXT_PANEL.get() || spotify();
+                || Settings.HIDE_UP_NEXT_PANEL.get() || immersive();
     }
 
     @Override
@@ -248,6 +229,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
 
     @Override
     protected void onDetachedFromWindow() {
+        stopScroll();
         if (getViewTreeObserver().isAlive()) {
             getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
         }
@@ -259,8 +241,11 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     private void scheduleRefresh() {
-        removeCallbacks(refresh);
-        post(refresh);
+        // Styling itself requests layout. Do not feed it back into every frame.
+        if (!loggedPlayer) {
+            removeCallbacks(refresh);
+            post(refresh);
+        }
     }
 
     private static int id(String name) {
@@ -332,8 +317,11 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     private boolean expandQueue(View sheet) {
         try {
             if (behaviorOf(sheet) instanceof QueueBehavior behavior) {
-                queueOpenedByIcon = true;
-                setQueueDraggable(behavior, true);
+                if (scroll != null) scroll.reset();
+                if (scroll == null) {
+                    queueOpenedByIcon = true;
+                    setQueueDraggable(behavior, true);
+                }
                 behavior.patch_setState(QUEUE_EXPANDED_STATE);
                 return true;
             }
@@ -344,7 +332,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     private static boolean queueLockWanted() {
-        return spotify() || Settings.HIDE_UP_NEXT_PANEL.get()
+        return immersive() || Settings.HIDE_UP_NEXT_PANEL.get()
                 || Settings.COMPACT_PLAYER_QUEUE.get();
     }
 
@@ -377,9 +365,13 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                             || Modifier.isFinal(field.getModifiers())) continue;
                     field.setAccessible(true);
                     boolean original = field.getBoolean(behavior);
-                    field.setBoolean(behavior, !original);
-                    boolean flipped = (Boolean) isDraggableMethod.invoke(behavior);
-                    field.setBoolean(behavior, original);
+                    boolean flipped;
+                    try {
+                        field.setBoolean(behavior, !original);
+                        flipped = (Boolean) isDraggableMethod.invoke(behavior);
+                    } finally {
+                        field.setBoolean(behavior, original);
+                    }
                     if (flipped != before) {
                         draggableField = field;
                         break;
@@ -453,7 +445,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                     loggedQueueLock = true;
                     Boolean draggable = queueDraggable(behavior);
                     int lockedState = state;
-                    Logger.printDebug(() -> "SpotifyDump queueLock state=" + lockedState
+                    Logger.printDebug(() -> "Player queueLock state=" + lockedState
                             + " locked=" + locked + " draggable=" + draggable
                             + " field=" + (draggableField == null ? "none" : draggableField.getName())
                             + " setter=" + (setDraggableMethod != null));
@@ -549,6 +541,11 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 return;
             }
 
+            if (scroll != null && scroll.page == page
+                    && (scroll.dragging || !scroll.fling.isFinished())) {
+                postDelayed(refresh, REFRESH_MS);
+                return;
+            }
             if (!loggedPlayer) {
                 loggedPlayer = true;
                 Logger.printDebug(() -> "Custom player layout: full player found");
@@ -558,12 +555,12 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             View title = metadata == null ? null : findId(metadata, "title");
             View artist = metadata == null ? null
                     : findId(metadata, "artist", "subtitle", "artist_name");
-            final boolean wantShare = Settings.COMPACT_PLAYER_SHARE.get() || spotify();
-            final boolean wantQueue = Settings.COMPACT_PLAYER_QUEUE.get() || spotify();
-            final boolean wantDevices = Settings.COMPACT_PLAYER_DEVICES.get() || spotify();
-            final boolean wantPlaylist = Settings.COMPACT_PLAYER_PLAYLIST.get() || spotify();
+            final boolean wantShare = Settings.COMPACT_PLAYER_SHARE.get() || immersive();
+            final boolean wantQueue = Settings.COMPACT_PLAYER_QUEUE.get() || immersive();
+            final boolean wantDevices = Settings.COMPACT_PLAYER_DEVICES.get() || immersive();
+            final boolean wantPlaylist = Settings.COMPACT_PLAYER_PLAYLIST.get() || immersive();
             View sheet = findId(page, "player_bottom_sheet");
-            lockQueueSheet(sheet);
+            if (!immersive() || page.getWidth() > page.getHeight()) lockQueueSheet(sheet);
             ActionTitles titles = actionTitles;
 
             View nativeShare = null;
@@ -592,7 +589,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                     && (nativeShare != null || shareCommand != null || !VideoInformation.getVideoId().isEmpty());
             final boolean canQueue = wantQueue && canExpandQueue(sheet);
             final boolean wantsToolbar = canShare || nativeCast != null || canQueue;
-            final boolean wantsLyrics = Settings.COMPACT_PLAYER_LYRICS.get() || spotify();
+            final boolean wantsLyrics = Settings.COMPACT_PLAYER_LYRICS.get() || immersive();
             ensurePanel();
             View shareSource = canShare ? nativeShare : null;
             View castSource = nativeCast;
@@ -630,12 +627,13 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             } else {
                 removePlaylist();
             }
-            if (spotify()) {
+            if (immersive()) {
                 stylePlayer(page, metadata, title, artist, sheet);
             } else {
                 restoreStyled();
             }
             stylePanel();
+            if (immersive()) updateScroll(page, sheet);
 
             View finalShare = shareSource;
             View finalPlaylist = playlistSource;
@@ -715,18 +713,14 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         bottomRow.addView(expand, new LinearLayout.LayoutParams(-2, -2));
         bottomRow.setFocusable(true);
         bottomRow.setContentDescription(str(PREFIX + "lyrics_gesture"));
-        bottomRow.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
-        bottomRow.setOnLongClickListener(view -> {
-            ViewGroup page = PlayerPage.find(this);
-            if (page != null) dumpHierarchy(page);
-            return true;
-        });
+        bottomRow.setOnClickListener(view -> openLyrics());
         bottomRow.setOnTouchListener(new OnTouchListener() {
             private float downX;
             private float downY;
 
             @Override
             public boolean onTouch(View view, MotionEvent event) {
+                if (scroll != null) return false;
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN -> {
                         downX = event.getRawX();
@@ -784,7 +778,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             titleRow.setGravity(Gravity.CENTER_VERTICAL);
             column.removeView(title);
             column.addView(titleRow, index, new LinearLayout.LayoutParams(-1, -2));
-            if (spotify() && artist != null && artist.getParent() == column
+            if (immersive() && artist != null && artist.getParent() == column
                     && artist.getLayoutParams() instanceof LinearLayout.LayoutParams artistParams) {
                 playlistArtist = artist;
                 originalArtistParams = new LinearLayout.LayoutParams(artistParams);
@@ -836,10 +830,11 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     private void addIcon(TextView button, String name, int sizeDp) {
-        final int res = name.startsWith("@android:")
-                ? getResources().getIdentifier(name.substring(9), "drawable", "android")
-                : ResourceUtils.getIdentifier(ResourceType.DRAWABLE, name);
-        if (res == 0) return;
+        final int res = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, name);
+        if (res == 0) {
+            if (button.getCompoundDrawablesRelative()[0] == null) button.setText(button.getContentDescription());
+            return;
+        }
         Drawable icon = getContext().getDrawable(res);
         if (icon == null) return;
         icon = icon.mutate();
@@ -852,15 +847,16 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     private void styleCircleButton(TextView button, String icon) {
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(spotify() ? darken(cardColor(extractedColor), 0.55f) : 0x33FFFFFF);
+        circle.setColor(immersive() ? darken(cardColor(extractedColor), 0.55f) : 0x33FFFFFF);
         button.setBackground(circle);
         button.setGravity(Gravity.CENTER);
+        button.setPadding(Dim.dp(13), 0, Dim.dp(13), 0);
         addIcon(button, icon, 18);
         button.setCompoundDrawablePadding(0);
         ViewGroup.LayoutParams params = button.getLayoutParams();
         if (params != null) {
-            params.width = Dim.dp(spotify() ? 32 : 36);
-            params.height = Dim.dp(spotify() ? 32 : 36);
+            params.width = Dim.dp(immersive() ? 44 : 36);
+            params.height = Dim.dp(immersive() ? 44 : 36);
             if (params instanceof ViewGroup.MarginLayoutParams margin) {
                 margin.leftMargin = Dim.dp(8);
             }
@@ -1018,15 +1014,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     private void restoreStyled() {
+        stopScroll();
         detach(contextLayout);
         detach(lyricPreview);
-        detach(canvasBackground);
-        canvasFor = null;
         detach(switchPill);
-        detach(shuffleProxy);
-        detach(repeatProxy);
-        detach(progressThumb);
-        detach(titleThumbnail);
         restoreStatusBar();
         originals.forEach((view, original) -> {
             ViewGroup.LayoutParams params = view.getLayoutParams();
@@ -1089,57 +1080,48 @@ public final class CompactPlayerLayoutView extends LinearLayout {
 
     private void stylePanel() {
         if (panel == null) return;
-        final boolean spotify = spotify();
-        final int side = Dim.dp(spotify ? 20 : 12);
+        final boolean immersive = immersive();
+        final int side = Dim.dp(immersive ? 16 : 12);
         panel.setPadding(side, 0, side, 0);
         if (toolbar != null) {
             ViewGroup.LayoutParams toolbarParams = toolbar.getLayoutParams();
-            toolbarParams.height = Dim.dp(spotify ? 44 : BUTTON_HEIGHT_DP);
+            toolbarParams.height = Dim.dp(immersive ? 48 : BUTTON_HEIGHT_DP);
             toolbar.setLayoutParams(toolbarParams);
         }
-        if (spotify) {
-            if (devices != null) addIcon(devices, "yt_outline_speaker_vd_theme_24", 22);
-            if (share != null) addIcon(share, "@android:ic_menu_share", 22);
-            if (queue != null) { queue.setCompoundDrawablesRelative(null, null, null, null); queue.setText("\u2630"); queue.setTextSize(20); }
-        }
-        float alpha = spotify ? 0.9f : 1f;
+        float alpha = immersive ? 0.9f : 1f;
         if (devices != null) devices.setAlpha(alpha);
         if (queue != null) queue.setAlpha(alpha);
         if (share != null) share.setAlpha(alpha);
         if (bottomRow == null || bottomRowLabel == null) return;
         GradientDrawable background = new GradientDrawable();
-        if (spotify) {
+        if (immersive) {
             float r = Dim.dp(18);
             background.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         } else {
             background.setCornerRadius(Dim.dp(12));
         }
-        background.setColor(spotify ? cardColor(extractedColor) : 0x16FFFFFF);
+        background.setColor(immersive ? cardColor(extractedColor) : 0x16FFFFFF);
         bottomRow.setBackground(background);
-        bottomRow.setPadding(Dim.dp(spotify ? 16 : 12), 0, Dim.dp(spotify ? 16 : 12), 0);
+        bottomRow.setPadding(Dim.dp(immersive ? 16 : 12), 0, Dim.dp(immersive ? 16 : 12), 0);
         ViewGroup.LayoutParams params = bottomRow.getLayoutParams();
-        final boolean hasLine = false;
-        params.height = Dim.dp(spotify ? 40 : BOTTOM_ROW_HEIGHT_DP);
+        params.height = Dim.dp(immersive ? 56 : BOTTOM_ROW_HEIGHT_DP);
         bottomRow.setLayoutParams(params);
-        bottomRowLabel.setTextSize(spotify ? 16 : 14);
-        bottomRowLabel.setTypeface(spotify ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        bottomRowLabel.setSingleLine(!hasLine);
-        bottomRowLabel.setMaxLines(hasLine ? 3 : 1);
-        setText(bottomRowLabel, hasLine
-                ? str(PREFIX + "lyrics_action") + "\n" + currentLyricLine
-                : str(PREFIX + "lyrics_action"));
+        bottomRowLabel.setTextSize(immersive ? 16 : 14);
+        bottomRowLabel.setTypeface(immersive ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         if (lyricsShare != null) {
-            lyricsShare.setVisibility(spotify ? VISIBLE : GONE);
-            if (spotify) {
-                styleLyricsCircle(lyricsShare, true);
+            lyricsShare.setVisibility(immersive ? VISIBLE : GONE);
+            if (immersive) {
+                styleCircleButton(lyricsShare, "yt_outline_experimental_share_vd_theme_24");
                 lyricsShare.setOnClickListener(view -> shareCurrentTrack());
             }
         }
         if (expandIcon != null) {
             expandIcon.setVisibility(VISIBLE);
-            if (spotify) {
-                styleLyricsCircle(expandIcon, false);
-                expandIcon.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
+            if (immersive) {
+                expandIcon.setContentDescription(str(PREFIX + "lyrics_open"));
+                expandIcon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+                styleCircleButton(expandIcon, "yt_outline_experimental_chevron_up_vd_theme_24");
+                expandIcon.setOnClickListener(view -> openLyrics());
             } else {
                 expandIcon.setBackground(null);
                 addIcon(expandIcon, "yt_outline_experimental_chevron_up_vd_theme_24");
@@ -1147,93 +1129,9 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         }
     }
 
-
-    // Spotify tinted circles with glyphs drawn centered in the circle bounds;
-    // compound drawables / text glyphs sat off-center on device.
-    private void styleLyricsCircle(TextView button, boolean share) {
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(darken(cardColor(extractedColor), 0.55f));
-        button.setBackground(circle);
-        button.setText("");
-        button.setCompoundDrawablesRelative(null, null, null, null);
-        button.setPadding(0, 0, 0, 0);
-        button.setMinWidth(0);
-        button.setMinimumWidth(0);
-        button.setMinHeight(0);
-        button.setMinimumHeight(0);
-        button.setGravity(Gravity.CENTER);
-        button.setForeground(new LyricsGlyphDrawable(share));
-        ViewGroup.LayoutParams params = button.getLayoutParams();
-        if (params != null) {
-            params.width = Dim.dp(34);
-            params.height = Dim.dp(34);
-            if (params instanceof LinearLayout.LayoutParams linear) {
-                linear.gravity = Gravity.CENTER_VERTICAL;
-                linear.leftMargin = Dim.dp(8);
-            }
-            button.setLayoutParams(params);
-        }
-    }
-
-    private static final class LyricsGlyphDrawable extends Drawable {
-        private final boolean share;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        LyricsGlyphDrawable(boolean share) {
-            this.share = share;
-            paint.setColor(Color.WHITE);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            float cx = getBounds().exactCenterX();
-            float cy = getBounds().exactCenterY();
-            float r = Dim.dp(8);
-            paint.setStrokeWidth(Dim.dp(1.8f));
-            if (share) {
-                float left = cx - r * 0.75f;
-                float right = cx + r * 0.75f;
-                paint.setStyle(Paint.Style.STROKE);
-                canvas.drawLine(left, cy, right, cy - r * 0.8f, paint);
-                canvas.drawLine(left, cy, right, cy + r * 0.8f, paint);
-                paint.setStyle(Paint.Style.FILL);
-                canvas.drawCircle(left, cy, Dim.dp(2.6f), paint);
-                canvas.drawCircle(right, cy - r * 0.8f, Dim.dp(2.6f), paint);
-                canvas.drawCircle(right, cy + r * 0.8f, Dim.dp(2.6f), paint);
-            } else {
-                paint.setStyle(Paint.Style.STROKE);
-                Path arrow = new Path();
-                arrow.moveTo(cx - r * 0.7f, cy + r * 0.7f);
-                arrow.lineTo(cx + r * 0.7f, cy - r * 0.7f);
-                arrow.moveTo(cx - r * 0.05f, cy - r * 0.7f);
-                arrow.lineTo(cx + r * 0.7f, cy - r * 0.7f);
-                arrow.lineTo(cx + r * 0.7f, cy + r * 0.05f);
-                canvas.drawPath(arrow, paint);
-            }
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(@Nullable android.graphics.ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return android.graphics.PixelFormat.TRANSLUCENT;
-        }
-    }
-
     private void stylePlaylist(boolean saved) {
         if (playlist == null) return;
-        if (!spotify()) {
+        if (!immersive()) {
             playlist.setTextSize(24);
             playlist.setTextColor(Color.WHITE);
             playlist.setTypeface(Typeface.DEFAULT);
@@ -1243,7 +1141,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (saved) {
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(SPOTIFY_GREEN);
+            circle.setColor(PLAYER_ACCENT);
             playlist.setBackground(circle);
             playlist.setTextColor(Color.BLACK);
             playlist.setTextSize(16);
@@ -1273,7 +1171,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         playlist.bringToFront();
         playlist.setLayoutParams(params);
     }
-
 
     // Artist must share the title column right of the thumbnail. On device
     // the artist stayed in the outer column (under the thumbnail) because
@@ -1317,39 +1214,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         }
     }
 
-    private void styleTitleThumbnail() {
-        if (titleRow == null) return;
-        if (titleThumbnail == null) {
-            titleThumbnail = new ImageView(getContext());
-            titleThumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            titleThumbnail.setClipToOutline(true);
-            titleThumbnail.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Dim.dp(4));
-                }
-            });
-            titleThumbnail.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-        if (titleThumbnail.getParent() != titleRow) {
-            detach(titleThumbnail);
-            LinearLayout.LayoutParams params =
-                    new LinearLayout.LayoutParams(Dim.dp(56), Dim.dp(56));
-            params.gravity = Gravity.CENTER_VERTICAL;
-            params.rightMargin = Dim.dp(12);
-            titleRow.addView(titleThumbnail, 0, params);
-        }
-        if (lastArtwork != null) titleThumbnail.setImageBitmap(lastArtwork);
-        titleThumbnail.setVisibility(lastArtwork == null ? GONE : VISIBLE);
-    }
-
     private void stylePlayer(ViewGroup page, @Nullable View metadata, @Nullable View title,
                              @Nullable View artist, @Nullable View sheet) {
-        Bitmap artwork = styleArtwork(page);
-        lastArtwork = artwork;
-        styleCanvas(page, artwork);
+        styleArtwork(page);
         alignTitleArtist(title, artist);
-        styleTitleThumbnail();
         styleStatusBar();
         styleContext(page, title, artist, sheet);
         styleHeader(page);
@@ -1400,14 +1268,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         styleLyricPreview(metadata, title);
         styleSwitchPill(page, metadata, title);
         closeDeadGap(page, metadata, title);
-        styleToggleProxies(page);
         tightenArtistProgress(page, artist);
-        styleDeviceSheet();
-        styleExpandedLyrics(page);
-        if (!dumpedHierarchy) {
-            dumpedHierarchy = true;
-            dumpHierarchy(page);
-        }
     }
 
     private static int[] locationIn(View view, View ancestor) {
@@ -1416,7 +1277,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         view.getLocationInWindow(viewLocation);
         ancestor.getLocationInWindow(ancestorLocation);
         return new int[]{viewLocation[0] - ancestorLocation[0],
-                viewLocation[1] - ancestorLocation[1]};
+                viewLocation[1] - ancestorLocation[1] + ancestor.getScrollY()};
     }
 
     private static void unclipAncestors(View view, View stop) {
@@ -1560,39 +1421,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         return null;
     }
 
-    private void styleCanvas(ViewGroup page, @Nullable Bitmap bitmap) {
-        if (bitmap == null || bitmap.isRecycled()
-                || !(page instanceof FrameLayout || page instanceof RelativeLayout)) return;
-        if (canvasBackground == null) {
-            canvasBackground = new ImageView(getContext());
-            canvasBackground.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            canvasBackground.setAlpha(0.32f);
-            ColorMatrix canvasMatrix = new ColorMatrix();
-            canvasMatrix.setSaturation(0.45f);
-            ColorMatrix canvasDark = new ColorMatrix(new float[]{
-                    0.55f, 0, 0, 0, 0, 0, 0.55f, 0, 0, 0,
-                    0, 0, 0.55f, 0, 0, 0, 0, 0, 1, 0});
-            canvasMatrix.postConcat(canvasDark);
-            canvasBackground.setColorFilter(new ColorMatrixColorFilter(canvasMatrix));
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                canvasBackground.setRenderEffect(
-                        RenderEffect.createBlurEffect(90f, 90f, Shader.TileMode.CLAMP));
-            }
-            canvasBackground.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-        if (canvasFor != bitmap) {
-            canvasFor = bitmap;
-            canvasBackground.setImageBitmap(bitmap);
-        }
-        if (canvasBackground.getParent() != page) {
-            detach(canvasBackground);
-            ViewGroup.LayoutParams params = page instanceof FrameLayout
-                    ? new FrameLayout.LayoutParams(-1, -1)
-                    : new RelativeLayout.LayoutParams(-1, -1);
-            page.addView(canvasBackground, 0, params);
-        }
-    }
-
     private void styleStatusBar() {
         Activity activity = activityOf(getContext());
         if (activity == null) return;
@@ -1645,23 +1473,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     private void styleToggle(View view) {
-        CharSequence description = view.getContentDescription();
-        final boolean active = view.isSelected() || view.isActivated()
-                || description != null && (description.toString().endsWith(" on")
-                || description.toString().contains("enabled"));
-        styleButton(view, 40, 8, 1f);
-        if (view instanceof ImageView image) {
-            image.setColorFilter(active ? SPOTIFY_GREEN : 0xFFB3B3B3);
-        }
-        if (active) {
-            GradientDrawable dot = new GradientDrawable();
-            dot.setShape(GradientDrawable.OVAL);
-            dot.setColor(SPOTIFY_GREEN);
-            final int side = Dim.dp(17);
-            view.setForeground(new InsetDrawable(dot, side, Dim.dp(34), side, Dim.dp(2)));
-        } else if (originals.containsKey(view)) {
-            view.setForeground(originals.get(view).foreground());
-        }
+        styleButton(view, 48, 12, 1f);
     }
 
     @Nullable
@@ -1670,26 +1482,18 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         for (View view : shownById(page, "player_thumbnail")) {
             if (!(view instanceof ImageView image)) continue;
             snapshot(image);
-            final int target = page.getWidth() - Dim.dp(40);
+            final int target = Math.min(page.getWidth() * 77 / 100, page.getHeight() * 39 / 100);
             ViewGroup.LayoutParams params = image.getLayoutParams();
             if (params != null && target > 0 && image.getParent() instanceof View parent
                     && parent.getWidth() >= target) {
                 params.width = target;
                 params.height = target;
                 if (params instanceof ViewGroup.MarginLayoutParams margin) {
-                    margin.leftMargin = Dim.dp(20);
-                    margin.rightMargin = Dim.dp(20);
+                    margin.leftMargin = margin.rightMargin = (parent.getWidth() - target) / 2;
                 }
                 image.setLayoutParams(params);
             }
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            ColorMatrix artMatrix = new ColorMatrix();
-            artMatrix.setSaturation(0.6f);
-            ColorMatrix artDark = new ColorMatrix(new float[]{
-                    0.72f, 0, 0, 0, 0, 0, 0.72f, 0, 0, 0,
-                    0, 0, 0.72f, 0, 0, 0, 0, 0, 1, 0});
-            artMatrix.postConcat(artDark);
-            image.setColorFilter(new ColorMatrixColorFilter(artMatrix));
             image.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View view, Outline outline) {
@@ -1703,7 +1507,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (pager != null) {
             snapshot(pager);
             ViewGroup.LayoutParams pagerParams = pager.getLayoutParams();
-            final int target = page.getWidth() - Dim.dp(40);
+            final int target = Math.min(page.getWidth() * 77 / 100, page.getHeight() * 39 / 100);
             if (pagerParams != null && target > 0) {
                 pagerParams.height = target;
                 if (pagerParams instanceof ViewGroup.MarginLayoutParams margin) {
@@ -1734,7 +1538,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         snapshot(page);
         final int top = darken(extractedColor, 0.5f);
         GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{top, darken(extractedColor, 0.28f), SPOTIFY_BASE, SPOTIFY_BASE});
+                new int[]{top, darken(extractedColor, 0.28f), PLAYER_BASE, PLAYER_BASE});
         page.setBackground(gradient);
         return bitmap;
     }
@@ -1748,7 +1552,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     private int extractColor(@Nullable Bitmap bitmap) {
-        if (bitmap == null || bitmap.isRecycled()) return SPOTIFY_FALLBACK;
+        if (bitmap == null || bitmap.isRecycled()) return PLAYER_FALLBACK;
         if (bitmap == extractedFor) return extractedColor;
         try {
             Bitmap small = Bitmap.createScaledBitmap(bitmap, 24, 24, true);
@@ -1778,7 +1582,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 }
             }
             if (small != bitmap) small.recycle();
-            if (count == 0) return SPOTIFY_FALLBACK;
+            if (count == 0) return PLAYER_FALLBACK;
             int best = -1;
             for (int i = 0; i < 36; i++) {
                 if (bins[i] > 0 && (best < 0 || bins[i] > bins[best])) best = i;
@@ -1787,7 +1591,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             return best >= 0 ? binColors[best]
                     : Color.rgb((int) (red / count), (int) (green / count), (int) (blue / count));
         } catch (Exception ex) {
-            return SPOTIFY_FALLBACK;
+            return PLAYER_FALLBACK;
         }
     }
 
@@ -1921,13 +1725,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             if (!bar.isShown() || bar.getWidth() < page.getWidth() / 4
                     || isInside(bar, miniId)) continue;
             snapshot(bar);
-            GradientDrawable thumb = new GradientDrawable();
-            thumb.setShape(GradientDrawable.OVAL);
-            thumb.setColor(Color.WHITE);
-            thumb.setSize(Dim.dp(16), Dim.dp(16));
-            bar.setThumb(thumb);
-            bar.setThumbTintList(ColorStateList.valueOf(Color.WHITE));
-            bar.setThumbOffset(Dim.dp(8));
             bar.setPadding(Dim.dp(10), bar.getPaddingTop(), Dim.dp(10), bar.getPaddingBottom());
             unclipAncestors(bar, page);
             ViewGroup.LayoutParams barParams = bar.getLayoutParams();
@@ -1945,7 +1742,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             bar.setMinHeight(Dim.dp(4));
             bar.setMaxHeight(Dim.dp(4));
         }
-        styleThumbOverlay(page, bars);
         List<TextView> times = new ArrayList<>();
         collectTexts(page, times);
         times.removeIf(text -> isInside(text, miniId));
@@ -1969,7 +1765,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             time.setTextSize(12);
             time.setTextColor(0xFFD9D9D9);
         }
-        // Spotify shows total time on the right, not remaining.
+        // Display track duration on the right.
         TextView rightTime = times.get(times.size() - 1);
         if (VideoInformation.getVideoLength() > 0) {
             setText(rightTime, formatTime(VideoInformation.getVideoLength()));
@@ -2031,7 +1827,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             lyricNext.setSingleLine(true);
             lyricNext.setEllipsize(TextUtils.TruncateAt.END);
             lyricPreview.addView(lyricNext, new LinearLayout.LayoutParams(-1, -2));
-            lyricPreview.setOnClickListener(view -> LyricsPanelInstaller.openLyricsTab());
+            lyricPreview.setOnClickListener(view -> openLyrics());
         }
         if (lyricPreview.getParent() != column) {
             detach(lyricPreview);
@@ -2048,7 +1844,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         try {
             var manager = LyricsManager.getInstance();
             var lyrics = manager.getCurrentLyrics();
-            if (lyrics != null && lyrics.synced() && !lyrics.lines().isEmpty()) {
+            if (lyrics != null && VideoInformation.getVideoId().equals(manager.getActiveVideoId())
+                    && lyrics.synced() && !lyrics.lines().isEmpty()) {
                 int index = Math.max(0, Math.min(lyrics.lines().size() - 1,
                         lyrics.indexForPosition(manager.getPositionMs(), 0)));
                 current = lyrics.lines().get(index).text();
@@ -2059,7 +1856,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         } catch (Exception ex) {
             Logger.printException(() -> "lyric preview failure", ex);
         }
-        currentLyricLine = current;
         lyricCurrent.setSingleLine(false);
         lyricCurrent.setMaxLines(2);
         lyricCurrent.setEllipsize(TextUtils.TruncateAt.END);
@@ -2145,7 +1941,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 anchor = parent;
             }
             int index = anchor.getParent() == column ? column.indexOfChild(anchor) : 0;
-            // Spotify order: lyric preview, then pill, then title row.
+            // Player order: lyric preview, then pill, then title row.
             if (anchor == lyricPreview) index++;
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
             params.bottomMargin = Dim.dp(12);
@@ -2172,81 +1968,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         }
     }
 
-
-
-    // Overlays live on the decor view: player_page is not a FrameLayout, so
-    // adding proxies/thumb to it silently never happened. Positions are
-    // window coordinates, verified against fixed screen-edge targets.
-    @Nullable
-    private FrameLayout overlayHost() {
-        Activity activity = activityOf(getContext());
-        if (activity == null) return null;
-        View decor = activity.getWindow().getDecorView();
-        return decor instanceof FrameLayout frame ? frame : null;
-    }
-
-    private boolean attachOverlay(View overlay, int sizeDp) {
-        FrameLayout host = overlayHost();
-        if (host == null) return false;
-        if (overlay.getParent() != host) {
-            detach(overlay);
-            host.addView(overlay, new FrameLayout.LayoutParams(Dim.dp(sizeDp), Dim.dp(sizeDp)));
-        }
-        host.setClipChildren(false);
-        return true;
-    }
-
     private static int[] windowLocation(View view) {
         int[] location = new int[2];
         view.getLocationInWindow(location);
         return location;
-    }
-
-    private void styleThumbOverlay(ViewGroup page, List<SeekBar> bars) {
-        SeekBar bar = chosenSeekBar(page, bars);
-        if (bar == null) {
-            if (progressThumb != null) progressThumb.setVisibility(GONE);
-            return;
-        }
-        if (progressThumb == null) {
-            progressThumb = new View(getContext());
-            GradientDrawable dot = new GradientDrawable();
-            dot.setShape(GradientDrawable.OVAL);
-            dot.setColor(Color.WHITE);
-            progressThumb.setBackground(dot);
-            progressThumb.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-        if (!attachOverlay(progressThumb, 16)) {
-            progressThumb.setVisibility(GONE);
-            return;
-        }
-        float fraction = bar.getMax() > 0 ? (float) bar.getProgress() / bar.getMax() : 0f;
-        long length = VideoInformation.getVideoLength();
-        if (length > 0) {
-            fraction = Math.max(0f, Math.min(1f,
-                    (float) VideoInformation.getVideoTime() / length));
-        }
-        int[] loc = windowLocation(bar);
-        int usable = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight();
-        float centerX = loc[0] + bar.getPaddingLeft() + usable * fraction;
-        int[] pageLoc = windowLocation(page);
-        centerX = Math.max(pageLoc[0] + Dim.dp(20),
-                Math.min(pageLoc[0] + page.getWidth() - Dim.dp(20), centerX));
-        progressThumb.setTranslationX(centerX - Dim.dp(8));
-        progressThumb.setTranslationY(loc[1] + bar.getHeight() / 2f - Dim.dp(8));
-        progressThumb.setElevation(Dim.dp(8));
-        progressThumb.setVisibility(VISIBLE);
-        progressThumb.bringToFront();
-        if (!loggedThumbBounds) {
-            loggedThumbBounds = true;
-            float thumbCenterX = centerX;
-            float thumbFraction = fraction;
-            int thumbCenterY = loc[1] + bar.getHeight() / 2;
-            Logger.printDebug(() -> "SpotifyDump thumb centerX=" + (int) thumbCenterX
-                    + " centerY=" + thumbCenterY + " fraction=" + thumbFraction
-                    + " barLeft=" + loc[0] + " barWidth=" + bar.getWidth()
-                    + " barHeight=" + bar.getHeight());
-        }
     }
 
     @Nullable
@@ -2261,157 +1986,6 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             }
         }
         return best;
-    }
-
-    private ToggleGlyphView toggleProxy(boolean shuffle) {
-        ToggleGlyphView proxy = new ToggleGlyphView(getContext(), shuffle);
-        proxy.setClickable(true);
-        proxy.setFocusable(true);
-        return proxy;
-    }
-
-    // Spotify shuffle/repeat drawn as paths; unicode approximations rendered
-    // as horizontal arrows / circular arrow on device.
-    private static final class ToggleGlyphView extends View {
-        private final boolean shuffle;
-        private boolean active;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        ToggleGlyphView(Context context, boolean shuffle) {
-            super(context);
-            this.shuffle = shuffle;
-            setLayerType(LAYER_TYPE_SOFTWARE, null);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-        }
-
-        void setActive(boolean value) {
-            if (active != value) {
-                active = value;
-                invalidate();
-            }
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            float cx = getWidth() / 2f;
-            float cy = getHeight() / 2f - Dim.dp(3);
-            float r = Dim.dp(11);
-            paint.setStrokeWidth(Dim.dp(2.4f));
-            paint.setColor(active ? SPOTIFY_GREEN : SPOTIFY_MUTED);
-            if (shuffle) {
-                // Two crossing arrows: upper-left to lower-right and back.
-                Path first = new Path();
-                first.moveTo(cx - r, cy - r * 0.55f);
-                first.cubicTo(cx - r * 0.2f, cy - r * 0.55f,
-                        cx + r * 0.2f, cy + r * 0.55f, cx + r, cy + r * 0.55f);
-                canvas.drawPath(first, paint);
-                Path second = new Path();
-                second.moveTo(cx - r, cy + r * 0.55f);
-                second.cubicTo(cx - r * 0.2f, cy + r * 0.55f,
-                        cx + r * 0.2f, cy - r * 0.55f, cx + r, cy - r * 0.55f);
-                canvas.drawPath(second, paint);
-                arrowHead(canvas, cx + r, cy + r * 0.55f, 1);
-                arrowHead(canvas, cx + r, cy - r * 0.55f, -1);
-            } else {
-                // Rounded-rectangle loop, open at bottom-right with arrowhead.
-                RectF rect = new RectF(cx - r, cy - r * 0.8f, cx + r, cy + r * 0.8f);
-                Path loop = new Path();
-                loop.addRoundRect(rect, Dim.dp(5), Dim.dp(5), Path.Direction.CW);
-                canvas.drawPath(loop, paint);
-                // Cover a gap on the bottom edge, then arrow pointing left.
-                Paint gap = new Paint(Paint.ANTI_ALIAS_FLAG);
-                gap.setStyle(Paint.Style.STROKE);
-                gap.setStrokeWidth(Dim.dp(4));
-                gap.setColor(Color.TRANSPARENT);
-                gap.setXfermode(new android.graphics.PorterDuffXfermode(
-                        PorterDuff.Mode.CLEAR));
-                canvas.drawLine(cx + r * 0.25f, cy + r * 0.8f,
-                        cx + r, cy + r * 0.8f, gap);
-                Path head = new Path();
-                head.moveTo(cx + r * 0.15f, cy + r * 0.8f);
-                head.lineTo(cx + r * 0.55f, cy + r * 0.8f - Dim.dp(5));
-                head.moveTo(cx + r * 0.15f, cy + r * 0.8f);
-                head.lineTo(cx + r * 0.55f, cy + r * 0.8f + Dim.dp(5));
-                canvas.drawPath(head, paint);
-                canvas.drawLine(cx + r * 0.15f, cy + r * 0.8f,
-                        cx + r * 0.7f, cy + r * 0.8f, paint);
-            }
-            if (active) {
-                Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
-                dot.setStyle(Paint.Style.FILL);
-                dot.setColor(SPOTIFY_GREEN);
-                canvas.drawCircle(cx, cy + r + Dim.dp(7), Dim.dp(2), dot);
-            }
-        }
-
-        private void arrowHead(Canvas canvas, float x, float y, int direction) {
-            Path head = new Path();
-            head.moveTo(x, y);
-            head.lineTo(x - Dim.dp(6), y - direction * Dim.dp(1));
-            head.moveTo(x, y);
-            head.lineTo(x - Dim.dp(1), y - direction * Dim.dp(6));
-            canvas.drawPath(head, paint);
-        }
-    }
-
-    private void styleToggleProxies(ViewGroup page) {
-        View play = firstShown(page, "player_control_play_pause_replay_button");
-        if (play == null || page.getWidth() == 0) return;
-        int[] pageLoc = windowLocation(page);
-        int[] playLoc = windowLocation(play);
-        int centerY = playLoc[1] + play.getHeight() / 2;
-        // Fixed targets, never native centers: shuffle 36dp from the left
-        // edge, repeat 36dp from the right edge. A 48dp proxy centered there
-        // spans 12..60dp, fully on-screen by construction.
-        int[] targetCenters = {pageLoc[0] + Dim.dp(36),
-                pageLoc[0] + page.getWidth() - Dim.dp(36)};
-        String[] spec = {"playback_queue_shuffle_button_view",
-                "playback_queue_loop_button_view"};
-        for (int i = 0; i < spec.length; i++) {
-            View nativeView = firstShown(page, spec[i]);
-            ToggleGlyphView proxy = i == 0 ? shuffleProxy : repeatProxy;
-            if (nativeView == null) {
-                if (proxy != null) proxy.setVisibility(GONE);
-                continue;
-            }
-            if (proxy == null) {
-                proxy = toggleProxy(i == 0);
-                if (i == 0) shuffleProxy = proxy; else repeatProxy = proxy;
-            }
-            if (!attachOverlay(proxy, 48)) {
-                proxy.setVisibility(GONE);
-                continue;
-            }
-            CharSequence description = nativeView.getContentDescription();
-            boolean active = nativeView.isSelected() || nativeView.isActivated()
-                    || description != null && (description.toString().endsWith(" on")
-                    || description.toString().contains("enabled"));
-            proxy.setActive(active);
-            View target = nativeView;
-            proxy.setOnClickListener(view -> target.performClick());
-            proxy.setContentDescription(description);
-            proxy.setVisibility(VISIBLE);
-            snapshot(nativeView);
-            nativeView.setAlpha(0f);
-            float left = targetCenters[i] - Dim.dp(24);
-            left = Math.max(pageLoc[0] + Dim.dp(8),
-                    Math.min(pageLoc[0] + page.getWidth() - Dim.dp(56), left));
-            proxy.setTranslationX(left);
-            proxy.setTranslationY(centerY - Dim.dp(24));
-            proxy.bringToFront();
-            if (!loggedProxyBounds) {
-                int index = i;
-                float boundsLeft = left;
-                Logger.printDebug(() -> "SpotifyDump proxy " + index
-                        + " left=" + (int) boundsLeft + " right=" + (int) (boundsLeft + Dim.dp(48))
-                        + " pageLeft=" + pageLoc[0] + " pageRight=" + (pageLoc[0] + page.getWidth())
-                        + " centerY=" + centerY);
-                if (i == 1) loggedProxyBounds = true;
-            }
-        }
     }
 
     private void tightenArtistProgress(ViewGroup page, @Nullable View artist) {
@@ -2432,112 +2006,291 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         unclipAncestors(target, page);
     }
 
-    private void styleDeviceSheet() {
-        FrameLayout host = overlayHost();
-        if (host == null) return;
-        List<TextView> texts = new ArrayList<>();
-        collectTexts(host, texts);
-        TextView title = null;
-        for (TextView text : texts) {
-            String value = String.valueOf(text.getText()).trim();
-            if (value.equalsIgnoreCase("Select a device")
-                    || value.equalsIgnoreCase("Connect to a device")) {
-                title = text;
-                break;
-            }
-        }
-        if (title == null) return;
-        View sheet = title;
-        for (View current = title; current.getParent() instanceof View parent;
-                current = parent) {
-            if (parent.getHeight() > Dim.dp(200) && parent.getWidth() > Dim.dp(280)) {
-                sheet = parent;
-                break;
-            }
-        }
-        GradientDrawable background = new GradientDrawable();
-        float r = Dim.dp(16);
-        background.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        background.setColor(0xFF282828);
-        sheet.setBackground(background);
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(20);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        List<TextView> sheetTexts = new ArrayList<>();
-        collectTexts(sheet, sheetTexts);
-        for (TextView text : sheetTexts) {
-            if (text == title) continue;
-            text.setTextColor(0xFFE0E0E0);
-        }
+    // Keep the actual player hierarchy intact. The sheet's coordinator is above
+    // this view, so a listener on just the lyrics header cannot arbitrate drags.
+    @Nullable private PlayerScroll scroll;
+
+    private void stopScroll() {
+        PlayerScroll previous = scroll;
+        scroll = null;
+        if (previous != null) previous.dispose();
     }
 
-    private void styleExpandedLyrics(ViewGroup page) {
+    private void openLyrics() {
+        if (scroll != null) scroll.reset();
+        LyricsPanelInstaller.openLyricsTab();
+    }
+
+    private void updateScroll(ViewGroup page, @Nullable View sheet) {
+        if (scroll != null && scroll.page != page) stopScroll();
         Activity activity = activityOf(getContext());
-        View root = activity == null ? page : activity.getWindow().getDecorView();
-        List<LyricsPanelView> panels = new ArrayList<>();
-        collectPanels(root, panels);
-        boolean expanded = false;
-        for (LyricsPanelView panelView : panels) {
-            if (!panelView.isShown() || panelView.getHeight() < page.getHeight() / 3) continue;
-            expanded = true;
-            panelView.applySpotifyStyle(cardColor(extractedColor));
-            if (panelView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margin) {
-                margin.leftMargin = Dim.dp(16);
-                margin.rightMargin = Dim.dp(16);
-                panelView.setLayoutParams(margin);
+        if (activity == null || bottomRow == null || !bottomRow.isShown()
+                || page.getWidth() > page.getHeight()) {
+            stopScroll();
+            return;
+        }
+        if (scroll == null) {
+            restoreQueueDraggable();
+            if (page.getScrollY() != 0 || activity.getWindow().getCallback() == null) return;
+            scroll = new PlayerScroll(page, activity.getWindow());
+        }
+        scroll.update(sheet);
+    }
+
+    private static int dragDirection(float dx, float dy, int slop, int offset) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) <= slop) return 0;
+        if (Math.abs(dx) >= Math.abs(dy) || (dy > 0 && offset == 0)) return -1;
+        return 1;
+    }
+
+    private static int bounded(int value, int limit) {
+        return Math.max(0, Math.min(value, limit));
+    }
+
+    private final class PlayerScroll implements Runnable {
+        final ViewGroup page;
+        final android.view.Window window;
+        final android.view.Window.Callback original;
+        final android.view.Window.Callback callback;
+        final android.widget.OverScroller fling = new android.widget.OverScroller(getContext());
+        final android.view.ViewConfiguration config = android.view.ViewConfiguration.get(getContext());
+        final android.graphics.Rect bounds = new android.graphics.Rect();
+        final TextView body = new TextView(getContext());
+        final GradientDrawable fill = new GradientDrawable();
+        final int[] position = new int[2];
+        View sheet;
+        View fixedSheet;
+        float sheetTranslation;
+        String track;
+        int limit, offset, bodyTop, bodyLeft;
+        float startX, startY;
+        int startOffset;
+        boolean dragging;
+        android.view.VelocityTracker velocity;
+
+        PlayerScroll(ViewGroup page, android.view.Window window) {
+            this.page = page;
+            this.window = window;
+            original = window.getCallback();
+            body.setTextSize(21);
+            body.setTextColor(Color.WHITE);
+            body.setTypeface(Typeface.DEFAULT_BOLD);
+            body.setLineSpacing(Dim.dp(3), 1f);
+            body.setMaxLines(9);
+            body.setEllipsize(TextUtils.TruncateAt.END);
+            body.setPadding(Dim.dp(16), Dim.dp(8), Dim.dp(16), Dim.dp(22));
+            float r = Dim.dp(18);
+            fill.setCornerRadii(new float[]{0,0,0,0,r,r,r,r});
+            body.setBackground(fill);
+            callback = wrap(original, new java.lang.ref.WeakReference<>(this));
+            window.setCallback(callback);
+            page.getOverlay().add(body);
+        }
+
+        // A later window wrapper may retain this callback. Never hold a detached
+        // player through that chain or replace a newer callback during teardown.
+        private static android.view.Window.Callback wrap(android.view.Window.Callback delegate,
+                java.lang.ref.WeakReference<PlayerScroll> owner) {
+            Class<android.view.Window.Callback> type = android.view.Window.Callback.class;
+            return (android.view.Window.Callback) java.lang.reflect.Proxy.newProxyInstance(
+                    CompactPlayerLayoutView.class.getClassLoader(), new Class<?>[]{type},
+                    (proxy, method, args) -> {
+                        PlayerScroll active = owner.get();
+                        if (active != null && active == active.current()
+                                && method.getName().equals("dispatchTouchEvent")
+                                && active.touch((MotionEvent) args[0])) return true;
+                        try {
+                            return method.invoke(delegate, args);
+                        } catch (java.lang.reflect.InvocationTargetException ex) {
+                            throw ex.getCause();
+                        }
+                    });
+        }
+
+        private PlayerScroll current() { return scroll; }
+
+        private CharSequence lines() {
+            var manager = LyricsManager.getInstance();
+            var lyrics = manager.getCurrentLyrics();
+            if (lyrics == null || TextUtils.isEmpty(track) || !track.equals(manager.getActiveVideoId())
+                    || lyrics.lines().isEmpty()) return str(PREFIX + "lyrics_open");
+            int first = lyrics.synced() ? bounded(lyrics.indexForPosition(manager.getPositionMs(), 0),
+                    lyrics.lines().size() - 1) : 0;
+            android.text.SpannableStringBuilder result = new android.text.SpannableStringBuilder();
+            int count = 0;
+            for (int i = first; i < lyrics.lines().size() && count < 5; i++) {
+                String line = lyrics.lines().get(i).text();
+                if (TextUtils.isEmpty(line)) continue;
+                if (count++ > 0) result.append('\n');
+                int start = result.length();
+                result.append(line);
+                if (i > first && lyrics.synced()) result.setSpan(
+                        new android.text.style.ForegroundColorSpan(0xAAFFFFFF), start,
+                        result.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            return count == 0 ? str(PREFIX + "lyrics_open") : result;
+        }
+
+        void update(@Nullable View sheet) {
+            if (this.sheet != sheet) {
+                reset();
+                this.sheet = sheet;
+                fixedSheet = sheet != null && isDescendant(sheet, page)
+                        && !isDescendant(bottomRow, sheet) ? sheet : null;
+                if (fixedSheet != null) sheetTranslation = fixedSheet.getTranslationY();
+            }
+            String id = VideoInformation.getVideoId();
+            if (!TextUtils.equals(track, id)) {
+                reset();
+                track = id;
+            }
+            if (sheetOpen()) {
+                reset();
+                body.setVisibility(GONE);
+                return;
+            }
+            int width = bottomRow.getWidth();
+            if (width <= 0 || bottomRow.getHeight() <= 0) return;
+            body.setVisibility(VISIBLE);
+            int[] row = locationIn(bottomRow, page);
+            bodyLeft = row[0];
+            bodyTop = row[1] + bottomRow.getHeight() - 1;
+            fill.setColor(cardColor(extractedColor));
+            CharSequence text = lines();
+            if (!TextUtils.equals(body.getText(), text)) body.setText(text);
+            body.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            body.layout(0, 0, width, body.getMeasuredHeight());
+            int inset = page.getRootWindowInsets() == null ? 0
+                    : page.getRootWindowInsets().getSystemWindowInsetBottom();
+            limit = bounded(bodyTop + body.getHeight() + inset + Dim.dp(20) - page.getHeight(),
+                    Math.max(0, row[1] - Dim.dp(60)));
+            move(offset);
+        }
+
+        boolean sheetOpen() {
+            if (sheet == null || !sheet.isShown() || sheet.getHeight() == 0) return false;
+            sheet.getLocationInWindow(position);
+            int top = position[1];
+            page.getLocationInWindow(position);
+            return top - position[1] < page.getHeight() - Dim.dp(80);
+        }
+
+        void move(int y) {
+            if (fixedSheet != null && offset == 0) sheetTranslation = fixedSheet.getTranslationY();
+            offset = bounded(y, limit);
+            if (fixedSheet != null) fixedSheet.setTranslationY(sheetTranslation + offset);
+            page.scrollTo(page.getScrollX(), offset);
+            // Overlay implementations can inherit a different scroll origin.
+            // Anchor the first pixel to the measured header, including translations.
+            bottomRow.getLocationInWindow(position);
+            int left = position[0], top = position[1] + bottomRow.getHeight() - 1;
+            body.getLocationInWindow(position);
+            body.setTranslationX(body.getTranslationX() + left - position[0]);
+            body.setTranslationY(body.getTranslationY() + top - position[1]);
+        }
+
+        boolean touch(MotionEvent event) {
+            int action = event.getActionMasked();
+            float x = event.getRawX(), y = event.getRawY();
+            if (action == MotionEvent.ACTION_DOWN) {
+                finish();
+                if (limit <= 0 || !page.hasWindowFocus() || !page.isShown() || !bottomRow.isShown()
+                        || !page.getGlobalVisibleRect(bounds) || !bounds.contains((int)x, (int)y)
+                        || sheetOpen() || !PlayerPage.isFullPlayerShown(page, PlayerPage.findMiniplayer(page)))
+                    return false;
+                fling.forceFinished(true);
+                page.removeCallbacks(this);
+                startX = x;
+                startY = y;
+                startOffset = offset;
+                velocity = android.view.VelocityTracker.obtain();
+                velocity.addMovement(event);
+                return false;
+            }
+            if (velocity == null) return false;
+            if (event.getPointerCount() > 1) {
+                if (!dragging) finish();
+                else if (action == MotionEvent.ACTION_CANCEL) finish();
+                else if (action == MotionEvent.ACTION_POINTER_UP) {
+                    int remaining = event.getActionIndex() == 0 ? 1 : 0;
+                    startY = event.getY(remaining) + event.getRawY() - event.getY();
+                    startOffset = offset;
+                    velocity.clear();
+                }
+                return dragging;
+            }
+            velocity.addMovement(event);
+            if (action == MotionEvent.ACTION_MOVE && !dragging) {
+                int direction = dragDirection(x - startX, y - startY, config.getScaledTouchSlop(), offset);
+                if (direction < 0) finish();
+                if (direction <= 0) return false;
+                dragging = true;
+                MotionEvent cancel = MotionEvent.obtain(event);
+                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                try { original.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
+            }
+            boolean consumed = dragging;
+            if (dragging && action == MotionEvent.ACTION_MOVE) {
+                move(startOffset + Math.round(startY - y));
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                boolean tapBody = !dragging && action == MotionEvent.ACTION_UP
+                        && Math.abs(startX - x) <= config.getScaledTouchSlop()
+                        && Math.abs(startY - y) <= config.getScaledTouchSlop();
+                if (dragging && action == MotionEvent.ACTION_UP) {
+                    velocity.computeCurrentVelocity(1000, config.getScaledMaximumFlingVelocity());
+                    int speed = Math.round(-velocity.getYVelocity());
+                    if (Math.abs(speed) >= config.getScaledMinimumFlingVelocity()) {
+                        fling.fling(0, offset, 0, speed, 0, 0, 0, limit);
+                        page.postOnAnimation(this);
+                    }
+                }
+                finish();
+                if (tapBody) {
+                    page.getLocationOnScreen(position);
+                    float top = position[1] + bodyTop - offset;
+                    if (x >= position[0] + bodyLeft && x < position[0] + bodyLeft + body.getWidth()
+                            && y >= top && y < top + body.getHeight()) {
+                        MotionEvent cancel = MotionEvent.obtain(event);
+                        cancel.setAction(MotionEvent.ACTION_CANCEL);
+                        try { original.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
+                        openLyrics();
+                        return true;
+                    }
+                }
+            }
+            return consumed;
+        }
+
+        public void run() {
+            if (scroll == this && fling.computeScrollOffset()) {
+                move(fling.getCurrY());
+                page.postOnAnimation(this);
             }
         }
-        if (expanded && bottomRow != null) bottomRow.setVisibility(GONE);
-    }
 
-    private static void collectPanels(View root, List<LyricsPanelView> out) {
-        if (root instanceof LyricsPanelView panelView) out.add(panelView);
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) collectPanels(group.getChildAt(i), out);
+        void finish() {
+            if (velocity != null) velocity.recycle();
+            velocity = null;
+            dragging = false;
         }
-    }
 
-    public void dumpHierarchy(View root) {
-        StringBuilder out = new StringBuilder("SpotifyDump start\n");
-        dumpView(root, root, 0, out);
-        String text = out.toString();
-        for (int i = 0; i < text.length(); i += 3000) {
-            String chunk = text.substring(i, Math.min(text.length(), i + 3000));
-            Logger.printDebug(() -> chunk);
+        void reset() {
+            finish();
+            page.removeCallbacks(this);
+            fling.forceFinished(true);
+            move(0);
         }
-    }
 
-    private void dumpView(View root, View view, int depth, StringBuilder out) {
-        if (depth > 14 || out.length() > 60000) return;
-        int[] loc = locationIn(view, root);
-        String idName = "";
-        try {
-            if (view.getId() != NO_ID) idName = getResources().getResourceEntryName(view.getId());
-        } catch (Exception ignored) {
-        }
-        out.append("  ".repeat(depth))
-                .append(view.getClass().getSimpleName())
-                .append(" id=").append(idName)
-                .append(" xy=").append(loc[0]).append(",").append(loc[1])
-                .append(" wh=").append(view.getWidth()).append("x").append(view.getHeight())
-                .append(" vis=").append(view.getVisibility())
-                .append(" click=").append(view.isClickable())
-                .append(" tx=").append((int) view.getTranslationX())
-                .append(" ty=").append((int) view.getTranslationY());
-        if (view instanceof ViewGroup group) out.append(" clip=").append(group.getClipChildren());
-        if (view instanceof TextView text) {
-            String value = String.valueOf(text.getText());
-            out.append(" text=").append(value.substring(0, Math.min(30, value.length())));
-        }
-        out.append("\n");
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                dumpView(root, group.getChildAt(i), depth + 1, out);
-            }
+        void dispose() {
+            reset();
+            page.getOverlay().remove(body);
+            if (window.getCallback() == callback) window.setCallback(original);
         }
     }
 
     private void clearLayout() {
+        loggedPlayer = false;
         restoreQueueDraggable();
         restoreStyled();
         removePanel();
