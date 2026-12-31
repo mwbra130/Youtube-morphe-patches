@@ -265,7 +265,7 @@ val hideLayoutComponentsPatch = patch(
                     selectable = true
                 ),
                 SwitchPreference("morphe_hide_comments_carousel_allowlist", summary = true),
-                TextPreference("morphe_hide_comments_carousel_allowlist_strings", inputType = InputType.TEXT_MULTI_LINE, summary = true)
+                TextPreference("morphe_hide_comments_carousel_allowlist_strings", inputType = InputType.TEXT_MULTI_LINE)
             ),
             SwitchPreference("morphe_disable_comment_replies_collapse", summary = true),
             SwitchPreference("morphe_sanitize_comments_highlighted_search_links", summary = true),
