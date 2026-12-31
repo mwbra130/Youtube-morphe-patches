@@ -16,6 +16,7 @@ import app.morphe.patches.shared.misc.mediasession.addSetPlaybackStateHook
 import app.morphe.patches.shared.misc.mediasession.mediaSessionHookPatch
 import app.morphe.patches.shared.misc.settings.preference.BasePreference
 import app.morphe.patches.shared.misc.settings.preference.BasePreferenceScreen
+import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
 import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceCategory
@@ -67,12 +68,14 @@ internal fun discordRpcPatch(
                     SwitchPreference("morphe_discord_rpc_show_buttons", summary = true),
                     SwitchPreference("morphe_discord_rpc_hide_when_paused", summary = true),
                     SwitchPreference("morphe_discord_rpc_animated_artwork", summary = true),
+                    TextPreference("morphe_discord_rpc_excluded_authors", inputType = InputType.TEXT_MULTI_LINE),
                 ) + extraDisplayPreferences,
                 sorting = Sorting.UNSORTED
             ),
             PreferenceCategory(
                 key = "morphe_discord_rpc_templates_category",
                 preferences = setOf(
+                    ListPreference("morphe_discord_rpc_activity_type"),
                     ListPreference("morphe_discord_rpc_activity_name"),
                     TextPreference(
                         "morphe_discord_rpc_custom_activity_name",

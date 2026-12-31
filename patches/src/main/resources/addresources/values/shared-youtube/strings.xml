@@ -643,4 +643,15 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <string name="morphe_discord_rpc_show_timestamps_title">Show timestamps</string>
     <string name="morphe_discord_rpc_state_template_title">Second line</string>
     <string name="morphe_discord_rpc_templates_category_title">Text</string>
+    <string name="morphe_glass_menus_hide_rim_title">Hide glass menu outline</string>
+    <string name="morphe_glass_menus_hide_rim_summary">Removes the outline of glass menus while keeping their blur and background.</string>
+    <string name="morphe_discord_rpc_excluded_authors_title">Excluded channels and artists</string>
+    <string name="morphe_discord_rpc_excluded_authors_summary">Enter one exact channel or artist name per line. Matching tracks are not displayed in Discord. Changes apply on the next track.</string>
+    <string name="morphe_discord_rpc_activity_type_title">Activity type</string>
+    <string name="morphe_discord_rpc_activity_type_default">App default</string>
+    <string name="morphe_discord_rpc_activity_type_playing">Playing</string>
+    <string name="morphe_discord_rpc_activity_type_listening">Listening</string>
+    <string name="morphe_discord_rpc_activity_type_watching">Watching</string>
+    <string name="morphe_glass_menus_rim_strength_title">Menu outline strength</string>
+    <string name="morphe_glass_menus_rim_strength_summary">Adjusts the strength of the outline drawn around glass menus. 100% keeps the default intensity.</string>
 </resources>

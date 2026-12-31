@@ -264,6 +264,8 @@ val hideLayoutComponentsPatch = patch(
         PreferenceScreen.COMMENTS_BUTTONS.addPreferences(
             SwitchPreference("morphe_hide_comments_create_a_short_button"),
             SwitchPreference("morphe_hide_comments_dislike_button", titleKey = "morphe_hide_dislike_button_title"),
+            SwitchPreference("morphe_hide_comment_composer"),
+            SwitchPreference("morphe_hide_comment_reply_action"),
             SwitchPreference("morphe_hide_comments_emoji_button"),
             SwitchPreference("morphe_hide_comments_gif_button"),
             SwitchPreference("morphe_hide_comments_info_button"),
@@ -285,7 +287,9 @@ val hideLayoutComponentsPatch = patch(
                     summaryKey = null,
                     tag = "app.morphe.extension.youtube.settings.preference.FilterPartialNamesPreference",
                     selectable = true
-                )
+                ),
+                SwitchPreference("morphe_hide_comments_carousel_allowlist", summary = true),
+                TextPreference("morphe_hide_comments_carousel_allowlist_strings", inputType = InputType.TEXT_MULTI_LINE)
             ),
             SwitchPreference("morphe_disable_comment_replies_collapse", summary = true),
             NonInteractivePreference(
@@ -425,6 +429,8 @@ val hideLayoutComponentsPatch = patch(
                         )
                     ),
                     TextPreference("morphe_hide_keyword_content_phrases", inputType = InputType.TEXT_MULTI_LINE),
+                    SwitchPreference("morphe_hide_keyword_content_separate_comments", summary = true),
+                    TextPreference("morphe_hide_keyword_content_comment_phrases", inputType = InputType.TEXT_MULTI_LINE),
                     PreferenceCategory(
                         key = "morphe_hide_keyword_content_stats_category",
                         titleKey = "morphe_hide_stats_category_title",
@@ -610,6 +616,7 @@ val hideLayoutComponentsPatch = patch(
             ),
             SwitchPreference("morphe_hide_video_thumbnail"),
             SwitchPreference("morphe_hide_video_labels", summary = true),
+            SwitchPreference("morphe_feed_text_view_count", summary = true),
             SwitchPreference(
                 "morphe_hide_view_count",
                 summary = true,

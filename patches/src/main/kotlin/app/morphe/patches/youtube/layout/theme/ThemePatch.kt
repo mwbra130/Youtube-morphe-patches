@@ -517,6 +517,7 @@ val themePatch = baseThemePatch(
         )
         val preferences = mutableSetOf(
             SwitchPreference("morphe_seekbar_custom_color"),
+            ListPreference("morphe_seekbar_color_preset"),
             TextPreference(
                 "morphe_seekbar_custom_color_primary",
                 tag = "app.morphe.extension.shared.settings.preference.ColorPickerPreference",

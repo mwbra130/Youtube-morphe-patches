@@ -60,7 +60,12 @@ final class DiscordPresence {
         }
         JSONObject activity = new JSONObject()
                 .put("name", truncate(name, MAX_TEXT_LENGTH))
-                .put("type", ACTIVITY_TYPE);
+                .put("type", switch (SharedYouTubeSettings.DISCORD_RPC_ACTIVITY_TYPE.get()) {
+                    case APP_DEFAULT -> ACTIVITY_TYPE;
+                    case PLAYING -> 0;
+                    case LISTENING -> ACTIVITY_TYPE_LISTENING;
+                    case WATCHING -> ACTIVITY_TYPE_WATCHING;
+                });
         if (trackUrl != null) {
             // Makes the first line a link to the track.
             activity.put("details_url", trackUrl);

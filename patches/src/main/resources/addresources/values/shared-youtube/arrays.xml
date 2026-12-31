@@ -388,4 +388,16 @@
         <item>MORPHE_SETTINGS</item>
         <item>APP_SETTINGS</item>
     </string-array>
+    <string-array name="morphe_discord_rpc_activity_type_entries">
+        <item>@string/morphe_discord_rpc_activity_type_default</item>
+        <item>@string/morphe_discord_rpc_activity_type_playing</item>
+        <item>@string/morphe_discord_rpc_activity_type_listening</item>
+        <item>@string/morphe_discord_rpc_activity_type_watching</item>
+    </string-array>
+    <string-array name="morphe_discord_rpc_activity_type_entry_values">
+        <item>APP_DEFAULT</item>
+        <item>PLAYING</item>
+        <item>LISTENING</item>
+        <item>WATCHING</item>
+    </string-array>
 </resources>

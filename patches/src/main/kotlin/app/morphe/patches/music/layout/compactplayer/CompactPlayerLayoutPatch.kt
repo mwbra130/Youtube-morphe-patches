@@ -69,7 +69,14 @@ val compactPlayerLayoutPatch = patch(
                     SwitchPreference("${PREFIX}_playlist", summary = true),
                     SwitchPreference("${PREFIX}_lyrics", summary = true),
                     SwitchPreference("${PREFIX}_collapse_empty", summary = true),
-                    SwitchPreference("morphe_music_spotify_player", summary = true)
+                    SwitchPreference("morphe_music_spotify_player", summary = true),
+                    SwitchPreference("morphe_music_scrollable_player_lyric_preview", summary = true),
+                    SwitchPreference("morphe_music_scrollable_player_inline_lyrics", summary = true),
+                    SwitchPreference("morphe_music_scrollable_player_song_details", summary = true),
+                    SwitchPreference("morphe_music_scrollable_player_lyric_stats", summary = true),
+                    SwitchPreference("morphe_music_scrollable_player_artist_details", summary = true),
+                    SwitchPreference("morphe_music_scrollable_player_related_tracks", summary = true),
+                    SwitchPreference("morphe_music_scrollable_player_explicit_badge", summary = true)
                 )
             )
         )

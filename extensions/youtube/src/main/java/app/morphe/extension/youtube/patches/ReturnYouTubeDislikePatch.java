@@ -57,6 +57,7 @@ public class ReturnYouTubeDislikePatch {
 
     private static final Boolean RYD_ENABLED = Settings.RYD_ENABLED.get();
     private static final boolean HIDE_LIKE_COUNT = Settings.HIDE_LIKE_COUNT.get();
+    private static final boolean HIDE_ACTION_BAR_COUNTS = Settings.RYD_HIDE_ACTION_BAR_COUNTS.get();
 
     /**
      * RYD data for the current video on screen.
@@ -93,7 +94,7 @@ public class ReturnYouTubeDislikePatch {
     public static CharSequence onLithoTextLoaded(ContextInterface contextInterface, CharSequence original) {
         try {
             // Without the like count, the text would be taken for the likes of a video whose owner hid them.
-            if (!RYD_ENABLED || HIDE_LIKE_COUNT) {
+            if (!RYD_ENABLED || HIDE_LIKE_COUNT || HIDE_ACTION_BAR_COUNTS) {
                 return original;
             }
 
@@ -134,7 +135,7 @@ public class ReturnYouTubeDislikePatch {
      * Injection point.
      */
     public static void onYogaSetWidth(long nodePointer, float width) {
-        if (RYD_ENABLED) {
+        if (RYD_ENABLED && !HIDE_ACTION_BAR_COUNTS) {
             ReturnYouTubeDislikeButtons.onYogaSetWidth(nodePointer, width);
         }
     }
@@ -145,7 +146,7 @@ public class ReturnYouTubeDislikePatch {
     @Nullable
     public static CharSequence onComponentHostContentDescription(ViewGroup host,
                                                                  @Nullable CharSequence description) {
-        return ReturnYouTubeDislikeButtons.onComponentHostContentDescription(host, description);
+        return HIDE_ACTION_BAR_COUNTS ? description : ReturnYouTubeDislikeButtons.onComponentHostContentDescription(host, description);
     }
 
     //
@@ -258,7 +259,7 @@ public class ReturnYouTubeDislikePatch {
      * RenderNext moves its node views without laying them out, so the buttons are found from the root view.
      */
     public static void onRenderNextLayout(ViewGroup view) {
-        if (!RYD_ENABLED) {
+        if (!RYD_ENABLED || HIDE_ACTION_BAR_COUNTS) {
             return;
         }
         try {
@@ -368,7 +369,7 @@ public class ReturnYouTubeDislikePatch {
      */
     public static void onNumberMeasured(TextPaint paint, String number) {
         addedNumberWidth.remove();
-        if (!RYD_ENABLED) {
+        if (!RYD_ENABLED || HIDE_ACTION_BAR_COUNTS) {
             return;
         }
         try {
@@ -527,7 +528,7 @@ public class ReturnYouTubeDislikePatch {
                     modified = true;
                     continue;
                 }
-                if (!FORCE_RENDERNEXT || Utils.containsNumber(text.getText())) {
+                if (HIDE_ACTION_BAR_COUNTS || !FORCE_RENDERNEXT || Utils.containsNumber(text.getText())) {
                     counts.add(text.getText());
                     continue;
                 }

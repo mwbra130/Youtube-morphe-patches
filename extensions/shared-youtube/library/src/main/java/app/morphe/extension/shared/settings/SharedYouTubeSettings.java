@@ -201,6 +201,8 @@ public class SharedYouTubeSettings extends BaseSettings {
     public static final IntegerSetting GLASS_MENUS_OPACITY = new IntegerSetting("morphe_glass_menus_opacity", 30, false, parentsAll(parent(GLASS_MENUS), new GlassMenusAvailability()));
     public static final IntegerSetting GLASS_MENUS_BLUR = new IntegerSetting("morphe_glass_menus_blur", 24, false, parentsAll(parent(GLASS_MENUS), new GlassMenusAvailability()));
     public static final IntegerSetting GLASS_MENUS_DIM = new IntegerSetting("morphe_glass_menus_dim", 20, false, parentsAll(parent(GLASS_MENUS), new GlassMenusAvailability()));
+    public static final BooleanSetting GLASS_MENUS_HIDE_RIM = new BooleanSetting("morphe_glass_menus_hide_rim", FALSE, true, parentsAll(parent(GLASS_MENUS), new GlassMenusAvailability()));
+    public static final IntegerSetting GLASS_MENUS_RIM_STRENGTH = new IntegerSetting("morphe_glass_menus_rim_strength", 100, true, parentsAll(parent(GLASS_MENUS), parentNot(GLASS_MENUS_HIDE_RIM), new GlassMenusAvailability()));
 
     // Custom font
     public static final EnumSetting<FontType> CUSTOM_FONT_TYPE = new EnumSetting<>("morphe_custom_font_type", FontType.DEFAULT, true);
@@ -229,7 +231,10 @@ public class SharedYouTubeSettings extends BaseSettings {
     public static final StringSetting GMS_CORE_IGNORED_CONFLICTS = new StringSetting("morphe_gms_core_conflict_dialog_ignored", "", false, ImportExport.EXCLUDE);
 
     // Discord Rich Presence
+    public enum DiscordActivityType { APP_DEFAULT, PLAYING, LISTENING, WATCHING }
+
     public static final BooleanSetting DISCORD_RPC_ENABLED = new BooleanSetting("morphe_discord_rpc_enabled", FALSE, true);
+    public static final EnumSetting<DiscordActivityType> DISCORD_RPC_ACTIVITY_TYPE = new EnumSetting<>("morphe_discord_rpc_activity_type", DiscordActivityType.APP_DEFAULT, false, parent(DISCORD_RPC_ENABLED));
     public static final EnumSetting<ActivityName> DISCORD_RPC_ACTIVITY_NAME = new EnumSetting<>("morphe_discord_rpc_activity_name",
             IS_YOUTUBE_MUSIC ? ActivityName.YT_MUSIC_MORPHE : ActivityName.YOUTUBE_MORPHE, false, parent(DISCORD_RPC_ENABLED));
     public static final StringSetting DISCORD_RPC_CUSTOM_ACTIVITY_NAME = new StringSetting("morphe_discord_rpc_custom_activity_name",
@@ -240,6 +245,7 @@ public class SharedYouTubeSettings extends BaseSettings {
             IS_YOUTUBE_MUSIC ? "{artist.name}" : "{channel.name}", false, parent(DISCORD_RPC_ENABLED));
     public static final BooleanSetting DISCORD_RPC_HIDE_WHEN_PAUSED = new BooleanSetting("morphe_discord_rpc_hide_when_paused", TRUE, false, parent(DISCORD_RPC_ENABLED));
     public static final BooleanSetting DISCORD_RPC_ANIMATED_ARTWORK = new BooleanSetting("morphe_discord_rpc_animated_artwork", FALSE, false, new AnimatedArtworkAvailability());
+    public static final StringSetting DISCORD_RPC_EXCLUDED_AUTHORS = new StringSetting("morphe_discord_rpc_excluded_authors", "", false, parent(DISCORD_RPC_ENABLED));
     // YouTube Music only.
     public static final BooleanSetting DISCORD_RPC_SHOW_ALBUM = new BooleanSetting("morphe_discord_rpc_show_album", FALSE, false, parent(DISCORD_RPC_ENABLED));
     public static final BooleanSetting DISCORD_RPC_SHOW_BUTTONS = new BooleanSetting("morphe_discord_rpc_show_buttons", TRUE, false, parent(DISCORD_RPC_ENABLED));
@@ -282,6 +288,8 @@ public class SharedYouTubeSettings extends BaseSettings {
                 4, 60, 2, "dp"));
         SeekBarPreference.register(new SeekBarConfig(GLASS_MENUS_DIM,
                 0, 80, 5, "%"));
+        SeekBarPreference.register(new SeekBarConfig(GLASS_MENUS_RIM_STRENGTH,
+                0, 200, 10, "%"));
 
         // The settings can be different after an import, such as the ones of YouTube in YouTube Music.
         if (!MICROG_STREAM_SPOOFING.isAvailable()) {

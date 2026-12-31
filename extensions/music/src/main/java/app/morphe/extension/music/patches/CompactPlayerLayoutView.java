@@ -1803,6 +1803,10 @@ public final class CompactPlayerLayoutView extends LinearLayout {
     }
 
     private void styleLyricPreview(@Nullable View metadata, @Nullable View title) {
+        if (!Settings.PLAYER_SHOW_LYRIC_PREVIEW.get()) {
+            if (lyricPreview != null) lyricPreview.setVisibility(GONE);
+            return;
+        }
         LinearLayout column = metadata instanceof LinearLayout layout
                 && layout.getOrientation() == VERTICAL ? layout : null;
         if (column == null && titleRow != null
@@ -2062,6 +2066,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         final TextView relatedLabel = card();
         final List<TextView> suggestions = new ArrayList<>();
         final TextView badge = new TextView(getContext());
+        @Nullable private Drawable badgeDrawable;
+        private int badgeSize;
         TextView marked;
         int artistStart;
         boolean creditsExpanded;
@@ -2107,7 +2113,9 @@ public final class CompactPlayerLayoutView extends LinearLayout {
 
         private void clearBadge() {
             if (marked == null) return;
-            marked.getOverlay().remove(badge);
+            if (badgeDrawable != null) marked.getOverlay().remove(badgeDrawable);
+            badgeDrawable = null;
+            badgeSize = 0;
             marked.setPaddingRelative(artistStart, marked.getPaddingTop(), marked.getPaddingEnd(),
                     marked.getPaddingBottom());
             marked = null;
@@ -2121,15 +2129,24 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 if (text.getCompoundDrawablesRelative()[0] != null) return;
                 marked = text;
                 artistStart = text.getPaddingStart();
-                text.getOverlay().add(badge);
+
             }
             int side = Math.min(text.getHeight(), Dim.dp(16));
             int left = text.getLayoutDirection() == LAYOUT_DIRECTION_RTL
                     ? text.getWidth() - side - artistStart : artistStart;
             int top = (text.getHeight() - side) / 2;
             int size = MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY);
-            badge.measure(size, size);
-            badge.layout(left, top, left + side, top + side);
+            if (badgeDrawable == null || badgeSize != side) {
+                if (badgeDrawable != null) text.getOverlay().remove(badgeDrawable);
+                badge.measure(size, size);
+                badge.layout(0, 0, side, side);
+                Bitmap image = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+                badge.draw(new android.graphics.Canvas(image));
+                badgeDrawable = new BitmapDrawable(getResources(), image);
+                badgeSize = side;
+                text.getOverlay().add(badgeDrawable);
+            }
+            badgeDrawable.setBounds(left, top, left + side, top + side);
             if (text.getPaddingStart() != artistStart + side + Dim.dp(6)) {
                 text.setPaddingRelative(artistStart + side + Dim.dp(6), text.getPaddingTop(),
                         text.getPaddingEnd(), text.getPaddingBottom());
@@ -2141,14 +2158,18 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         }
 
         private void updateCards(View title, View artist) {
-            PlayerDetails data = PlayerDetails.cached(track);
-            if (data == null && PlayerDetails.videoId(track) && !VideoInformation.isLocalFile()
+            final boolean needsMetadata = Settings.PLAYER_SHOW_SONG_DETAILS.get()
+                    || Settings.PLAYER_SHOW_ARTIST_DETAILS.get()
+                    || Settings.PLAYER_SHOW_RELATED_TRACKS.get()
+                    || Settings.PLAYER_SHOW_EXPLICIT_BADGE.get();
+            PlayerDetails data = needsMetadata ? PlayerDetails.cached(track) : null;
+            if (needsMetadata && data == null && PlayerDetails.videoId(track) && !VideoInformation.isLocalFile()
                     && android.os.SystemClock.elapsedRealtime() >= retryAt) {
                 retryAt = android.os.SystemClock.elapsedRealtime() + 60000;
                 String requested = track;
                 PlayerDetails.load(requested, () -> requested.equals(VideoInformation.getVideoId()));
             }
-            explicitBadge(artist, data != null && data.explicit);
+            explicitBadge(artist, Settings.PLAYER_SHOW_EXPLICIT_BADGE.get() && data != null && data.explicit);
             String name = label(artist);
             if (name.isEmpty() && data != null) name = data.artist;
             StringBuilder details = new StringBuilder(label(title));
@@ -2166,7 +2187,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 details.append("\n\n").append(str(PREFIX + (creditsExpanded ? "hide_credits" : "credits")));
                 if (creditsExpanded) details.append("\n").append(data.credits);
             }
-            showCard(about, "about", details.toString().trim());
+            showCard(about, "about", Settings.PLAYER_SHOW_SONG_DETAILS.get() ? details.toString().trim() : "");
 
             var manager = LyricsManager.getInstance();
             boolean sameTrack = !TextUtils.isEmpty(track) && track.equals(manager.getActiveVideoId());
@@ -2210,7 +2231,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             String stats = lyricStats;
             if (lyricCount > 0 && duration > 0)
                 stats += "\n" + str(PREFIX + "density") + "  " + Math.round(60000d * lyricCount / duration);
-            showCard(dna, "dna", stats);
+            showCard(dna, "dna", Settings.PLAYER_SHOW_LYRIC_STATS.get() ? stats : "");
 
             String profile = name;
             if (data != null && !data.bio.isEmpty()) {
@@ -2218,8 +2239,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 profile += "\n\n" + (bio.length() > 300 ? bio.substring(0, 300) + "…" : bio);
             }
             if (hasChannel(data)) profile += "\n\n" + str(PREFIX + "channel");
-            showCard(artistCard, "artist", profile.trim());
-            int count = data == null ? 0 : data.related.size();
+            showCard(artistCard, "artist", Settings.PLAYER_SHOW_ARTIST_DETAILS.get() ? profile.trim() : "");
+            int count = !Settings.PLAYER_SHOW_RELATED_TRACKS.get() || data == null ? 0 : data.related.size();
             setShown(relatedLabel, count > 0);
             for (int i = 0; i < suggestions.size(); i++) {
                 TextView row = suggestions.get(i);
@@ -2387,8 +2408,12 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             bodyLeft = row[0];
             bodyTop = row[1] + bottomRow.getHeight() - 1;
             fill.setColor(cardColor(extractedColor));
-            CharSequence text = lines();
-            if (!TextUtils.equals(lyricBody.getText(), text)) lyricBody.setText(text);
+            final boolean inlineLyrics = Settings.PLAYER_SHOW_INLINE_LYRICS.get();
+            setShown(lyricBody, inlineLyrics);
+            if (inlineLyrics) {
+                CharSequence text = lines();
+                if (!TextUtils.equals(lyricBody.getText(), text)) lyricBody.setText(text);
+            }
             updateCards(title, artist);
             body.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));

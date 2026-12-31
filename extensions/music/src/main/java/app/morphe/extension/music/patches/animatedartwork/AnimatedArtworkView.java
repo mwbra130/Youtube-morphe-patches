@@ -392,7 +392,10 @@ final class AnimatedArtworkView extends TextureView
      */
     void updatePlayback() {
         MediaPlayer player = this.player;
-        if (player == null || !prepared) return;
+        if (player == null || !prepared) {
+            setKeepScreenOn(false);
+            return;
+        }
 
         try {
             final boolean play = isShown() && getWindowVisibility() == VISIBLE
@@ -404,8 +407,12 @@ final class AnimatedArtworkView extends TextureView
                     player.pause();
                 }
             }
+            final boolean keepScreenOn = Settings.ANIMATED_ARTWORK_KEEP_SCREEN_ON.get()
+                    && play && isAttachedToWindow();
+            if (getKeepScreenOn() != keepScreenOn) setKeepScreenOn(keepScreenOn);
         } catch (IllegalStateException ex) {
             Logger.printException(() -> "updatePlayback failure", ex);
+            setKeepScreenOn(false);
             reportPlaybackError();
         }
     }
@@ -431,6 +438,7 @@ final class AnimatedArtworkView extends TextureView
 
     @Override
     protected void onDetachedFromWindow() {
+        setKeepScreenOn(false);
         resetFullscreenState();
         ArtworkOverlayCleaner.restore(this);
         playerPage = null;
@@ -954,6 +962,7 @@ final class AnimatedArtworkView extends TextureView
     }
 
     private void releasePlayer() {
+        setKeepScreenOn(false);
         MediaPlayer player = this.player;
         if (player != null) {
             this.player = null;

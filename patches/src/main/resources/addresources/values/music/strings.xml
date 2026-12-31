@@ -1932,4 +1932,20 @@ Storage
     <string name="morphe_music_spectrogram_quiet_normal">normal</string>
     <string name="morphe_music_spectrogram_quiet_boosted">boosted</string>
     <string name="morphe_music_spectrogram_sync">Sync: %s ms</string>
+    <string name="morphe_music_animated_artwork_keep_screen_on_title">Keep screen on during animated artwork</string>
+    <string name="morphe_music_animated_artwork_keep_screen_on_summary">Prevents screen timeout while animated artwork is visible and playing. Normal screen timeout resumes when the artwork stops or is hidden.</string>
+    <string name="morphe_music_scrollable_player_lyric_preview_title">Show current lyric above title</string>
+    <string name="morphe_music_scrollable_player_lyric_preview_summary">Displays a timed lyric line when available.</string>
+    <string name="morphe_music_scrollable_player_inline_lyrics_title">Show inline lyrics</string>
+    <string name="morphe_music_scrollable_player_inline_lyrics_summary">Displays lyrics within the scrollable player.</string>
+    <string name="morphe_music_scrollable_player_song_details_title">Show song details</string>
+    <string name="morphe_music_scrollable_player_song_details_summary">Displays track metadata and available credits.</string>
+    <string name="morphe_music_scrollable_player_lyric_stats_title">Show lyric statistics</string>
+    <string name="morphe_music_scrollable_player_lyric_stats_summary">Displays locally calculated lyric statistics when available.</string>
+    <string name="morphe_music_scrollable_player_artist_details_title">Show artist details</string>
+    <string name="morphe_music_scrollable_player_artist_details_summary">Displays artist information when available.</string>
+    <string name="morphe_music_scrollable_player_related_tracks_title">Show related tracks</string>
+    <string name="morphe_music_scrollable_player_related_tracks_summary">Displays related tracks below the player.</string>
+    <string name="morphe_music_scrollable_player_explicit_badge_title">Show explicit badge</string>
+    <string name="morphe_music_scrollable_player_explicit_badge_summary">Shows an explicit-content badge when the track metadata identifies explicit content.</string>
 </resources>

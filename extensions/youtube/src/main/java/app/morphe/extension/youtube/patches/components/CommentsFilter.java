@@ -101,12 +101,16 @@ public class CommentsFilter extends Filter {
 
     private static final List<String> commentsCarouselFilterStrings =
             Utils.getFilterStrings(Settings.HIDE_COMMENTS_CAROUSEL_FILTER_STRINGS);
+    private static final List<String> commentsCarouselAllowlist =
+            Utils.getFilterStrings(Settings.HIDE_COMMENTS_CAROUSEL_ALLOWLIST_STRINGS);
     private static final DiscoveredNames commentsCarouselNames =
             new DiscoveredNames(Settings.HIDE_COMMENTS_CAROUSEL_FILTER_STRINGS_DISCOVERED);
 
     private final StringFilterGroup commentCardsIndicator;
     private final StringFilterGroup commentComposer;
     private final StringFilterGroup commentComposerButtons;
+    private final StringFilterGroup replyActions;
+    private final ByteArrayFilterGroup replyIcon;
     private final ByteArrayFilterGroupList commentComposerButtonsGroupList = new ByteArrayFilterGroupList();
     private final StringFilterGroup comments;
     private final StringFilterGroup commentsFilterBar;
@@ -134,6 +138,12 @@ public class CommentsFilter extends Filter {
                 Settings.HIDE_COMMENTS_PREVIEW_COMMENT_CARDS,
                 VIDEO_METADATA_CAROUSEL_PATH
         );
+
+        replyActions = new StringFilterGroup(
+                Settings.HIDE_COMMENT_REPLY_ACTION,
+                "|button.e"
+        );
+        replyIcon = new ByteArrayFilterGroup(null, "yt_outline_experimental_arrow_reply_vd_theme_24");
 
         commentComposer = new StringFilterGroup(
                 null,
@@ -281,6 +291,7 @@ public class CommentsFilter extends Filter {
                 chatSummary,
                 commentCardsIndicator,
                 commentComposer,
+                replyActions,
                 commentComposerButtons,
                 comments,
                 commentsByMembers,
@@ -326,7 +337,11 @@ public class CommentsFilter extends Filter {
         }
 
         if (matchedGroup == commentComposer) {
-            return emojiButton.check(accessibility).isFiltered();
+            return Settings.HIDE_COMMENT_COMPOSER.get() || emojiButton.check(accessibility).isFiltered();
+        }
+
+        if (matchedGroup == replyActions) {
+            return Utils.contains(path, COMMENT_PATH) && replyIcon.check(buffer).isFiltered();
         }
 
         if (matchedGroup == commentComposerButtons) {
@@ -358,7 +373,8 @@ public class CommentsFilter extends Filter {
 
         if (matchedGroup == commentThreads) {
             return RenderNextElementsPatch.isRenderNextContext(contextInterface)
-                    && (Settings.HIDE_COMMENTS_DISLIKE_BUTTON.get()
+                    && (Settings.HIDE_COMMENT_REPLY_ACTION.get()
+                    || Settings.HIDE_COMMENTS_DISLIKE_BUTTON.get()
                     || Settings.HIDE_COMMENTS_GIFS_AND_IMAGES.get()
                     || Settings.HIDE_COMMENTS_MENU_BUTTON.get()
                     || Settings.HIDE_COMMENTS_TRANSLATE_BUTTON.get());
@@ -661,6 +677,7 @@ public class CommentsFilter extends Filter {
             // The titles are also read while none is filtered, so the filter can list them.
             final boolean filterCarousel = Settings.HIDE_COMMENTS_CAROUSEL.get();
             final boolean hidePreviewComment = Settings.HIDE_COMMENTS_PREVIEW_COMMENT.get();
+            final boolean allowlist = filterCarousel && Settings.HIDE_COMMENTS_CAROUSEL_ALLOWLIST.get();
             // Every element is parsed here otherwise, on the main thread. The identifiers of the filter bar,
             // the carousel and the replies button are also in the bytes of their element,
             // see FeedVideoCardsPatch.getElementText().
@@ -671,8 +688,9 @@ public class CommentsFilter extends Filter {
             } else if ((hideTopics || filterCarousel || hidePreviewComment)
                     && elementText.contains(VIDEO_METADATA_CAROUSEL_PATH)) {
                 newElement = CommentsElements.filterCarousel(NewElement.parseFrom(bytes), hideTopics, hidePreviewComment,
-                        filterCarousel ? commentsCarouselFilterStrings : Collections.emptyList(),
-                        filterCarousel ? commentsCarouselNames : null);
+                        allowlist ? commentsCarouselAllowlist
+                                : filterCarousel ? commentsCarouselFilterStrings : Collections.emptyList(),
+                        filterCarousel ? commentsCarouselNames : null, allowlist);
                 if (hidePreviewComment && newElement != null) {
                     HiddenPreviewComment.onCarouselParsed();
                 }

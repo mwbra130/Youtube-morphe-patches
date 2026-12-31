@@ -90,7 +90,8 @@ internal val rememberPlaybackSpeedPatch = patch {
                 ),
                 SwitchPreference("morphe_remember_playback_speed_last_selected", summary = true),
                 SwitchPreference("morphe_remember_playback_speed_last_selected_toast", summary = true),
-                SwitchPreference("morphe_disable_playback_speed_music", summary = true)
+                SwitchPreference("morphe_disable_playback_speed_music", summary = true),
+                SwitchPreference("morphe_disable_playback_speed_asmr", summary = true)
             )
         )
 

@@ -199,6 +199,13 @@ public class AutoCaptionsPatch {
             ManualVisibility memory = PreferredCaptionLanguagePatch.manualVisibility(manager);
             final boolean startup = controller instanceof CaptionStartup player && inStartup(player, SystemClock.uptimeMillis());
             disabled = disableAutoCaptions(original, reason, style(shorts), memory, startup);
+            if (!disabled && Settings.SKIP_AUTO_GENERATED_CAPTIONS.get() && !forced
+                    && memory == ManualVisibility.UNSET && !CaptionVisibility.isManualSelection(reason)
+                    && (reason == SELECTION_REASON_TRACKS_LOADED || startup)
+                    && track != null) {
+                String id = track.patch_getVssId();
+                if (id != null && id.startsWith("a.")) disabled = true;
+            }
             return KnownCaptionLanguages.filter(disabled, dispatcher, event, track, forced,
                     reason, shorts, memory);
         } catch (Exception ex) {

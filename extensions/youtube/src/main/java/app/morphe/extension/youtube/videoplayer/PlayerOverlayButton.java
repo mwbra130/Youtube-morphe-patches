@@ -420,6 +420,11 @@ public class PlayerOverlayButton {
                 sourceBackgroundSnapshot = newConstantState;
             }
 
+            final float scale = Math.max(60, Math.min(100, Settings.PLAYER_OVERLAY_BUTTON_SCALE.get())) / 100f;
+            if (button.getScaleX() != scale || button.getScaleY() != scale) {
+                button.setScaleX(scale);
+                button.setScaleY(scale);
+            }
             applyIconShadow(button);
 
             final float sourceButtonAlpha = source.getAlpha();
