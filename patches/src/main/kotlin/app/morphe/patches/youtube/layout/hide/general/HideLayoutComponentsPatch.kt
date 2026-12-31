@@ -242,6 +242,8 @@ val hideLayoutComponentsPatch = patch(
         PreferenceScreen.COMMENTS_BUTTONS.addPreferences(
             SwitchPreference("morphe_hide_comments_create_a_short_button"),
             SwitchPreference("morphe_hide_comments_dislike_button", titleKey = "morphe_hide_dislike_button_title"),
+            SwitchPreference("morphe_hide_comment_composer"),
+            SwitchPreference("morphe_hide_comment_reply_action"),
             SwitchPreference("morphe_hide_comments_emoji_button"),
             SwitchPreference("morphe_hide_comments_gif_button"),
             SwitchPreference("morphe_hide_comments_info_button"),

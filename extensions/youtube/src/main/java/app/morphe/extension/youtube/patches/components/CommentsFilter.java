@@ -103,6 +103,8 @@ public class CommentsFilter extends Filter {
     private final StringFilterGroup commentCardsIndicator;
     private final StringFilterGroup commentComposer;
     private final StringFilterGroup commentComposerButtons;
+    private final StringFilterGroup replyActions;
+    private final ByteArrayFilterGroup replyIcon;
     private final ByteArrayFilterGroupList commentComposerButtonsGroupList = new ByteArrayFilterGroupList();
     private final StringFilterGroup comments;
     private final StringFilterGroup commentsFilterBar;
@@ -129,6 +131,12 @@ public class CommentsFilter extends Filter {
                 Settings.HIDE_COMMENTS_PREVIEW_COMMENT_CARDS,
                 VIDEO_METADATA_CAROUSEL_PATH
         );
+
+        replyActions = new StringFilterGroup(
+                Settings.HIDE_COMMENT_REPLY_ACTION,
+                "|button.e"
+        );
+        replyIcon = new ByteArrayFilterGroup(null, "yt_outline_experimental_arrow_reply_vd_theme_24");
 
         commentComposer = new StringFilterGroup(
                 null,
@@ -271,6 +279,7 @@ public class CommentsFilter extends Filter {
                 chatSummary,
                 commentCardsIndicator,
                 commentComposer,
+                replyActions,
                 commentComposerButtons,
                 comments,
                 commentsByMembers,
@@ -315,7 +324,11 @@ public class CommentsFilter extends Filter {
         }
 
         if (matchedGroup == commentComposer) {
-            return emojiButton.check(accessibility).isFiltered();
+            return Settings.HIDE_COMMENT_COMPOSER.get() || emojiButton.check(accessibility).isFiltered();
+        }
+
+        if (matchedGroup == replyActions) {
+            return Utils.contains(path, COMMENT_PATH) && replyIcon.check(buffer).isFiltered();
         }
 
         if (matchedGroup == commentComposerButtons) {
@@ -347,7 +360,8 @@ public class CommentsFilter extends Filter {
 
         if (matchedGroup == commentThreads) {
             return ElementHostsPatch.isRenderNextContext(contextInterface)
-                    && (Settings.HIDE_COMMENTS_DISLIKE_BUTTON.get()
+                    && (Settings.HIDE_COMMENT_REPLY_ACTION.get()
+                    || Settings.HIDE_COMMENTS_DISLIKE_BUTTON.get()
                     || Settings.HIDE_COMMENTS_GIFS_AND_IMAGES.get()
                     || Settings.HIDE_COMMENTS_MENU_BUTTON.get()
                     || Settings.HIDE_COMMENTS_TRANSLATE_BUTTON.get());
