@@ -176,6 +176,7 @@ public class SharedYouTubeSettings extends BaseSettings {
     public static final IntegerSetting GLASS_MENUS_OPACITY = new IntegerSetting("morphe_glass_menus_opacity", 30, false, parentsAll(parent(GLASS_MENUS), new GlassMenusAvailability()));
     public static final IntegerSetting GLASS_MENUS_BLUR = new IntegerSetting("morphe_glass_menus_blur", 24, false, parentsAll(parent(GLASS_MENUS), new GlassMenusAvailability()));
     public static final IntegerSetting GLASS_MENUS_DIM = new IntegerSetting("morphe_glass_menus_dim", 20, false, parentsAll(parent(GLASS_MENUS), new GlassMenusAvailability()));
+    public static final BooleanSetting GLASS_MENUS_HIDE_RIM = new BooleanSetting("morphe_glass_menus_hide_rim", FALSE, true, parentsAll(parent(GLASS_MENUS), new GlassMenusAvailability()));
 
     // Custom font
     public static final EnumSetting<FontType> CUSTOM_FONT_TYPE = new EnumSetting<>("morphe_custom_font_type", FontType.DEFAULT, true);

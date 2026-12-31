@@ -60,6 +60,7 @@ internal fun glassMenusPatch(
                     NonInteractivePreference(key = "morphe_glass_menus_opacity", titleKey = "morphe_glass_opacity_title", tag = SEEKBAR_PREFERENCE),
                     NonInteractivePreference(key = "morphe_glass_menus_blur", tag = SEEKBAR_PREFERENCE),
                     NonInteractivePreference(key = "morphe_glass_menus_dim", tag = SEEKBAR_PREFERENCE),
+                    SwitchPreference("morphe_glass_menus_hide_rim", summary = true),
                 ),
             ),
         )

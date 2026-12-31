@@ -1290,7 +1290,9 @@ public final class GlassMenusPatch {
         @Override
         public void draw(@NonNull Canvas canvas) {
             canvas.drawPath(fillPath, fill);
-            canvas.drawPath(rimPath, rim);
+            if (!SharedYouTubeSettings.GLASS_MENUS_HIDE_RIM.get()) {
+                canvas.drawPath(rimPath, rim);
+            }
         }
 
         @Override

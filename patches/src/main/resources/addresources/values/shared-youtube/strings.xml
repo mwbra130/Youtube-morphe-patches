@@ -468,6 +468,8 @@ If later turned off, it is recommended to clear the app data to prevent UI bugs"
     <string name="morphe_glass_menus_blur_summary">How much the content behind the menu is blurred</string>
     <string name="morphe_glass_menus_dim_title">Dim</string>
     <string name="morphe_glass_menus_dim_summary">How much the screen around a bottom sheet is darkened</string>
+    <string name="morphe_glass_menus_hide_rim_title">Hide glass menu outline</string>
+    <string name="morphe_glass_menus_hide_rim_summary">Removes the outline of glass menus while keeping their blur and background.</string>
 
     <!-- layout.returnyoutubedislike.returnYouTubeDislikePatch -->
     <!-- Brief notification (toast) shown if network connection times out. Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
