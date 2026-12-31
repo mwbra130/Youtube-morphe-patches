@@ -9,6 +9,8 @@ package app.morphe.patches.youtube.layout.buttons.overlay
 
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.misc.settings.preference.BasePreference
+import app.morphe.patches.shared.misc.settings.preference.InputType
+import app.morphe.patches.shared.misc.settings.preference.TextPreference
 import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
@@ -35,6 +37,7 @@ internal val playerOverlayButtonsSettingsPatch = patch {
     finalize {
         if (playerOverlayPreferences!!.isNotEmpty()) {
             addPlayerOverlayPreferences(
+                TextPreference("morphe_player_overlay_button_scale", inputType = InputType.NUMBER),
                 NonInteractivePreference(
                     "morphe_player_buttons_layout",
                     tag = "app.morphe.extension.youtube.settings.preference.PlayerButtonsLayoutPreference"
