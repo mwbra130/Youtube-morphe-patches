@@ -50,6 +50,7 @@ import app.morphe.extension.youtube.shared.PlayerType;
 public class ReturnYouTubeDislikePatch {
 
     private static final Boolean RYD_ENABLED = Settings.RYD_ENABLED.get();
+    private static final boolean HIDE_ACTION_BAR_COUNTS = Settings.RYD_HIDE_ACTION_BAR_COUNTS.get();
 
     /**
      * RYD data for the current video on screen.
@@ -77,7 +78,7 @@ public class ReturnYouTubeDislikePatch {
      */
     public static CharSequence onLithoTextLoaded(ContextInterface contextInterface, CharSequence original) {
         try {
-            if (!RYD_ENABLED) {
+            if (!RYD_ENABLED || HIDE_ACTION_BAR_COUNTS) {
                 return original;
             }
 
@@ -117,7 +118,7 @@ public class ReturnYouTubeDislikePatch {
      * Injection point.
      */
     public static void onYogaSetWidth(long nodePointer, float width) {
-        if (RYD_ENABLED) {
+        if (RYD_ENABLED && !HIDE_ACTION_BAR_COUNTS) {
             ReturnYouTubeDislikeButtons.onYogaSetWidth(nodePointer, width);
         }
     }
@@ -128,7 +129,7 @@ public class ReturnYouTubeDislikePatch {
     @Nullable
     public static CharSequence onComponentHostContentDescription(ViewGroup host,
                                                                  @Nullable CharSequence description) {
-        return ReturnYouTubeDislikeButtons.onComponentHostContentDescription(host, description);
+        return HIDE_ACTION_BAR_COUNTS ? description : ReturnYouTubeDislikeButtons.onComponentHostContentDescription(host, description);
     }
 
     //
@@ -241,7 +242,7 @@ public class ReturnYouTubeDislikePatch {
      * RenderNext moves its node views without laying them out, so the buttons are found from the root view.
      */
     public static void onRenderNextLayout(ViewGroup view) {
-        if (!RYD_ENABLED) {
+        if (!RYD_ENABLED || HIDE_ACTION_BAR_COUNTS) {
             return;
         }
         try {
@@ -369,7 +370,7 @@ public class ReturnYouTubeDislikePatch {
      * With Force RenderNext the action bar is drawn with Litho only if a filter hides it.
      */
     public static byte[] addDislikesToLikeCount(int entityType, byte[] payload) {
-        if (entityType != LIKE_COUNT_ENTITY_TYPE || !RYD_ENABLED || !FORCE_RENDERNEXT || payload == null) {
+        if (entityType != LIKE_COUNT_ENTITY_TYPE || !RYD_ENABLED || HIDE_ACTION_BAR_COUNTS || !FORCE_RENDERNEXT || payload == null) {
             return payload;
         }
 

@@ -71,6 +71,7 @@ val returnYouTubeDislikePatch = patch(
     execute {
         PreferenceScreen.RETURN_YOUTUBE_DISLIKE.addPreferences(
             *returnYouTubeDislikePreferences(
+                SwitchPreference("morphe_ryd_hide_action_bar_counts", summary = true),
                 SwitchPreference("morphe_ryd_feed_like_count"),
                 SwitchPreference("morphe_ryd_feed_like_ratio"),
                 ListPreference("morphe_ryd_feed_counts_position")
