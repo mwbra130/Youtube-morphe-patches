@@ -633,7 +633,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 restoreStyled();
             }
             stylePanel();
-            if (immersive()) updateScroll(page, sheet);
+            if (immersive()) updateScroll(page, sheet, title, artist);
 
             View finalShare = shareSource;
             View finalPlaylist = playlistSource;
@@ -1201,7 +1201,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         }
         title.setPadding(0, title.getPaddingTop(), Dim.dp(4), title.getPaddingBottom());
         title.setTranslationX(0);
-        artist.setPadding(0, artist.getPaddingTop(), Dim.dp(4), artist.getPaddingBottom());
+        if (scroll == null || scroll.marked != artist)
+            artist.setPadding(0, artist.getPaddingTop(), Dim.dp(4), artist.getPaddingBottom());
         artist.setTranslationX(0);
         if (playlist != null && playlist.getParent() == titleRow
                 && titleRow.indexOfChild(playlist) != titleRow.getChildCount() - 1) {
@@ -1389,9 +1390,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
 
     private void closeDeadGap(ViewGroup page, @Nullable View metadata, @Nullable View title) {
         View pager = findId(page, "player_view_pager");
-        View anchor = lyricPreview != null && lyricPreview.getVisibility() == VISIBLE
-                ? lyricPreview
-                : switchPill != null && switchPill.getVisibility() == VISIBLE ? switchPill
+        View anchor = switchPill != null && switchPill.getVisibility() == VISIBLE ? switchPill
+                : lyricPreview != null && lyricPreview.getVisibility() == VISIBLE ? lyricPreview
                 : titleRow != null ? titleRow : title;
         if (pager == null || anchor == null || title == null) return;
         int artBottom = locationIn(pager, page)[1] + pager.getHeight();
@@ -1856,8 +1856,8 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         } catch (Exception ex) {
             Logger.printException(() -> "lyric preview failure", ex);
         }
-        lyricCurrent.setSingleLine(false);
-        lyricCurrent.setMaxLines(2);
+        lyricCurrent.setSingleLine(true);
+        lyricCurrent.setMaxLines(1);
         lyricCurrent.setEllipsize(TextUtils.TruncateAt.END);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             lyricCurrent.setAutoSizeTextTypeUniformWithConfiguration(
@@ -1941,8 +1941,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                 anchor = parent;
             }
             int index = anchor.getParent() == column ? column.indexOfChild(anchor) : 0;
-            // Player order: lyric preview, then pill, then title row.
-            if (anchor == lyricPreview) index++;
+            // Leave the current lyric directly above the title.
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
             params.bottomMargin = Dim.dp(12);
             column.addView(switchPill, index, params);
@@ -1950,11 +1949,11 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         if (column != null && lyricPreview != null
                 && lyricPreview.getParent() == column
                 && switchPill.getParent() == column
-                && column.indexOfChild(switchPill) < column.indexOfChild(lyricPreview)) {
+                && column.indexOfChild(switchPill) > column.indexOfChild(lyricPreview)) {
             detach(switchPill);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
             params.bottomMargin = Dim.dp(12);
-            column.addView(switchPill, column.indexOfChild(lyricPreview) + 1, params);
+            column.addView(switchPill, column.indexOfChild(lyricPreview), params);
         }
         switchPill.setVisibility(VISIBLE);
     }
@@ -2021,7 +2020,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         LyricsPanelInstaller.openLyricsTab();
     }
 
-    private void updateScroll(ViewGroup page, @Nullable View sheet) {
+    private void updateScroll(ViewGroup page, @Nullable View sheet, View title, View artist) {
         if (scroll != null && scroll.page != page) stopScroll();
         Activity activity = activityOf(getContext());
         if (activity == null || bottomRow == null || !bottomRow.isShown()
@@ -2034,7 +2033,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             if (page.getScrollY() != 0 || activity.getWindow().getCallback() == null) return;
             scroll = new PlayerScroll(page, activity.getWindow());
         }
-        scroll.update(sheet);
+        scroll.update(sheet, title, artist);
     }
 
     private static int dragDirection(float dx, float dy, int slop, int offset) {
@@ -2055,7 +2054,220 @@ public final class CompactPlayerLayoutView extends LinearLayout {
         final android.widget.OverScroller fling = new android.widget.OverScroller(getContext());
         final android.view.ViewConfiguration config = android.view.ViewConfiguration.get(getContext());
         final android.graphics.Rect bounds = new android.graphics.Rect();
-        final TextView body = new TextView(getContext());
+        final LinearLayout body = new LinearLayout(getContext());
+        final TextView lyricBody = new TextView(getContext());
+        final TextView about = card();
+        final TextView dna = card();
+        final TextView artistCard = card();
+        final TextView relatedLabel = card();
+        final List<TextView> suggestions = new ArrayList<>();
+        final TextView badge = new TextView(getContext());
+        TextView marked;
+        int artistStart;
+        boolean creditsExpanded;
+        Object analyzed;
+        Bitmap displayedArtwork;
+        String lyricStats = "";
+        int lyricCount;
+        long retryAt;
+
+        private TextView card() {
+            TextView view = new TextView(getContext());
+            view.setTextSize(16);
+            view.setTextColor(0xffdddddd);
+            view.setLineSpacing(Dim.dp(3), 1);
+            view.setPadding(Dim.dp(16), Dim.dp(16), Dim.dp(16), Dim.dp(16));
+            GradientDrawable shape = new GradientDrawable();
+            shape.setCornerRadius(Dim.dp(16));
+            shape.setColor(0xff242424);
+            view.setBackground(shape);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = Dim.dp(12);
+            body.addView(view, lp);
+            view.setVisibility(GONE);
+            return view;
+        }
+
+        private void showCard(TextView view, String name, String content) {
+            if (content.isEmpty()) {
+                setShown(view, false);
+                return;
+            }
+            String heading = str(PREFIX + name);
+            String value = heading + "\n\n" + content;
+            if (!TextUtils.equals(value, view.getText())) {
+                android.text.SpannableString sp = new android.text.SpannableString(value);
+                sp.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, heading.length(), 33);
+                sp.setSpan(new android.text.style.RelativeSizeSpan(1.22f), 0, heading.length(), 33);
+                sp.setSpan(new android.text.style.ForegroundColorSpan(Color.WHITE), 0, heading.length(), 33);
+                view.setText(sp);
+            }
+            setShown(view, true);
+        }
+
+        private void clearBadge() {
+            if (marked == null) return;
+            marked.getOverlay().remove(badge);
+            marked.setPaddingRelative(artistStart, marked.getPaddingTop(), marked.getPaddingEnd(),
+                    marked.getPaddingBottom());
+            marked = null;
+        }
+
+        private void explicitBadge(View artist, boolean explicit) {
+            if (marked != artist || !explicit) clearBadge();
+            if (!explicit || !(artist instanceof TextView text) || text.getHeight() <= 0) return;
+            if (marked == null) {
+                // Respect a badge already supplied as a leading drawable.
+                if (text.getCompoundDrawablesRelative()[0] != null) return;
+                marked = text;
+                artistStart = text.getPaddingStart();
+                text.getOverlay().add(badge);
+            }
+            int side = Math.min(text.getHeight(), Dim.dp(16));
+            int left = text.getLayoutDirection() == LAYOUT_DIRECTION_RTL
+                    ? text.getWidth() - side - artistStart : artistStart;
+            int top = (text.getHeight() - side) / 2;
+            int size = MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY);
+            badge.measure(size, size);
+            badge.layout(left, top, left + side, top + side);
+            if (text.getPaddingStart() != artistStart + side + Dim.dp(6)) {
+                text.setPaddingRelative(artistStart + side + Dim.dp(6), text.getPaddingTop(),
+                        text.getPaddingEnd(), text.getPaddingBottom());
+            }
+        }
+
+        private String label(View source) {
+            return source instanceof TextView tv ? tv.getText().toString().trim() : "";
+        }
+
+        private void updateCards(View title, View artist) {
+            PlayerDetails data = PlayerDetails.cached(track);
+            if (data == null && PlayerDetails.videoId(track) && !VideoInformation.isLocalFile()
+                    && android.os.SystemClock.elapsedRealtime() >= retryAt) {
+                retryAt = android.os.SystemClock.elapsedRealtime() + 60000;
+                String requested = track;
+                PlayerDetails.load(requested, () -> requested.equals(VideoInformation.getVideoId()));
+            }
+            explicitBadge(artist, data != null && data.explicit);
+            String name = label(artist);
+            if (name.isEmpty() && data != null) name = data.artist;
+            StringBuilder details = new StringBuilder(label(title));
+            if (!name.isEmpty()) details.append("\n").append(name);
+            long duration = VideoInformation.getVideoLength();
+            if (duration > 0) details.append("\n").append(formatTime(duration));
+            if (data != null && !data.album.isEmpty()) details.append("\n").append(data.album);
+            var info = app.morphe.extension.music.shared.SongDetailsRequest.getCached(track);
+            if (info != null && info.uploadDate() != null)
+                details.append("\n").append(str(PREFIX + "uploaded")).append("  ").append(info.uploadDate());
+            if (info != null && info.viewCount() != null)
+                details.append("\n").append(java.text.NumberFormat.getIntegerInstance().format(info.viewCount()))
+                        .append(" ").append(str(PREFIX + "views"));
+            if (data != null && !data.credits.isEmpty()) {
+                details.append("\n\n").append(str(PREFIX + (creditsExpanded ? "hide_credits" : "credits")));
+                if (creditsExpanded) details.append("\n").append(data.credits);
+            }
+            showCard(about, "about", details.toString().trim());
+
+            var manager = LyricsManager.getInstance();
+            boolean sameTrack = !TextUtils.isEmpty(track) && track.equals(manager.getActiveVideoId());
+            Bitmap artwork = sameTrack ? manager.getCurrentArtworkBitmap() : null;
+            if (artwork != null && artwork.isRecycled()) artwork = null;
+            if (displayedArtwork != artwork) {
+                displayedArtwork = artwork;
+                Drawable cover = null;
+                if (artwork != null) {
+                    cover = new BitmapDrawable(getResources(), artwork);
+                    cover.setBounds(0, 0, Dim.dp(56), Dim.dp(56));
+                }
+                about.setCompoundDrawablePadding(Dim.dp(12));
+                about.setCompoundDrawablesRelative(null, null, cover, null);
+            }
+            var song = sameTrack ? manager.getCurrentLyrics() : null;
+            if (analyzed != song) {
+                analyzed = song;
+                lyricStats = "";
+                lyricCount = 0;
+                if (song != null) {
+                    java.util.Set<String> unique = new java.util.HashSet<>();
+                    long first = -1;
+                    for (var line : song.lines()) {
+                        if (TextUtils.isEmpty(line.text())) continue;
+                        String value = line.text().trim().toLowerCase(java.util.Locale.ROOT);
+                        if (value.isEmpty()) continue;
+                        if (first < 0) first = line.startTimeMs();
+                        unique.add(value);
+                        lyricCount++;
+                    }
+                    if (lyricCount > 0) {
+                        lyricStats = str(PREFIX + "line_count") + "  " + lyricCount
+                                + "\n" + str(PREFIX + "repeated") + "  " + (lyricCount - unique.size());
+                        lyricStats += "  (" + Math.round(100f * (lyricCount - unique.size()) / lyricCount) + "%)";
+                        if (song.synced() && first >= 0)
+                            lyricStats += "\n" + str(PREFIX + "first_line") + "  " + formatTime(first);
+                    }
+                }
+            }
+            String stats = lyricStats;
+            if (lyricCount > 0 && duration > 0)
+                stats += "\n" + str(PREFIX + "density") + "  " + Math.round(60000d * lyricCount / duration);
+            showCard(dna, "dna", stats);
+
+            String profile = name;
+            if (data != null && !data.bio.isEmpty()) {
+                String bio = data.bio;
+                profile += "\n\n" + (bio.length() > 300 ? bio.substring(0, 300) + "…" : bio);
+            }
+            if (hasChannel(data)) profile += "\n\n" + str(PREFIX + "channel");
+            showCard(artistCard, "artist", profile.trim());
+            int count = data == null ? 0 : data.related.size();
+            setShown(relatedLabel, count > 0);
+            for (int i = 0; i < suggestions.size(); i++) {
+                TextView row = suggestions.get(i);
+                setShown(row, i < count);
+                if (i < count) {
+                    var item = data.related.get(i);
+                    setText(row, item.title() + (item.artist().isEmpty() ? "" : "\n" + item.artist()));
+                }
+            }
+        }
+
+        private boolean hasChannel(PlayerDetails data) {
+            return data != null && data.channel.matches("UC[\\w-]{22}");
+        }
+
+        private void navigate(String path) {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://music.youtube.com/" + path));
+                intent.setPackage(getContext().getPackageName());
+                getContext().startActivity(intent);
+                reset();
+            } catch (android.content.ActivityNotFoundException ex) {
+                Logger.printDebug(() -> "Music link unavailable");
+            }
+        }
+
+        private void tapCard(float y) {
+            if (!TextUtils.equals(track, VideoInformation.getVideoId())) return;
+            PlayerDetails data = PlayerDetails.cached(track);
+            for (int i = 0; i < body.getChildCount(); i++) {
+                View child = body.getChildAt(i);
+                if (child.getVisibility() != VISIBLE || y < child.getTop() || y >= child.getBottom()) continue;
+                if (child == lyricBody) openLyrics();
+                else if (child == about && data != null && !data.credits.isEmpty()) {
+                    creditsExpanded = !creditsExpanded;
+                    removeCallbacks(refresh);
+                    post(refresh);
+                } else if (child == artistCard && hasChannel(data)) {
+                    navigate("channel/" + data.channel);
+                } else if (data != null) {
+                    int index = suggestions.indexOf(child);
+                    if (index >= 0 && index < data.related.size())
+                        navigate("watch?v=" + data.related.get(index).id());
+                }
+                return;
+            }
+        }
+
         final GradientDrawable fill = new GradientDrawable();
         final int[] position = new int[2];
         View sheet;
@@ -2072,16 +2284,32 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             this.page = page;
             this.window = window;
             original = window.getCallback();
-            body.setTextSize(21);
-            body.setTextColor(Color.WHITE);
-            body.setTypeface(Typeface.DEFAULT_BOLD);
-            body.setLineSpacing(Dim.dp(3), 1f);
-            body.setMaxLines(9);
-            body.setEllipsize(TextUtils.TruncateAt.END);
-            body.setPadding(Dim.dp(16), Dim.dp(8), Dim.dp(16), Dim.dp(22));
+            body.setOrientation(VERTICAL);
+            body.addView(lyricBody, 0, new LinearLayout.LayoutParams(-1, -2));
+            relatedLabel.setText(str(PREFIX + "related"));
+            relatedLabel.setTypeface(Typeface.DEFAULT_BOLD);
+            relatedLabel.setTextSize(19);
+            for (int i = 0; i < 4; i++) suggestions.add(card());
+            badge.setText("E");
+            badge.setGravity(Gravity.CENTER);
+            badge.setIncludeFontPadding(false);
+            badge.setTextSize(11);
+            badge.setTypeface(Typeface.DEFAULT_BOLD);
+            badge.setTextColor(Color.BLACK);
+            GradientDrawable badgeFill = new GradientDrawable();
+            badgeFill.setColor(0xffbbbbbb);
+            badgeFill.setCornerRadius(Dim.dp(3));
+            badge.setBackground(badgeFill);
+            lyricBody.setTextSize(21);
+            lyricBody.setTextColor(Color.WHITE);
+            lyricBody.setTypeface(Typeface.DEFAULT_BOLD);
+            lyricBody.setLineSpacing(Dim.dp(3), 1f);
+            lyricBody.setMaxLines(9);
+            lyricBody.setEllipsize(TextUtils.TruncateAt.END);
+            lyricBody.setPadding(Dim.dp(16), Dim.dp(8), Dim.dp(16), Dim.dp(22));
             float r = Dim.dp(18);
             fill.setCornerRadii(new float[]{0,0,0,0,r,r,r,r});
-            body.setBackground(fill);
+            lyricBody.setBackground(fill);
             callback = wrap(original, new java.lang.ref.WeakReference<>(this));
             window.setCallback(callback);
             page.getOverlay().add(body);
@@ -2131,7 +2359,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             return count == 0 ? str(PREFIX + "lyrics_open") : result;
         }
 
-        void update(@Nullable View sheet) {
+        void update(@Nullable View sheet, View title, View artist) {
             if (this.sheet != sheet) {
                 reset();
                 this.sheet = sheet;
@@ -2143,6 +2371,9 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             if (!TextUtils.equals(track, id)) {
                 reset();
                 track = id;
+                retryAt = 0;
+                creditsExpanded = false;
+                clearBadge();
             }
             if (sheetOpen()) {
                 reset();
@@ -2157,14 +2388,14 @@ public final class CompactPlayerLayoutView extends LinearLayout {
             bodyTop = row[1] + bottomRow.getHeight() - 1;
             fill.setColor(cardColor(extractedColor));
             CharSequence text = lines();
-            if (!TextUtils.equals(body.getText(), text)) body.setText(text);
+            if (!TextUtils.equals(lyricBody.getText(), text)) lyricBody.setText(text);
+            updateCards(title, artist);
             body.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
             body.layout(0, 0, width, body.getMeasuredHeight());
             int inset = page.getRootWindowInsets() == null ? 0
                     : page.getRootWindowInsets().getSystemWindowInsetBottom();
-            limit = bounded(bodyTop + body.getHeight() + inset + Dim.dp(20) - page.getHeight(),
-                    Math.max(0, row[1] - Dim.dp(60)));
+            limit = Math.max(0, bodyTop + body.getHeight() + inset + Dim.dp(20) - page.getHeight());
             move(offset);
         }
 
@@ -2254,7 +2485,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
                         MotionEvent cancel = MotionEvent.obtain(event);
                         cancel.setAction(MotionEvent.ACTION_CANCEL);
                         try { original.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
-                        openLyrics();
+                        tapCard(y - top);
                         return true;
                     }
                 }
@@ -2284,6 +2515,7 @@ public final class CompactPlayerLayoutView extends LinearLayout {
 
         void dispose() {
             reset();
+            clearBadge();
             page.getOverlay().remove(body);
             if (window.getCallback() == callback) window.setCallback(original);
         }
