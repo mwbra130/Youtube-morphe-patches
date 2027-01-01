@@ -129,13 +129,14 @@ public class ReturnYouTubeDislikePatch {
     static {
         ReturnYouTubeDislikeButtons.setVideoDataSource(() -> currentVideoData);
         ReturnYouTubeDislikeButtons.setLikeCountHidden(HIDE_LIKE_COUNT);
+        ReturnYouTubeDislikeButtons.setDislikeCountHidden(HIDE_ACTION_BAR_COUNTS);
     }
 
     /**
      * Injection point.
      */
     public static void onYogaSetWidth(long nodePointer, float width) {
-        if (RYD_ENABLED && !HIDE_ACTION_BAR_COUNTS) {
+        if (RYD_ENABLED) {
             ReturnYouTubeDislikeButtons.onYogaSetWidth(nodePointer, width);
         }
     }
@@ -146,7 +147,7 @@ public class ReturnYouTubeDislikePatch {
     @Nullable
     public static CharSequence onComponentHostContentDescription(ViewGroup host,
                                                                  @Nullable CharSequence description) {
-        return HIDE_ACTION_BAR_COUNTS ? description : ReturnYouTubeDislikeButtons.onComponentHostContentDescription(host, description);
+        return ReturnYouTubeDislikeButtons.onComponentHostContentDescription(host, description);
     }
 
     //
@@ -259,7 +260,7 @@ public class ReturnYouTubeDislikePatch {
      * RenderNext moves its node views without laying them out, so the buttons are found from the root view.
      */
     public static void onRenderNextLayout(ViewGroup view) {
-        if (!RYD_ENABLED || HIDE_ACTION_BAR_COUNTS) {
+        if (!RYD_ENABLED) {
             return;
         }
         try {
@@ -270,7 +271,10 @@ public class ReturnYouTubeDislikePatch {
             }
 
             byte[] element = RenderNextElementsPatch.getRootViewElement(root);
-            RenderNextDislikeCount.onLayout(root);
+            // Only the segmented dislike augmentation is disabled. Compact likes still need their overlay.
+            if (!HIDE_ACTION_BAR_COUNTS) {
+                RenderNextDislikeCount.onLayout(root);
+            }
 
             ActionBarLabels labels = NOT_ACTION_BAR;
             if (element != null) {
@@ -528,7 +532,7 @@ public class ReturnYouTubeDislikePatch {
                     modified = true;
                     continue;
                 }
-                if (HIDE_ACTION_BAR_COUNTS || !FORCE_RENDERNEXT || Utils.containsNumber(text.getText())) {
+                if (!FORCE_RENDERNEXT || Utils.containsNumber(text.getText())) {
                     counts.add(text.getText());
                     continue;
                 }

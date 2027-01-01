@@ -1,0 +1,23 @@
+package app.morphe.extension.shared.returnyoutubedislike;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class ActionBarCountVisibilityTest {
+    @Test public void hideRestoredDislikesPreservesLikes() {
+        assertFalse(ActionBarCountVisibility.isHidden(true, false, true));
+        assertTrue(ActionBarCountVisibility.isHidden(false, false, true));
+    }
+
+    @Test public void disabledPreservesBothCounts() {
+        assertFalse(ActionBarCountVisibility.isHidden(true, false, false));
+        assertFalse(ActionBarCountVisibility.isHidden(false, false, false));
+    }
+
+    @Test public void hideLikeCountRemainsIndependent() {
+        assertTrue(ActionBarCountVisibility.isHidden(true, true, false));
+        assertFalse(ActionBarCountVisibility.isHidden(false, true, false));
+        assertTrue(ActionBarCountVisibility.isHidden(true, true, true));
+        assertTrue(ActionBarCountVisibility.isHidden(false, true, true));
+    }
+}

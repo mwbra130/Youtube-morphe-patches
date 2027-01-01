@@ -3307,7 +3307,7 @@ Tap here to open OpenRouter.ai"</string>
     <string name="morphe_seekbar_color_preset_entry_amber">Amber</string>
     <string name="morphe_seekbar_color_preset_entry_white">White</string>
     <string name="morphe_player_overlay_button_scale_title">Custom overlay button size (%)</string>
-    <string name="morphe_player_overlay_button_scale_summary">60 to 100. Changes the visual size of Morphe overlay buttons while keeping their layout spacing.</string>
+    <string name="morphe_player_overlay_button_scale_summary">Choose 1–300%. Tap the percentage to enter an exact value. Large sizes are limited by available space to keep the buttons usable.</string>
     <string name="morphe_hide_comments_carousel_allowlist_title">Keep only selected carousel cards</string>
     <string name="morphe_hide_comments_carousel_allowlist_summary">Keep the comments card and cards matching the allowlist. Ignore the regular carousel hide list while enabled.</string>
     <string name="morphe_hide_comments_carousel_allowlist_strings_title">Comments carousel allowlist</string>
