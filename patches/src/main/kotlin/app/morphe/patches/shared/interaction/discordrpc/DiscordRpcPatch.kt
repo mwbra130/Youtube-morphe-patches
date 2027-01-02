@@ -20,6 +20,7 @@ import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
 import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceCategory
+import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference.Sorting
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.TextPreference
@@ -66,25 +67,30 @@ internal fun discordRpcPatch(
                 preferences = setOf(
                     SwitchPreference("morphe_discord_rpc_show_timestamps", summary = true),
                     SwitchPreference("morphe_discord_rpc_show_buttons", summary = true),
-                    SwitchPreference("morphe_discord_rpc_hide_when_paused", summary = true),
                     SwitchPreference("morphe_discord_rpc_freeze_when_paused", summary = true),
                     SwitchPreference("morphe_discord_rpc_link_title", summary = true),
                     SwitchPreference("morphe_discord_rpc_link_artist", summary = true),
                     SwitchPreference("morphe_discord_rpc_link_album", summary = true),
                     TextPreference("morphe_discord_rpc_application_id", summary = true),
-                    SwitchPreference("morphe_discord_rpc_single_line_title_artist"),
-                    SwitchPreference("morphe_discord_rpc_single_line_artist_album"),
-                    SwitchPreference("morphe_discord_rpc_swap_title_artist"),
-                    SwitchPreference("morphe_discord_rpc_prefix_artist_by"),
-                    SwitchPreference("morphe_discord_rpc_prefix_album_on"),
-                    SwitchPreference("morphe_discord_rpc_album_when_artist_missing"),
-                    SwitchPreference("morphe_discord_rpc_hide_song_info"),
+                    PreferenceScreenPreference(
+                        key = "morphe_discord_rpc_song_info_screen",
+                        sorting = PreferenceScreenPreference.Sorting.UNSORTED,
+                        preferences = setOf(
+                            SwitchPreference("morphe_discord_rpc_single_line_title_artist"),
+                            SwitchPreference("morphe_discord_rpc_single_line_artist_album"),
+                            SwitchPreference("morphe_discord_rpc_swap_title_artist"),
+                            SwitchPreference("morphe_discord_rpc_prefix_artist_by"),
+                            SwitchPreference("morphe_discord_rpc_prefix_album_on"),
+                            SwitchPreference("morphe_discord_rpc_album_when_artist_missing"),
+                            SwitchPreference("morphe_discord_rpc_hide_song_info"),
+                        ) + extraDisplayPreferences
+                    ),
                     SwitchPreference("morphe_discord_rpc_paused_icon", summary = true),
                     SwitchPreference("morphe_discord_rpc_paused_duration", summary = true),
                     SwitchPreference("morphe_discord_rpc_animated_artwork", summary = true),
                     TextPreference("morphe_discord_rpc_excluded_authors", inputType = InputType.TEXT_MULTI_LINE),
                     TextPreference("morphe_discord_rpc_excluded_author_ids", inputType = InputType.TEXT_MULTI_LINE),
-                ) + extraDisplayPreferences,
+                ),
                 sorting = Sorting.UNSORTED
             ),
             PreferenceCategory(

@@ -638,6 +638,7 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <string name="morphe_discord_rpc_custom_activity_name_title">Activity name</string>
     <string name="morphe_discord_rpc_details_template_title">First line</string>
     <string name="morphe_discord_rpc_display_category_title">Display</string>
+    <string name="morphe_discord_rpc_song_info_screen_title">Song information</string>
     <string name="morphe_discord_rpc_hide_when_paused_title">Hide when paused</string>
     <string name="morphe_discord_rpc_show_buttons_title">Show button</string>
     <string name="morphe_discord_rpc_show_timestamps_title">Show timestamps</string>
@@ -663,9 +664,9 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <string name="morphe_discord_rpc_link_title_title">Link song</string>
     <string name="morphe_discord_rpc_link_title_summary">Clicking the title in Discord opens the track page</string>
     <string name="morphe_discord_rpc_link_artist_title">Link artist</string>
-    <string name="morphe_discord_rpc_link_artist_summary">Clicking the artist in Discord opens a search for them</string>
+    <string name="morphe_discord_rpc_link_artist_summary">Clicking the artist in Discord opens their page</string>
     <string name="morphe_discord_rpc_link_album_title">Link album</string>
-    <string name="morphe_discord_rpc_link_album_summary">Clicking the album in Discord opens a search for it</string>
+    <string name="morphe_discord_rpc_link_album_summary">Clicking the album in Discord opens its album page</string>
     <string name="morphe_discord_rpc_application_id_title">Application ID</string>
     <string name="morphe_discord_rpc_application_id_summary">Custom Discord application ID. Leave empty for automatic. Artwork may not load with a custom ID.</string>
     <string name="morphe_discord_rpc_single_line_title_artist_title">Title and artist on one line</string>

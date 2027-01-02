@@ -136,10 +136,10 @@ final class DiscordPresence {
             if (SharedYouTubeSettings.DISCORD_RPC_SHOW_ALBUM.get()) {
                 putIfNotBlank(assets, "large_text", renderTemplate(SharedYouTubeSettings.DISCORD_RPC_ALBUM_TEMPLATE, track));
             }
-            if (SharedYouTubeSettings.DISCORD_RPC_LINK_ALBUM.get() && track.album != null && !track.album.isBlank()) {
-                assets.put("large_url", (IS_YOUTUBE_MUSIC
-                        ? "https://music.youtube.com/search?q=" : "https://www.youtube.com/results?search_query=")
-                        + java.net.URLEncoder.encode(track.album + " " + track.author, java.nio.charset.StandardCharsets.UTF_8));
+            if (SharedYouTubeSettings.DISCORD_RPC_LINK_ALBUM.get() && IS_YOUTUBE_MUSIC
+                    && track.videoId != null && !track.videoId.isEmpty()) {
+                // Exact album page only; no link until the album is identified.
+                putIfNotBlank(assets, "large_url", AlbumLink.cachedAlbumUrl(track.videoId));
             }
             activity.put("assets", assets);
         }
@@ -203,7 +203,7 @@ final class DiscordPresence {
     }
 
     private static void putIfNotBlank(JSONObject object, String key, String text) throws JSONException {
-        if (!text.isBlank()) {
+        if (text != null && !text.isBlank()) {
             object.put(key, truncate(text.trim(), MAX_TEXT_LENGTH));
         }
     }

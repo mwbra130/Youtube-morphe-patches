@@ -118,6 +118,8 @@ final class DiscordRpcManager {
     // Executor.
     @Nullable
     private ScheduledFuture<?> pendingUpdate;
+    private ScheduledFuture<?> freezeTask;
+    private long pausedPositionMs;
     private long lastUpdateAtMs;
     @Nullable
     private String lastPayload;
@@ -220,7 +222,9 @@ final class DiscordRpcManager {
                 && Math.abs(newStartTimeMs - startTimeMs) > SEEK_TOLERANCE_MS)) {
             playing = nowPlaying;
             startTimeMs = newStartTimeMs;
+            pausedPositionMs = Math.max(0, positionMs);
             publish();
+            updateFreezeTask();
         }
     }
 
@@ -246,6 +250,24 @@ final class DiscordRpcManager {
             lastPayload = null;
             appClient.disconnect();
             gateway.disconnect();
+        });
+    }
+
+    private void updateFreezeTask() {
+        executor.execute(() -> {
+            if (freezeTask != null) {
+                freezeTask.cancel(false);
+                freezeTask = null;
+            }
+            if (!playing && track != null
+                    && SharedYouTubeSettings.DISCORD_RPC_FREEZE_WHEN_PAUSED.get()) {
+                freezeTask = executor.scheduleWithFixedDelay(() -> {
+                    if (playing || track == null) return;
+                    state = new State(track, false,
+                            System.currentTimeMillis() - pausedPositionMs);
+                    requestUpdate();
+                }, 4, 4, java.util.concurrent.TimeUnit.SECONDS);
+            }
         });
     }
 
@@ -344,8 +366,7 @@ final class DiscordRpcManager {
             Track currentTrack = current.track;
             JSONObject activity = null;
             if (currentTrack != null && (current.playing
-                    || SharedYouTubeSettings.DISCORD_RPC_FREEZE_WHEN_PAUSED.get()
-                    || !SharedYouTubeSettings.DISCORD_RPC_HIDE_WHEN_PAUSED.get())) {
+                    || SharedYouTubeSettings.DISCORD_RPC_FREEZE_WHEN_PAUSED.get())) {
                 String videoId = currentTrack.videoId;
                 // The video id can lag the metadata on a track change, pairing the
                 // new title with the previous track's artwork. When the title or
@@ -385,6 +406,10 @@ final class DiscordRpcManager {
                         ExcludedAuthors.authorForVideo(videoId);
                         requestUpdate();
                     });
+                }
+                if (SharedYouTubeSettings.DISCORD_RPC_LINK_ALBUM.get() && !videoId.isEmpty()
+                        && AlbumLink.cachedAlbumUrl(videoId) == null) {
+                    AlbumLink.lookUp(videoId, this::requestUpdate);
                 }
                 activity = DiscordPresence.activity(currentTrack, current.playing,
                         current.startTimeMs, image, useApp);
