@@ -202,7 +202,10 @@ public final class HidePlayerOverlayButtonsPatch {
      */
     private static void scaleTopButtons(View rootView) {
         int percent = SeekBarPreference.clampToRange(Settings.PLAYER_OVERLAY_BUTTON_SCALE);
-        float factor = percent / 100f;
+        float rawFactor = percent / 100f;
+        // Whole-view scaling above 100% blows up the autoplay switch and Cast
+        // touch target far past the icon-only scaling of the other buttons.
+        float factor = rawFactor <= 1f ? rawFactor : 1f + (rawFactor - 1f) * 0.35f;
         View searchRoot = rootView.getParent() instanceof View parent ? parent : rootView;
         rootView.getViewTreeObserver().addOnPreDrawListener(() -> {
             for (String name : TOP_BUTTON_RESOURCE_NAMES) {

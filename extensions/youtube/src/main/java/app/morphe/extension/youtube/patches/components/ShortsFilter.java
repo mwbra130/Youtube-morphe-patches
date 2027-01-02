@@ -445,6 +445,11 @@ public final class ShortsFilter extends Filter {
                         "yt_fill_experimental_play_"
                 ),
                 new ByteArrayFilterGroup(
+                        Settings.HIDE_SHORTS_TREND_LABELS,
+                        "yt_outline_experimental_trending",
+                        "\u0003New"
+                ),
+                new ByteArrayFilterGroup(
                         Settings.HIDE_SHORTS_SOUND_METADATA_LABEL,
                         "yt_outline_audio_", // Doesn't seem to be needed as v20.14.43 uses 'yt_outline_experimental_audio' as well. But still just in case.
                         "yt_outline_experimental_audio_",
