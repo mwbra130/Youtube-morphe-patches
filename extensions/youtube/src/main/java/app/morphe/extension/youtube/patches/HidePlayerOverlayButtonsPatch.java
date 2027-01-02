@@ -200,15 +200,19 @@ public final class HidePlayerOverlayButtonsPatch {
      * Autoplay toggle and Cast are not TouchImageViews and their classes move
      * between app versions, so scale them by id from the controls layout.
      */
+    private static final java.util.Set<View> topButtonRoots =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     private static void scaleTopButtons(View rootView) {
-        int percent = SeekBarPreference.clampToRange(Settings.PLAYER_OVERLAY_BUTTON_SCALE);
-        float rawFactor = percent / 100f;
-        // Whole-view scaling above 100% blows up the autoplay switch and Cast
-        // touch target far past the icon-only scaling of the other buttons.
-        float autoplayFactor = rawFactor <= 1f ? rawFactor : 1f + (rawFactor - 1f) * 0.35f;
-        float castFactor = rawFactor <= 1f ? rawFactor : 1f + (rawFactor - 1f) * 0.7f;
+        // One listener per controls layout; adding one per style call
+        // accumulated listeners and lagged video open.
+        if (!topButtonRoots.add(rootView)) return;
         View searchRoot = rootView.getParent() instanceof View parent ? parent : rootView;
         rootView.getViewTreeObserver().addOnPreDrawListener(() -> {
+            int percent = SeekBarPreference.clampToRange(Settings.PLAYER_OVERLAY_BUTTON_SCALE);
+            float rawFactor = percent / 100f;
+            float autoplayFactor = rawFactor <= 1f ? rawFactor : 1f + (rawFactor - 1f) * 0.35f;
+            float castFactor = rawFactor <= 1f ? rawFactor : 1f + (rawFactor - 1f) * 0.7f;
             for (String name : TOP_BUTTON_RESOURCE_NAMES) {
                 int id = ResourceUtils.getIdentifier(ResourceType.ID, name);
                 if (id == 0) continue;
