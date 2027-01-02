@@ -672,8 +672,8 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <string name="morphe_discord_rpc_single_line_title_artist_title">Title and artist on one line</string>
     <string name="morphe_discord_rpc_single_line_artist_album_title">Artist and album on one line</string>
     <string name="morphe_discord_rpc_swap_title_artist_title">Swap title and artist</string>
-    <string name="morphe_discord_rpc_prefix_artist_by_title">Prefix artist with "by"</string>
-    <string name="morphe_discord_rpc_prefix_album_on_title">Prefix album with "on"</string>
+    <string name="morphe_discord_rpc_prefix_artist_by_title">Prefix artist with \"by\"</string>
+    <string name="morphe_discord_rpc_prefix_album_on_title">Prefix album with \"on\"</string>
     <string name="morphe_discord_rpc_album_when_artist_missing_title">Album when artist is missing</string>
     <string name="morphe_discord_rpc_hide_song_info_title">Hide song information</string>
     <string name="morphe_discord_rpc_paused_icon_title">Paused icon</string>
