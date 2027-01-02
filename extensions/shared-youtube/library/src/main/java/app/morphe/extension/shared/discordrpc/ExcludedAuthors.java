@@ -168,6 +168,13 @@ final class ExcludedAuthors {
                 String handleName = entry.substring(1).replaceAll("[^0-9A-Za-z]", "");
                 String authorName = author.name.replaceAll("[^0-9A-Za-z]", "");
                 if (handleName.equalsIgnoreCase(authorName)) return true;
+                // Handles often append a short suffix to the name, such as
+                // @travisscottxx for Travis Scott.
+                String handleLower = handleName.toLowerCase(java.util.Locale.ROOT);
+                String authorLower = authorName.toLowerCase(java.util.Locale.ROOT);
+                if (authorLower.length() >= 4
+                        && handleLower.startsWith(authorLower)
+                        && handleLower.length() - authorLower.length() <= 3) return true;
                 String resolved = nameForHandle(entry);
                 if (resolved != null && resolved.equalsIgnoreCase(author.name)) return true;
             }
