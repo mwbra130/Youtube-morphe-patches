@@ -421,6 +421,7 @@ public class PlayerOverlayButton {
             }
 
             applyIconShadow(button);
+            OverlayButtonVisuals.apply(button, spacingPercentage * source.getWidth());
 
             final float sourceButtonAlpha = source.getAlpha();
             if (button.getAlpha() != sourceButtonAlpha) {
@@ -609,12 +610,7 @@ public class PlayerOverlayButton {
                                       @Nullable BooleanSupplier isEnabled,
                                       View.OnClickListener onClickListener,
                                       @Nullable View.OnLongClickListener onLongClickListener) {
-        ImageView button = new ImageView(sourceButton.getContext()) {
-            @Override
-            public boolean dispatchTouchEvent(MotionEvent event) {
-                return acceptsTouch(this, event) && super.dispatchTouchEvent(event);
-            }
-        };
+        ImageView button = new OverlayButtonVisuals.BottomImage(sourceButton.getContext());
         return addButton(sourceButton, id, button, drawableName, isEnabled, onClickListener, onLongClickListener);
     }
 
@@ -663,12 +659,7 @@ public class PlayerOverlayButton {
                                          @Nullable PlayerButton id,
                                          View.OnClickListener onClickListener,
                                          @Nullable View.OnLongClickListener onLongClickListener) {
-        TextView button = new TextView(sourceButton.getContext()) {
-            @Override
-            public boolean dispatchTouchEvent(MotionEvent event) {
-                return acceptsTouch(this, event) && super.dispatchTouchEvent(event);
-            }
-        };
+        TextView button = new OverlayButtonVisuals.Text(sourceButton.getContext());
         button.setGravity(Gravity.CENTER);
         button.setSingleLine(true);
         PlayerIcons.styleText(button);

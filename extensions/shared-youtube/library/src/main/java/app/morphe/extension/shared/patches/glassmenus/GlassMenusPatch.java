@@ -1313,7 +1313,7 @@ public final class GlassMenusPatch {
             rim.setStyle(Paint.Style.STROKE);
             rim.setStrokeWidth(RIM_WIDTH);
             rim.setColor(dark ? Color.WHITE : Color.BLACK);
-            rim.setAlpha(dark ? 0x30 : 0x18);
+            rim.setAlpha((dark ? 0x30 : 0x18) * SeekBarPreference.clampToRange(SharedYouTubeSettings.GLASS_MENUS_RIM_STRENGTH) / 100);
         }
 
         void setOpacityPercent(int percent) {
@@ -1364,7 +1364,9 @@ public final class GlassMenusPatch {
         public void draw(@NonNull Canvas canvas) {
             if (drawnByRenderer) return;
             canvas.drawPath(fillPath, fill);
-            canvas.drawPath(rimPath, rim);
+            if (!SharedYouTubeSettings.GLASS_MENUS_HIDE_RIM.get()) {
+                canvas.drawPath(rimPath, rim);
+            }
         }
 
         @Override

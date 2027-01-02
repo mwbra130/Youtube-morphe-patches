@@ -18,7 +18,6 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -30,7 +29,6 @@ import android.widget.RelativeLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.google.android.libraries.youtube.common.ui.TouchImageView;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -113,12 +111,7 @@ public final class PlayerTopButtons {
         PlayerControlsVisibility.setControls(controlsView);
         addButtonStyle(controlsView);
 
-        ImageView view = new TouchImageView(controlsView.getContext()) {
-            @Override
-            public boolean dispatchTouchEvent(MotionEvent event) {
-                return PlayerOverlayButton.acceptsTouch(this, event) && super.dispatchTouchEvent(event);
-            }
-        };
+        ImageView view = new OverlayButtonVisuals.TopImage(controlsView.getContext());
         view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         view.setFocusable(true);
         view.setImageResource(id.getIconId());
@@ -415,6 +408,13 @@ public final class PlayerTopButtons {
                     if (isEnabled) shownButtons++;
                 }
                 final int appButtonsShift = updateSpacing(shownButtons);
+                // The top row never passes through the bottom controller. Scale only the
+                // registered Morphe buttons, not any native controls styled above.
+                for (Button button : buttons) {
+                    if (button.view.getVisibility() == VISIBLE) {
+                        OverlayButtonVisuals.apply(button.view, buttonWidth);
+                    }
+                }
                 updateTitleMargin(shownButtons * buttonWidth - appButtonsShift);
             }
             return true;

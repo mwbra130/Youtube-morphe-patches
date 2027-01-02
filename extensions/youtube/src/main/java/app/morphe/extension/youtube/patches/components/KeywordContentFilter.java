@@ -227,18 +227,12 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
             "shorts_shelf.e"
     );
 
-    /**
-     * The last value of {@link Settings#HIDE_KEYWORD_CONTENT_PHRASES}
-     * parsed and loaded into {@link #keywordSearch}.
-     * Allows changing the keywords without restarting the app.
-     */
-    private volatile String lastKeywordPhrasesParsed;
+    private record KeywordSearches(String feedPhrases, @Nullable String commentPhrases,
+                                   StringTrieSearch feed, StringTrieSearch comments) {
+    }
 
-    /**
-     * Keywords in lower case, searched in the texts in lower case.
-     */
     @Nullable
-    private volatile StringTrieSearch keywordSearch;
+    private volatile KeywordSearches searches;
 
     /**
      * Parameter of a search of the keywords.
@@ -289,12 +283,19 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
 
     private synchronized void parseKeywords() { // Must be synchronized since Litho is multithreaded.
         String rawKeywords = Settings.HIDE_KEYWORD_CONTENT_PHRASES.get();
+        String commentPhrases = Settings.HIDE_KEYWORD_CONTENT_SEPARATE_COMMENTS.get()
+                ? Settings.HIDE_KEYWORD_CONTENT_COMMENT_PHRASES.get() : null;
+        KeywordSearches previous = searches;
+        if (previous != null && rawKeywords.equals(previous.feedPhrases())
+                && java.util.Objects.equals(commentPhrases, previous.commentPhrases())) return;
 
-        //noinspection StringEquality
-        if (rawKeywords == lastKeywordPhrasesParsed) {
-            Logger.printDebug(() -> "Using previously initialized search");
-            return; // Another thread won the race, and search is already initialized.
-        }
+        StringTrieSearch feed = createKeywordSearch(rawKeywords);
+        StringTrieSearch comments = commentPhrases == null ? feed : createKeywordSearch(commentPhrases);
+        hiddenComments.clear();
+        searches = new KeywordSearches(rawKeywords, commentPhrases, feed, comments);
+    }
+
+    private StringTrieSearch createKeywordSearch(String rawKeywords) {
 
         // Keyword in lower case -> keyword. Linked map so log statements are in the order of the setting.
         Map<String, Keyword> keywords = new LinkedHashMap<>();
@@ -355,9 +356,7 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
 
         Logger.printDebug(() -> "Search using: (" + search.getEstimatedMemorySize() + " KB) keywords: " + keywords.keySet());
 
-        hiddenComments.clear();
-        keywordSearch = search;
-        lastKeywordPhrasesParsed = rawKeywords; // Must set last.
+        return search;
     }
 
     public KeywordContentFilter() {
@@ -369,9 +368,11 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
 
     @Override
     protected void reparseIfNeeded() {
-        // Field is intentionally compared using reference equality.
-        //noinspection StringEquality
-        if (Settings.HIDE_KEYWORD_CONTENT_PHRASES.get() != lastKeywordPhrasesParsed) {
+        String commentPhrases = Settings.HIDE_KEYWORD_CONTENT_SEPARATE_COMMENTS.get()
+                ? Settings.HIDE_KEYWORD_CONTENT_COMMENT_PHRASES.get() : null;
+        KeywordSearches previous = searches;
+        if (previous == null || !Settings.HIDE_KEYWORD_CONTENT_PHRASES.get().equals(previous.feedPhrases())
+                || !java.util.Objects.equals(commentPhrases, previous.commentPhrases())) {
             // User changed the keywords or whole word setting.
             parseKeywords();
         }
@@ -454,7 +455,9 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
     @Nullable
     protected String matchBuffer(byte[] buffer, CharSequence path, StringFilterGroup matchedGroup,
                                  @Nullable ContextInterface contextInterface) {
-        StringTrieSearch search = keywordSearch;
+        KeywordSearches snapshot = searches;
+        StringTrieSearch search = snapshot == null ? null
+                : matchedGroup == commentsFilter ? snapshot.comments() : snapshot.feed();
         if (search == null || search.numberOfPatterns() == 0) {
             return null;
         }

@@ -118,6 +118,8 @@ final class DiscordRpcManager {
     // Executor.
     @Nullable
     private ScheduledFuture<?> pendingUpdate;
+    private ScheduledFuture<?> freezeTask;
+    private long pausedPositionMs;
     private long lastUpdateAtMs;
     @Nullable
     private String lastPayload;
@@ -132,9 +134,12 @@ final class DiscordRpcManager {
     private final Map<String, String> artworkAssets
             = Utils.createSizeRestrictedMap(MAX_CACHED_ARTWORK, true);
     @Nullable
-    private String artworkLookupVideoId;
+    private final java.util.Set<String> artworkLookups = new java.util.HashSet<>();
+    private final Map<String, String> assetByArtworkUrl = new java.util.concurrent.ConcurrentHashMap<>();
     @Nullable
     private String failedArtworkVideoId;
+    private String lastArtworkTrackKey;
+    private String lastArtworkVideoId;
     /**
      * Animated artwork of the tracks for the gateway, shown instead of the still artwork.
      */
@@ -217,7 +222,9 @@ final class DiscordRpcManager {
                 && Math.abs(newStartTimeMs - startTimeMs) > SEEK_TOLERANCE_MS)) {
             playing = nowPlaying;
             startTimeMs = newStartTimeMs;
+            pausedPositionMs = Math.max(0, positionMs);
             publish();
+            updateFreezeTask();
         }
     }
 
@@ -243,6 +250,24 @@ final class DiscordRpcManager {
             lastPayload = null;
             appClient.disconnect();
             gateway.disconnect();
+        });
+    }
+
+    private void updateFreezeTask() {
+        executor.execute(() -> {
+            if (freezeTask != null) {
+                freezeTask.cancel(false);
+                freezeTask = null;
+            }
+            if (!playing && track != null
+                    && SharedYouTubeSettings.DISCORD_RPC_FREEZE_WHEN_PAUSED.get()) {
+                freezeTask = executor.scheduleWithFixedDelay(() -> {
+                    if (playing || track == null) return;
+                    state = new State(track, false,
+                            System.currentTimeMillis() - pausedPositionMs);
+                    requestUpdate();
+                }, 4, 4, java.util.concurrent.TimeUnit.SECONDS);
+            }
         });
     }
 
@@ -340,8 +365,27 @@ final class DiscordRpcManager {
             State current = state;
             Track currentTrack = current.track;
             JSONObject activity = null;
-            if (currentTrack != null && (current.playing || !SharedYouTubeSettings.DISCORD_RPC_HIDE_WHEN_PAUSED.get())) {
+            if (currentTrack != null && (current.playing
+                    || SharedYouTubeSettings.DISCORD_RPC_FREEZE_WHEN_PAUSED.get())) {
                 String videoId = currentTrack.videoId;
+                // The video id can lag the metadata on a track change, pairing the
+                // new title with the previous track's artwork. When the title or
+                // author changes, drop cached artwork so it is looked up again.
+                String trackKey = currentTrack.title + "\n" + currentTrack.author;
+                if (!trackKey.equals(lastArtworkTrackKey)) {
+                    // Only evict when the video id stayed the same while the
+                    // metadata changed (lagging id). A new id has its own
+                    // cached artwork, and evicting it forces a slow re-lookup.
+                    if (videoId.equals(lastArtworkVideoId)) {
+                        artworkUrls.remove(videoId);
+                        artworkAssets.remove(videoId);
+                        animatedArtwork.remove(videoId);
+                        animatedPreviews.remove(videoId);
+                        if (videoId.equals(failedArtworkVideoId)) failedArtworkVideoId = null;
+                    }
+                    lastArtworkTrackKey = trackKey;
+                    lastArtworkVideoId = videoId;
+                }
                 // Only a login can upload the animated artwork.
                 String image = token == null ? null : getAnimatedArtwork(videoId, token);
                 if (image == null) {
@@ -350,9 +394,22 @@ final class DiscordRpcManager {
                 }
                 // A track without a video id has no artwork to look up.
                 if (image == null && !videoId.isEmpty() && !videoId.equals(failedArtworkVideoId)) {
-                    // Updates again when the artwork is found.
+                    // Show the new track without artwork right away instead of
+                    // leaving the previous track's presence up, then update
+                    // again when the artwork is found.
                     lookUpArtwork(currentTrack, token);
-                    return;
+                }
+                if (SharedYouTubeSettings.DISCORD_RPC_LINK_ARTIST.get() && !videoId.isEmpty()
+                        && ExcludedAuthors.cachedAuthorUrl(videoId, true) == null
+                        && ExcludedAuthors.cachedAuthorUrl(videoId, false) == null) {
+                    Utils.runOnBackgroundThread(() -> {
+                        ExcludedAuthors.authorForVideo(videoId);
+                        requestUpdate();
+                    });
+                }
+                if (SharedYouTubeSettings.DISCORD_RPC_LINK_ALBUM.get() && !videoId.isEmpty()
+                        && AlbumLink.cachedAlbumUrl(videoId) == null) {
+                    AlbumLink.lookUp(videoId, this::requestUpdate);
                 }
                 activity = DiscordPresence.activity(currentTrack, current.playing,
                         current.startTimeMs, image, useApp);
@@ -377,19 +434,40 @@ final class DiscordRpcManager {
      *              or null to only look up the URL for the Discord app.
      */
     private void lookUpArtwork(Track track, @Nullable String token) {
-        // Only one lookup at a time. The update after it looks up the artwork of the newest track.
-        if (artworkLookupVideoId != null) return;
+        // Lookups run in parallel so a slow or blocked track does not
+        // delay the artwork of the next one.
         String videoId = track.videoId;
-        artworkLookupVideoId = videoId;
+        if (!artworkLookups.add(videoId)) return;
+
+        // Fast path: the plain video thumbnail needs no lookup, so its
+        // Discord asset can be ready while the square album art is found.
+        Utils.runOnBackgroundThread(() -> {
+            try {
+                String fastUrl = "https://i.ytimg.com/vi/" + videoId + "/mqdefault.jpg";
+                String fastAsset = token == null ? null : DiscordApi.fetchExternalAsset(token, fastUrl);
+                executor.execute(() -> {
+                    artworkUrls.putIfAbsent(videoId, fastUrl);
+                    if (fastAsset != null) artworkAssets.putIfAbsent(videoId, fastAsset);
+                    requestUpdate();
+                });
+            } catch (Exception ignored) {
+            }
+        });
 
         Utils.runOnBackgroundThread(() -> {
             String url = null;
             String asset = null;
             try {
                 // The media session has the artwork only as a bitmap.
-                url = TrackArtwork.getThumbnailUrl(videoId);
-                if (token != null) {
-                    asset = DiscordApi.fetchExternalAsset(token, url);
+                long started = System.nanoTime();
+                url = track.artworkUrl.isEmpty() ? TrackArtwork.getThumbnailUrl(videoId) : track.artworkUrl;
+                Logger.printDebug(() -> "Artwork URL lookup " + (System.nanoTime() - started) / 1_000_000 + "ms");
+                if (token != null && url != null) {
+                    asset = assetByArtworkUrl.get(url);
+                    if (asset == null) {
+                        asset = DiscordApi.fetchExternalAsset(token, url);
+                        if (asset != null) assetByArtworkUrl.put(url, asset);
+                    }
                 }
             } catch (Exception ex) {
                 Logger.printException(() -> "Could not look up the artwork", ex);
@@ -398,7 +476,7 @@ final class DiscordRpcManager {
             String foundUrl = url;
             String foundAsset = asset;
             executor.execute(() -> {
-                artworkLookupVideoId = null;
+                artworkLookups.remove(videoId);
                 if (foundUrl != null) {
                     artworkUrls.put(videoId, foundUrl);
                 }

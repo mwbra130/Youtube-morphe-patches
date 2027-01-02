@@ -1493,4 +1493,30 @@
         <item>TABLETOP</item>
         <item>ALWAYS</item>
     </string-array>
+    <string-array name="morphe_custom_seekbar_thumb_fullscreen_scale_type_entries">
+        <item>@string/morphe_custom_seekbar_thumb_scale_type_entry_fit_seekbar</item>
+        <item>@string/morphe_custom_seekbar_thumb_scale_type_entry_original</item>
+    </string-array>
+    <string-array name="morphe_custom_seekbar_thumb_fullscreen_scale_type_entry_values" translatable="false">
+        <item>FIT_SEEKBAR</item>
+        <item>ORIGINAL</item>
+    </string-array>
+    <string-array name="morphe_seekbar_color_preset_entries">
+        <item>@string/morphe_seekbar_color_preset_entry_custom</item>
+        <item>@string/morphe_seekbar_color_preset_entry_red</item>
+        <item>@string/morphe_seekbar_color_preset_entry_blue</item>
+        <item>@string/morphe_seekbar_color_preset_entry_teal</item>
+        <item>@string/morphe_seekbar_color_preset_entry_purple</item>
+        <item>@string/morphe_seekbar_color_preset_entry_amber</item>
+        <item>@string/morphe_seekbar_color_preset_entry_white</item>
+    </string-array>
+    <string-array name="morphe_seekbar_color_preset_entry_values" translatable="false">
+        <item>CUSTOM</item>
+        <item>RED</item>
+        <item>BLUE</item>
+        <item>TEAL</item>
+        <item>PURPLE</item>
+        <item>AMBER</item>
+        <item>WHITE</item>
+    </string-array>
 </resources>

@@ -191,8 +191,81 @@ public final class HidePlayerOverlayButtonsPatch {
     /**
      * Injection point.
      */
+    private static final String[] TOP_BUTTON_RESOURCE_NAMES = {
+            "autonav_toggle_button", "autonav_toggle",
+            "media_route_button", "player_mdx_entry_point_button"
+    };
+
+    /**
+     * Autoplay toggle and Cast are not TouchImageViews and their classes move
+     * between app versions, so scale them by id from the controls layout.
+     */
+    private static final java.util.Set<View> topButtonRoots =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    private static void scaleTopButtons(View rootView) {
+        // One listener per controls layout; adding one per style call
+        // accumulated listeners and lagged video open.
+        if (!topButtonRoots.add(rootView)) return;
+        View searchRoot = rootView.getParent() instanceof View parent ? parent : rootView;
+        rootView.getViewTreeObserver().addOnPreDrawListener(() -> {
+            int percent = SeekBarPreference.clampToRange(Settings.PLAYER_OVERLAY_BUTTON_SCALE);
+            float rawFactor = percent / 100f;
+            float autoplayFactor = rawFactor <= 1f ? rawFactor : 1f + (rawFactor - 1f) * 0.35f;
+            float castFactor = rawFactor <= 1f ? rawFactor : 1f + (rawFactor - 1f) * 0.7f;
+            for (String name : TOP_BUTTON_RESOURCE_NAMES) {
+                int id = ResourceUtils.getIdentifier(ResourceType.ID, name);
+                if (id == 0) continue;
+                View button = searchRoot.findViewById(id);
+                float factor = name.startsWith("autonav") ? autoplayFactor : castFactor;
+                if (button != null && button.getScaleX() != factor) {
+                    // Scaled views draw outside their layout box; unclip the
+                    // parent chain so the full icon always shows.
+                    android.view.ViewParent parent = button.getParent();
+                    while (parent instanceof ViewGroup group) {
+                        group.setClipChildren(false);
+                        group.setClipToPadding(false);
+                        parent = group.getParent();
+                    }
+                    button.bringToFront();
+                    // Cast carries a round background sized for its touch target;
+                    // scaling the whole view turns it into a giant circle.
+                    if (factor > 1f && (name.equals("media_route_button")
+                            || name.equals("player_mdx_entry_point_button"))) {
+                        button.setBackground(null);
+                    }
+                    button.setPivotX(button.getWidth() / 2f);
+                    button.setPivotY(button.getHeight() / 2f);
+                    button.setScaleX(factor);
+                    button.setScaleY(factor);
+                    // Cast sits lower than the rest of the top row; align its
+                    // center with the sibling buttons.
+                    if (!name.startsWith("autonav") && button.getParent() instanceof ViewGroup row) {
+                        float centerSum = 0;
+                        int count = 0;
+                        for (int i = 0; i < row.getChildCount(); i++) {
+                            View sibling = row.getChildAt(i);
+                            if (sibling != button && sibling.getVisibility() == View.VISIBLE
+                                    && sibling.getHeight() > 0) {
+                                centerSum += sibling.getTop() + sibling.getHeight() / 2f;
+                                count++;
+                            }
+                        }
+                        if (count > 0) {
+                            float target = centerSum / count;
+                            float own = button.getTop() + button.getHeight() / 2f;
+                            button.setTranslationY(target - own);
+                        }
+                    }
+                }
+            }
+            return true;
+        });
+    }
+
     public static View styleControlButtonsBackground(View rootView) {
         try {
+            scaleTopButtons(rootView);
             // Each button is an ImageView with a background set to another drawable.
             if (Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) {
                 forEachImageView(rootView, imageView -> imageView.setBackground(null));

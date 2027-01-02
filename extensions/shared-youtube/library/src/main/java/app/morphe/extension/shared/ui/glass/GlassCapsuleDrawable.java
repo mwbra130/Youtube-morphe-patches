@@ -8,6 +8,8 @@
 
 package app.morphe.extension.shared.ui.glass;
 
+import app.morphe.extension.shared.settings.SharedYouTubeSettings;
+
 import static app.morphe.extension.shared.ui.ColorAlpha.withOpacity;
 
 import android.animation.ValueAnimator;
@@ -330,7 +332,7 @@ public final class GlassCapsuleDrawable extends Drawable {
         this.host = host;
         this.opacityScale = opacityScale;
         this.lightTint = lightTint;
-        this.rimScale = rimScale;
+        this.rimScale = SharedYouTubeSettings.GLASS_MENUS_HIDE_RIM.get() ? 0 : rimScale;
 
         fillPaint.setStyle(Paint.Style.FILL);
         sheenPaint.setStyle(Paint.Style.FILL);
@@ -393,6 +395,7 @@ public final class GlassCapsuleDrawable extends Drawable {
      * such as after the settings changed.
      */
     public void setStyle(float opacityScale, boolean lightTint, float rimScale) {
+        if (SharedYouTubeSettings.GLASS_MENUS_HIDE_RIM.get()) rimScale = 0;
         if (this.opacityScale == opacityScale && this.lightTint == lightTint && this.rimScale == rimScale) return;
         this.opacityScale = opacityScale;
         this.lightTint = lightTint;

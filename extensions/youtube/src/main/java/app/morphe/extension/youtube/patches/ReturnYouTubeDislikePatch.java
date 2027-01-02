@@ -57,6 +57,7 @@ public class ReturnYouTubeDislikePatch {
 
     private static final Boolean RYD_ENABLED = Settings.RYD_ENABLED.get();
     private static final boolean HIDE_LIKE_COUNT = Settings.HIDE_LIKE_COUNT.get();
+    private static final boolean HIDE_ACTION_BAR_COUNTS = Settings.RYD_HIDE_ACTION_BAR_COUNTS.get();
 
     /**
      * RYD data for the current video on screen.
@@ -93,7 +94,7 @@ public class ReturnYouTubeDislikePatch {
     public static CharSequence onLithoTextLoaded(ContextInterface contextInterface, CharSequence original) {
         try {
             // Without the like count, the text would be taken for the likes of a video whose owner hid them.
-            if (!RYD_ENABLED || HIDE_LIKE_COUNT) {
+            if (!RYD_ENABLED || HIDE_LIKE_COUNT || HIDE_ACTION_BAR_COUNTS) {
                 return original;
             }
 
@@ -128,6 +129,7 @@ public class ReturnYouTubeDislikePatch {
     static {
         ReturnYouTubeDislikeButtons.setVideoDataSource(() -> currentVideoData);
         ReturnYouTubeDislikeButtons.setLikeCountHidden(HIDE_LIKE_COUNT);
+        ReturnYouTubeDislikeButtons.setDislikeCountHidden(HIDE_ACTION_BAR_COUNTS);
     }
 
     /**
@@ -269,7 +271,11 @@ public class ReturnYouTubeDislikePatch {
             }
 
             byte[] element = RenderNextElementsPatch.getRootViewElement(root);
-            RenderNextDislikeCount.onLayout(root);
+            // Segmented (one/two-row) bars keep their like count; only the
+            // restored dislike augmentation is disabled there.
+            if (!HIDE_ACTION_BAR_COUNTS) {
+                RenderNextDislikeCount.onLayout(root);
+            }
 
             ActionBarLabels labels = NOT_ACTION_BAR;
             if (element != null) {
@@ -310,8 +316,14 @@ public class ReturnYouTubeDislikePatch {
             // beside the icon, and RenderNextDislikeCount shows the dislikes. The icon only buttons are about square.
             if ((index == LIKE_BUTTON_INDEX || index == DISLIKE_BUTTON_INDEX)
                     && child.getWidth() < 2 * child.getHeight()) {
-                final boolean isLike = index == LIKE_BUTTON_INDEX;
-                ReturnYouTubeDislikeButtons.setElementButton(child, isLike, isLike ? labels.like() : labels.dislike());
+                // Icon-only compact/minimal bar: stock shows no counters under
+                // the thumbs, so hide the like count there too. Wide bars keep it.
+                if (HIDE_ACTION_BAR_COUNTS) {
+                    ReturnYouTubeDislikeButtons.clearElementButton(child);
+                } else {
+                    final boolean isLike = index == LIKE_BUTTON_INDEX;
+                    ReturnYouTubeDislikeButtons.setElementButton(child, isLike, isLike ? labels.like() : labels.dislike());
+                }
                 continue;
             }
             ReturnYouTubeDislikeButtons.clearElementButton(child);
@@ -368,7 +380,7 @@ public class ReturnYouTubeDislikePatch {
      */
     public static void onNumberMeasured(TextPaint paint, String number) {
         addedNumberWidth.remove();
-        if (!RYD_ENABLED) {
+        if (!RYD_ENABLED || HIDE_ACTION_BAR_COUNTS) {
             return;
         }
         try {

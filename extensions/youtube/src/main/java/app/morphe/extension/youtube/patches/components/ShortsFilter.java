@@ -289,6 +289,8 @@ public final class ShortsFilter extends Filter {
     private final ByteArrayFilterGroup regularVideoThumbnailBuffer;
     private final StringFilterGroup joinButton;
     private final StringFilterGroup reelCarousel;
+    private final StringFilterGroup newLabel;
+    private final StringFilterGroup trendingLabel;
     private final ByteArrayFilterGroupList reelCarouselBuffer = new ByteArrayFilterGroupList();
     private final ByteArrayFilterGroup searchResultsBuffer;
     private final StringFilterGroup shelfHeaderIdentifier;
@@ -419,6 +421,17 @@ public final class ShortsFilter extends Filter {
                 "participation_bar.e"
         );
 
+        // The label text/icon name is in the component path, not the buffer:
+        // button_inner.e$New and button_inner.e$yt_outline_experimental_trending.
+        newLabel = new StringFilterGroup(
+                Settings.HIDE_SHORTS_NEW_LABEL,
+                TrendLabelPath.NEW_LABEL
+        );
+        trendingLabel = new StringFilterGroup(
+                Settings.HIDE_SHORTS_TRENDING_LABEL,
+                TrendLabelPath.TRENDING_LABEL
+        );
+
         reelCarousel = new StringFilterGroup(
                 null,
                 "reel_carousel.e"
@@ -434,6 +447,18 @@ public final class ShortsFilter extends Filter {
                         Settings.HIDE_SHORTS_FULL_VIDEO_LINK_LABEL,
                         "yt_fill_play_",
                         "yt_fill_experimental_play_"
+                ),
+                new ByteArrayFilterGroup(
+                        Settings.HIDE_SHORTS_TRENDING_LABEL,
+                        "yt_outline_experimental_trending"
+                ),
+                new ByteArrayFilterGroup(
+                        Settings.HIDE_SHORTS_NEW_LABEL,
+                        "\u0003New"
+                ),
+                new ByteArrayFilterGroup(
+                        Settings.HIDE_SHORTS_COMMISSION_LABEL,
+                        "Earns commission"
                 ),
                 new ByteArrayFilterGroup(
                         Settings.HIDE_SHORTS_SOUND_METADATA_LABEL,
@@ -640,6 +665,8 @@ public final class ShortsFilter extends Filter {
                 pausedOverlayButtons,
                 lensButton,
                 previewComment,
+                newLabel,
+                trendingLabel,
                 reelCarousel,
                 reelSoundMetadata,
                 saveButton,
@@ -714,6 +741,10 @@ public final class ShortsFilter extends Filter {
                 // Selectively filter to avoid false positive filtering of other subscribe/join buttons.
                 return Utils.startsWith(path, REEL_CHANNEL_BAR_PATH) || Utils.startsWith(path, REEL_METAPANEL_PATH)
                         || Utils.startsWith(path, REEL_PLAYER_OVERLAY_PATH);
+            }
+
+            if (matchedGroup == newLabel || matchedGroup == trendingLabel) {
+                return TrendLabelPath.isTrendLabel(path);
             }
 
             if (matchedGroup == reelCarousel) {

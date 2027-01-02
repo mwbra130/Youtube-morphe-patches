@@ -37,6 +37,7 @@ internal val playerOverlayButtonsSettingsPatch = patch {
     dependsOn(
         sharedExtensionPatch,
         settingsPatch,
+        nativeOverlayButtonScalePatch,
     )
 
     execute {
@@ -58,6 +59,11 @@ internal val playerOverlayButtonsSettingsPatch = patch {
 
         if (playerOverlayPreferences!!.isNotEmpty()) {
             addPlayerOverlayPreferences(
+                NonInteractivePreference(
+                    "morphe_player_overlay_button_scale",
+                    tag = "app.morphe.extension.youtube.settings.preference.OverlayButtonScalePreference",
+                    selectable = true
+                ),
                 NonInteractivePreference(
                     "morphe_player_buttons_layout",
                     tag = "app.morphe.extension.youtube.settings.preference.PlayerButtonsLayoutPreference"

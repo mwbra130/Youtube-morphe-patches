@@ -16,9 +16,11 @@ import app.morphe.patches.shared.misc.mediasession.addSetPlaybackStateHook
 import app.morphe.patches.shared.misc.mediasession.mediaSessionHookPatch
 import app.morphe.patches.shared.misc.settings.preference.BasePreference
 import app.morphe.patches.shared.misc.settings.preference.BasePreferenceScreen
+import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
 import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceCategory
+import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference.Sorting
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.TextPreference
@@ -65,28 +67,67 @@ internal fun discordRpcPatch(
                 preferences = setOf(
                     SwitchPreference("morphe_discord_rpc_show_timestamps", summary = true),
                     SwitchPreference("morphe_discord_rpc_show_buttons", summary = true),
-                    SwitchPreference("morphe_discord_rpc_hide_when_paused", summary = true),
+                    SwitchPreference("morphe_discord_rpc_freeze_when_paused", summary = true),
+                    SwitchPreference("morphe_discord_rpc_link_title", summary = true),
+                    SwitchPreference("morphe_discord_rpc_link_artist", summary = true),
+                    SwitchPreference("morphe_discord_rpc_link_album", summary = true),
+                    TextPreference("morphe_discord_rpc_application_id"),
+                    PreferenceScreenPreference(
+                        key = "morphe_discord_rpc_song_info_screen",
+                        sorting = PreferenceScreenPreference.Sorting.UNSORTED,
+                        preferences = setOf(
+                            SwitchPreference("morphe_discord_rpc_single_line_title_artist"),
+                            SwitchPreference("morphe_discord_rpc_single_line_artist_album"),
+                            SwitchPreference("morphe_discord_rpc_swap_title_artist"),
+                            SwitchPreference("morphe_discord_rpc_prefix_artist_by"),
+                            SwitchPreference("morphe_discord_rpc_prefix_album_on"),
+                            SwitchPreference("morphe_discord_rpc_album_when_artist_missing"),
+                            SwitchPreference("morphe_discord_rpc_hide_song_info"),
+                        ) + extraDisplayPreferences
+                    ),
+                    SwitchPreference("morphe_discord_rpc_paused_icon", summary = true),
+                    SwitchPreference("morphe_discord_rpc_paused_duration", summary = true),
                     SwitchPreference("morphe_discord_rpc_animated_artwork", summary = true),
-                ) + extraDisplayPreferences,
+                    TextPreference("morphe_discord_rpc_excluded_authors", inputType = InputType.TEXT_MULTI_LINE),
+                    TextPreference("morphe_discord_rpc_excluded_author_ids", inputType = InputType.TEXT_MULTI_LINE),
+                ),
                 sorting = Sorting.UNSORTED
             ),
             PreferenceCategory(
                 key = "morphe_discord_rpc_templates_category",
                 preferences = setOf(
-                    ListPreference("morphe_discord_rpc_activity_name"),
+                    ListPreference("morphe_discord_rpc_activity_type"),
+                    ListPreference("morphe_discord_rpc_display_text"),
+                    TextPreference(
+                        "morphe_discord_rpc_display_text_custom",
+                        summaryKey = null,
+                        tag = "app.morphe.extension.shared.settings.preference.DiscordTemplatePreference"
+                    ),
                     TextPreference(
                         "morphe_discord_rpc_custom_activity_name",
-                        summaryKey = "morphe_discord_rpc_placeholders_summary"
+                        summaryKey = null,
+                        tag = "app.morphe.extension.shared.settings.preference.DiscordTemplatePreference"
                     ),
                     TextPreference(
                         "morphe_discord_rpc_details_template",
-                        summaryKey = "morphe_discord_rpc_placeholders_summary"
+                        summaryKey = null,
+                        tag = "app.morphe.extension.shared.settings.preference.DiscordTemplatePreference"
                     ),
                     TextPreference(
                         "morphe_discord_rpc_state_template",
-                        summaryKey = "morphe_discord_rpc_placeholders_summary"
+                        summaryKey = null,
+                        tag = "app.morphe.extension.shared.settings.preference.DiscordTemplatePreference"
                     ),
-                    TextPreference("morphe_discord_rpc_button_label")
+                    TextPreference(
+                        "morphe_discord_rpc_album_template",
+                        summaryKey = null,
+                        tag = "app.morphe.extension.shared.settings.preference.DiscordTemplatePreference"
+                    ),
+                    TextPreference(
+                        "morphe_discord_rpc_button_label",
+                        summaryKey = null,
+                        tag = "app.morphe.extension.shared.settings.preference.DiscordTemplatePreference"
+                    )
                 ),
                 sorting = Sorting.UNSORTED
             ),

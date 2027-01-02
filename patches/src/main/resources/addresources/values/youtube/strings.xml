@@ -157,6 +157,10 @@ To keep it working during background playback, set the battery usage of YouTube 
 Requires logging in with your Discord account"</string>
     <string name="morphe_discord_rpc_show_buttons_summary">Show a button that opens the video in YouTube</string>
     <string name="morphe_discord_rpc_show_timestamps_summary">Show the elapsed and remaining time of the video</string>
+    <string name="morphe_discord_rpc_excluded_authors_title">Excluded channels</string>
+    <string name="morphe_discord_rpc_excluded_authors_summary">Enter one exact channel name per line. Matching videos are not displayed in Discord. Changes apply on the next video.</string>
+    <string name="morphe_discord_rpc_excluded_author_ids_title">Excluded channel IDs</string>
+    <string name="morphe_discord_rpc_excluded_author_ids_summary">Paste a channel ID or channel page link, one per line</string>
 
     <!-- interaction.doubletap.disableDoubleTapActionsPatch -->
     <string name="morphe_disable_chapter_skip_double_tap_title">Disable double-tap chapter skip</string>
@@ -3286,4 +3290,40 @@ Tap here to open OpenRouter.ai"</string>
     <string name="morphe_youtube_builtin_search_history_title">Search history</string>
     <string name="morphe_youtube_builtin_search_history_path">Settings > History &amp; privacy > Pause / Clear search history</string>
     <string name="morphe_youtube_builtin_search_history_does">Pauses or clears your search history</string>
+    <string name="morphe_hide_quick_actions_store_button_title">Hide Store button</string>
+    <string name="morphe_hide_shorts_new_label_title">Hide New label</string>
+    <string name="morphe_hide_shorts_trending_label_title">Hide Trending label</string>
+    <string name="morphe_hide_shorts_commission_label_title">Hide Earns commission label</string>
+    <string name="morphe_hide_keyword_content_separate_comments_title">Separate comment keywords</string>
+    <string name="morphe_hide_keyword_content_separate_comments_summary">Use a different keyword list for comments.</string>
+    <string name="morphe_hide_keyword_content_comment_phrases_title">Comment keywords</string>
+    <string name="morphe_hide_keyword_content_comment_phrases_summary">Enter one keyword or phrase per line.</string>
+    <string name="morphe_ryd_hide_action_bar_counts_title">Hide restored dislikes in video action bar</string>
+    <string name="morphe_ryd_hide_action_bar_counts_summary">Keep Return YouTube Dislike data and voting enabled without adding restored dislike counts to the regular video action bar.</string>
+    <string name="morphe_custom_seekbar_thumb_separate_fullscreen_title">Separate fullscreen thumb size</string>
+    <string name="morphe_custom_seekbar_thumb_separate_fullscreen_summary">Use another custom seekbar thumb size in fullscreen videos.</string>
+    <string name="morphe_custom_seekbar_thumb_fullscreen_scale_type_title">Fullscreen thumb size</string>
+    <string name="morphe_seekbar_color_preset_title">Seekbar color preset</string>
+    <string name="morphe_seekbar_color_preset_entry_custom">Custom</string>
+    <string name="morphe_seekbar_color_preset_entry_red">Red</string>
+    <string name="morphe_seekbar_color_preset_entry_blue">Blue</string>
+    <string name="morphe_seekbar_color_preset_entry_teal">Teal</string>
+    <string name="morphe_seekbar_color_preset_entry_purple">Purple</string>
+    <string name="morphe_seekbar_color_preset_entry_amber">Amber</string>
+    <string name="morphe_seekbar_color_preset_entry_white">White</string>
+    <string name="morphe_player_overlay_button_scale_title">Custom overlay button size (%)</string>
+    <string name="morphe_player_overlay_button_scale_summary">Choose 1–300%. Tap the percentage to enter an exact value. Large sizes are limited by available space to keep the buttons usable.</string>
+    <string name="morphe_hide_comments_carousel_allowlist_title">Keep only selected carousel cards</string>
+    <string name="morphe_hide_comments_carousel_allowlist_summary">Keep the comments card and cards matching the allowlist. Ignore the regular carousel hide list while enabled.</string>
+    <string name="morphe_hide_comments_carousel_allowlist_strings_title">Comments carousel allowlist</string>
+    <string name="morphe_hide_comments_carousel_allowlist_strings_summary">Enter a keyword or card title per line to keep additional cards.</string>
+    <string name="morphe_feed_text_view_count_title">Show view count as text</string>
+    <string name="morphe_feed_text_view_count_summary">Replace the play icon next to view counts on feed cards with a text label.</string>
+    <string name="morphe_feed_text_view_count_format">%s views</string>
+    <string name="morphe_hide_comment_composer_title">Hide comment composer</string>
+    <string name="morphe_hide_comment_reply_action_title">Hide reply action</string>
+    <string name="morphe_disable_playback_speed_asmr_title">Use normal speed for ASMR</string>
+    <string name="morphe_disable_playback_speed_asmr_summary">Starts videos with ASMR in the title at 1.0x speed. Manual changes do not update the saved default for these videos.</string>
+    <string name="morphe_skip_auto_generated_captions_title">Skip automatically generated captions on startup</string>
+    <string name="morphe_skip_auto_generated_captions_summary">Keeps automatic caption selection from enabling speech-recognition tracks. You can still choose them manually.</string>
 </resources>
