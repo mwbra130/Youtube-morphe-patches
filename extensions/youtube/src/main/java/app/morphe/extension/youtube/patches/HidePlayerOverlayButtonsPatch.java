@@ -238,6 +238,25 @@ public final class HidePlayerOverlayButtonsPatch {
                     button.setPivotY(button.getHeight() / 2f);
                     button.setScaleX(factor);
                     button.setScaleY(factor);
+                    // Cast sits lower than the rest of the top row; align its
+                    // center with the sibling buttons.
+                    if (button.getParent() instanceof ViewGroup row) {
+                        float centerSum = 0;
+                        int count = 0;
+                        for (int i = 0; i < row.getChildCount(); i++) {
+                            View sibling = row.getChildAt(i);
+                            if (sibling != button && sibling.getVisibility() == View.VISIBLE
+                                    && sibling.getHeight() > 0) {
+                                centerSum += sibling.getTop() + sibling.getHeight() / 2f;
+                                count++;
+                            }
+                        }
+                        if (count > 0) {
+                            float target = centerSum / count;
+                            float own = button.getTop() + button.getHeight() / 2f;
+                            button.setTranslationY(target - own);
+                        }
+                    }
                 }
             }
             return true;
