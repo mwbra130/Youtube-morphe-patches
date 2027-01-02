@@ -363,9 +363,10 @@ final class DiscordRpcManager {
                 }
                 // A track without a video id has no artwork to look up.
                 if (image == null && !videoId.isEmpty() && !videoId.equals(failedArtworkVideoId)) {
-                    // Updates again when the artwork is found.
+                    // Show the new track without artwork right away instead of
+                    // leaving the previous track's presence up, then update
+                    // again when the artwork is found.
                     lookUpArtwork(currentTrack, token);
-                    return;
                 }
                 activity = DiscordPresence.activity(currentTrack, current.playing,
                         current.startTimeMs, image, useApp);
