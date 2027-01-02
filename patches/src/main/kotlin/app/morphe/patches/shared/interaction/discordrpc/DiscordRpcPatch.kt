@@ -71,7 +71,7 @@ internal fun discordRpcPatch(
                     SwitchPreference("morphe_discord_rpc_link_title", summary = true),
                     SwitchPreference("morphe_discord_rpc_link_artist", summary = true),
                     SwitchPreference("morphe_discord_rpc_link_album", summary = true),
-                    TextPreference("morphe_discord_rpc_application_id", summary = true),
+                    TextPreference("morphe_discord_rpc_application_id"),
                     PreferenceScreenPreference(
                         key = "morphe_discord_rpc_song_info_screen",
                         sorting = PreferenceScreenPreference.Sorting.UNSORTED,
