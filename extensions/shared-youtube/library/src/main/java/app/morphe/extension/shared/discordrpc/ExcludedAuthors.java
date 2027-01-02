@@ -137,8 +137,17 @@ final class ExcludedAuthors {
                     body.append(buffer, 0, read);
                 }
             }
-            Matcher title = Pattern.compile("<title>([^<]+) - YouTube</title>").matcher(body);
-            if (title.find()) name = title.group(1).strip();
+            for (String pattern : new String[]{
+                    "<title>([^<]+) - YouTube</title>",
+                    "property=\"og:title\" content=\"([^\"]+)\"",
+                    "\"channelName\":\"([^\"]+)\"",
+                    "\"title\":\"([^\"]+)\",\"channelId\""}) {
+                Matcher title = Pattern.compile(pattern).matcher(body);
+                if (title.find()) {
+                    name = title.group(1).strip();
+                    break;
+                }
+            }
         } catch (Exception ex) {
             Logger.printDebug(() -> "Could not resolve handle " + handle, ex);
         }
