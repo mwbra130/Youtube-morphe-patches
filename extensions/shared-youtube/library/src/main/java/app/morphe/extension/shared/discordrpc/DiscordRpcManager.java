@@ -135,6 +135,7 @@ final class DiscordRpcManager {
     private String artworkLookupVideoId;
     @Nullable
     private String failedArtworkVideoId;
+    private String lastArtworkTrackKey;
     /**
      * Animated artwork of the tracks for the gateway, shown instead of the still artwork.
      */
@@ -342,6 +343,18 @@ final class DiscordRpcManager {
             JSONObject activity = null;
             if (currentTrack != null && (current.playing || !SharedYouTubeSettings.DISCORD_RPC_HIDE_WHEN_PAUSED.get())) {
                 String videoId = currentTrack.videoId;
+                // The video id can lag the metadata on a track change, pairing the
+                // new title with the previous track's artwork. When the title or
+                // author changes, drop cached artwork so it is looked up again.
+                String trackKey = currentTrack.title + "\n" + currentTrack.author;
+                if (!trackKey.equals(lastArtworkTrackKey)) {
+                    lastArtworkTrackKey = trackKey;
+                    artworkUrls.remove(videoId);
+                    artworkAssets.remove(videoId);
+                    animatedArtwork.remove(videoId);
+                    animatedPreviews.remove(videoId);
+                    if (videoId.equals(failedArtworkVideoId)) failedArtworkVideoId = null;
+                }
                 // Only a login can upload the animated artwork.
                 String image = token == null ? null : getAnimatedArtwork(videoId, token);
                 if (image == null) {
