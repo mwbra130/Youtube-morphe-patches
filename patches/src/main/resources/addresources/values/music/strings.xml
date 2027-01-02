@@ -742,6 +742,8 @@ Requires logging in with your Discord account"</string>
     <string name="morphe_discord_rpc_show_timestamps_summary">Show the elapsed and remaining time of the track</string>
     <string name="morphe_discord_rpc_excluded_authors_title">Excluded artists</string>
     <string name="morphe_discord_rpc_excluded_authors_summary">Enter one exact artist name per line. Matching tracks are not displayed in Discord. Changes apply on the next track.</string>
+    <string name="morphe_discord_rpc_excluded_author_ids_title">Excluded artist IDs</string>
+    <string name="morphe_discord_rpc_excluded_author_ids_summary">Paste an artist ID or artist page link, one per line</string>
 
     <!-- interaction.soundproof.soundProofPatch -->
     <!-- 'SoundProof' must be kept untranslated -->

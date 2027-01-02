@@ -69,6 +69,7 @@ internal fun discordRpcPatch(
                     SwitchPreference("morphe_discord_rpc_hide_when_paused", summary = true),
                     SwitchPreference("morphe_discord_rpc_animated_artwork", summary = true),
                     TextPreference("morphe_discord_rpc_excluded_authors", inputType = InputType.TEXT_MULTI_LINE),
+                    TextPreference("morphe_discord_rpc_excluded_author_ids", inputType = InputType.TEXT_MULTI_LINE),
                 ) + extraDisplayPreferences,
                 sorting = Sorting.UNSORTED
             ),

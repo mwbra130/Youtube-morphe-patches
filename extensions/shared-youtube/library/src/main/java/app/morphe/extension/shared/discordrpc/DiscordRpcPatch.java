@@ -8,6 +8,8 @@
 package app.morphe.extension.shared.discordrpc;
 
 import android.media.session.PlaybackState;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.Nullable;
 
@@ -143,9 +145,29 @@ public final class DiscordRpcPatch {
         if (current != null) {
             if (isExcludedAuthor(track.author)) {
                 current.clearPresence();
-            } else {
-                current.onTrackChanged(track);
+                return;
             }
+            java.util.Set<String> excludedIds = ExcludedAuthors.parseIds(
+                    SharedYouTubeSettings.DISCORD_RPC_EXCLUDED_AUTHOR_IDS.get());
+            if (excludedIds.isEmpty() || track.videoId == null || track.videoId.isEmpty()) {
+                current.onTrackChanged(track);
+                return;
+            }
+            // Hold the presence until the author ID check finishes, so an excluded
+            // artist never flashes on the profile.
+            new Thread(() -> {
+                String authorId = ExcludedAuthors.authorIdForVideo(track.videoId);
+                boolean excluded = authorId != null && excludedIds.contains(authorId);
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    DiscordRpcManager manager = getManager();
+                    if (manager == null) return;
+                    if (excluded) {
+                        manager.clearPresence();
+                    } else {
+                        manager.onTrackChanged(track);
+                    }
+                });
+            }, "discord-rpc-excluded-check").start();
         }
     }
 

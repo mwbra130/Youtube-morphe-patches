@@ -159,6 +159,8 @@ Requires logging in with your Discord account"</string>
     <string name="morphe_discord_rpc_show_timestamps_summary">Show the elapsed and remaining time of the video</string>
     <string name="morphe_discord_rpc_excluded_authors_title">Excluded channels</string>
     <string name="morphe_discord_rpc_excluded_authors_summary">Enter one exact channel name per line. Matching videos are not displayed in Discord. Changes apply on the next video.</string>
+    <string name="morphe_discord_rpc_excluded_author_ids_title">Excluded channel IDs</string>
+    <string name="morphe_discord_rpc_excluded_author_ids_summary">Paste a channel ID or channel page link, one per line</string>
 
     <!-- interaction.doubletap.disableDoubleTapActionsPatch -->
     <string name="morphe_disable_chapter_skip_double_tap_title">Disable double-tap chapter skip</string>
