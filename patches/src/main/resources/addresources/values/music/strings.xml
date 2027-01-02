@@ -740,6 +740,8 @@ Requires logging in with your Discord account"</string>
     <string name="morphe_discord_rpc_show_album_summary">Show the album name with the artwork</string>
     <string name="morphe_discord_rpc_show_buttons_summary">Show a button that opens the track in YouTube Music</string>
     <string name="morphe_discord_rpc_show_timestamps_summary">Show the elapsed and remaining time of the track</string>
+    <string name="morphe_discord_rpc_excluded_authors_title">Excluded artists</string>
+    <string name="morphe_discord_rpc_excluded_authors_summary">Enter one exact artist name per line. Matching tracks are not displayed in Discord. Changes apply on the next track.</string>
 
     <!-- interaction.soundproof.soundProofPatch -->
     <!-- 'SoundProof' must be kept untranslated -->
