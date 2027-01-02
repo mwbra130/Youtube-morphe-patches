@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.view.ViewParent;
 import android.widget.ImageView;
 
 import java.util.WeakHashMap;
@@ -32,6 +33,51 @@ public final class NativeOverlayButtonScale {
         } catch (Resources.NotFoundException ignored) {
             return false;
         }
+    }
+
+    // Top-row buttons (autoplay toggle, Cast) are not TouchImageViews and their
+    // ids also occur outside the player, so require a player/overlay ancestor.
+    private static boolean isTopButton(View view) {
+        try {
+            String name = view.getResources().getResourceEntryName(view.getId());
+            if (!name.equals("autonav_toggle") && !name.equals("autonav_toggle_button")
+                    && !name.equals("media_route_button")
+                    && !name.equals("player_mdx_entry_point_button")) {
+                return false;
+            }
+        } catch (Resources.NotFoundException ignored) {
+            return false;
+        }
+        for (ViewParent parent = view.getParent(); parent instanceof View ancestor;
+             parent = ancestor.getParent()) {
+            String className = ancestor.getClass().getName().toLowerCase();
+            if (className.contains("player") || className.contains("overlay")) return true;
+            try {
+                if (ancestor.getId() != View.NO_ID) {
+                    String id = ancestor.getResources().getResourceEntryName(ancestor.getId());
+                    if (id.contains("player") || id.contains("overlay")) return true;
+                }
+            } catch (Resources.NotFoundException ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static final WeakHashMap<View, Integer> topCheckpoints = new WeakHashMap<>();
+
+    /** Injection point for the autoplay toggle and Cast button draw methods. */
+    public static void beginTopDraw(View view, Canvas canvas) {
+        if (!isTopButton(view)) return;
+        int percent = SeekBarPreference.clampToRange(Settings.PLAYER_OVERLAY_BUTTON_SCALE);
+        if (percent >= 100 || view.getWidth() <= 0 || view.getHeight() <= 0) return;
+        float factor = percent / 100f;
+        topCheckpoints.put(view, canvas.save());
+        canvas.scale(factor, factor, view.getWidth() / 2f, view.getHeight() / 2f);
+    }
+
+    public static void endTopDraw(View view, Canvas canvas) {
+        Integer checkpoint = topCheckpoints.remove(view);
+        if (checkpoint != null) canvas.restoreToCount(checkpoint);
     }
 
     private static int percent(View view) {

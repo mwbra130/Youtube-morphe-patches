@@ -12,7 +12,8 @@ final class NativeOverlayButtonIds {
                     "player_control_play_pause_replay_button", "player_control_previous_button",
                     "player_control_next_button", "player_control_rewind_button",
                     "player_control_fast_forward_button", "mute_toggle_button", "fullscreen_button",
-                    "cf_fullscreen_button" -> true;
+                    "cf_fullscreen_button", "autonav_toggle", "autonav_toggle_button",
+                    "media_route_button" -> true;
             default -> false;
         };
     }
