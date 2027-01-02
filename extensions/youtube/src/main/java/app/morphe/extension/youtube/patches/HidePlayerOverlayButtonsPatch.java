@@ -210,6 +210,12 @@ public final class HidePlayerOverlayButtonsPatch {
                 if (id == 0) continue;
                 View button = searchRoot.findViewById(id);
                 if (button != null && button.getScaleX() != factor) {
+                    // Cast carries a round background sized for its touch target;
+                    // scaling the whole view turns it into a giant circle.
+                    if (factor > 1f && (name.equals("media_route_button")
+                            || name.equals("player_mdx_entry_point_button"))) {
+                        button.setBackground(null);
+                    }
                     button.setPivotX(button.getWidth() / 2f);
                     button.setPivotY(button.getHeight() / 2f);
                     button.setScaleX(factor);
