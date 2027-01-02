@@ -240,7 +240,7 @@ public final class HidePlayerOverlayButtonsPatch {
                     button.setScaleY(factor);
                     // Cast sits lower than the rest of the top row; align its
                     // center with the sibling buttons.
-                    if (button.getParent() instanceof ViewGroup row) {
+                    if (!name.startsWith("autonav") && button.getParent() instanceof ViewGroup row) {
                         float centerSum = 0;
                         int count = 0;
                         for (int i = 0; i < row.getChildCount(); i++) {
