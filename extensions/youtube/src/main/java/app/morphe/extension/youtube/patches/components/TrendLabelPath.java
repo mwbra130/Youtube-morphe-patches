@@ -16,14 +16,18 @@ final class TrendLabelPath {
             return false;
         }
         String text = path.toString();
-        int overlay = text.indexOf("reel_player_overlay");
-        int metapanel = text.indexOf("reel_metapanel.e");
-        int carousel = text.indexOf("reel_carousel.e");
         int label = labelIndex(text, NEW_LABEL);
         if (label < 0) {
             label = labelIndex(text, TRENDING_LABEL);
         }
-        return overlay >= 0 && metapanel > overlay && carousel > metapanel && label > carousel;
+        if (label < 0) {
+            return false;
+        }
+        // Restrict to the Shorts player hierarchy. The carousel level is not
+        // always present in the path, so do not require it.
+        String beforeLabel = text.substring(0, label);
+        return beforeLabel.contains("reel_player_overlay")
+                || beforeLabel.contains("reel_metapanel");
     }
 
     private static int labelIndex(String text, String label) {

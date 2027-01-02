@@ -23,8 +23,8 @@ public class TrendLabelPathTest {
 
     @Test public void keepsLabelsOutsideShortsHierarchy() {
         assertFalse(TrendLabelPath.isTrendLabel("some_shelf.e|button_inner.e$New"));
-        assertFalse(TrendLabelPath.isTrendLabel(
-                "reel_player_overlay.e|reel_carousel.e|button_inner.e$New"));
+        assertTrue(TrendLabelPath.isTrendLabel(
+                "reel_player_overlay.e|button_inner.e$New"));
         assertFalse(TrendLabelPath.isTrendLabel(null));
     }
 }
