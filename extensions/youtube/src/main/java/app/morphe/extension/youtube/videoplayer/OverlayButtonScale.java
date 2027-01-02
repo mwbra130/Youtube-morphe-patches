@@ -5,11 +5,17 @@ final class OverlayButtonScale {
     private OverlayButtonScale() {}
 
     static float fit(int percent, float diameter, float width, float height, float spacing) {
+        return fitContent(percent, diameter, diameter, Math.min(width, spacing), height);
+    }
+
+    /** The actual content can have considerably more space than its background circle. */
+    static float fitContent(int percent, float contentWidth, float contentHeight,
+                            float roomWidth, float roomHeight) {
         float requested = Math.max(1, Math.min(300, percent)) / 100f;
         if (requested <= 1f) return requested;
-        if (diameter <= 0 || width <= 0 || height <= 0 || spacing <= 0) return 1f;
-        float room = Math.min(Math.min(width, height), spacing);
-        // Do not make the stock appearance smaller just because the stock row is dense.
-        return Math.min(requested, Math.max(1f, room / diameter));
+        if (contentWidth <= 0 || contentHeight <= 0 || roomWidth <= 0 || roomHeight <= 0) return 1f;
+        float limit = Math.min(roomWidth / contentWidth, roomHeight / contentHeight);
+        // Preserve the stock rendering at 100%, including existing dense-row behavior.
+        return Math.min(requested, Math.max(1f, limit));
     }
 }

@@ -9,7 +9,6 @@
 package app.morphe.extension.youtube.videoplayer;
 
 import android.animation.ValueAnimator;
-import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -43,7 +42,6 @@ import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.ui.Dim;
-import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.youtube.patches.HidePlayerOverlayButtonsPatch;
 import app.morphe.extension.youtube.patches.LegacyPlayerControlsPatch;
 import app.morphe.extension.youtube.settings.Settings;
@@ -288,7 +286,6 @@ public class PlayerOverlayButton {
         // Track the ConstantState of the source background to detect real drawable changes.
         @Nullable
         private Drawable.ConstantState sourceBackgroundSnapshot;
-        private float visualScale = 1f;
 
         private PlayerOverlayButtonController(@Nullable PlayerButton id,
                                               View source,
@@ -423,26 +420,8 @@ public class PlayerOverlayButton {
                 sourceBackgroundSnapshot = newConstantState;
             }
 
-            // Scale the drawing, not the View's hit rectangle or its position. A very large
-            // requested size must fit into the available slot rather than cover adjacent buttons.
-            final int percent = SeekBarPreference.clampToRange(Settings.PLAYER_OVERLAY_BUTTON_SCALE);
-            final float scale = OverlayButtonScale.fit(percent, BUTTON_SIZE,
-                    button.getWidth(), button.getHeight(), spacingPercentage * source.getWidth());
-            if (button instanceof ScaledImageView || button instanceof ScaledTextView) {
-                if (visualScale != scale) {
-                    visualScale = scale;
-                    button.invalidate();
-                }
-            } else {
-                // Caller-provided add-on views can have their own drawing and gesture logic.
-                // Keep their pre-existing transform behavior rather than altering that contract.
-                final float legacyScale = Math.max(60, Math.min(100, percent)) / 100f;
-                if (button.getScaleX() != legacyScale || button.getScaleY() != legacyScale) {
-                    button.setScaleX(legacyScale);
-                    button.setScaleY(legacyScale);
-                }
-            }
             applyIconShadow(button);
+            OverlayButtonVisuals.apply(button, spacingPercentage * source.getWidth());
 
             final float sourceButtonAlpha = source.getAlpha();
             if (button.getAlpha() != sourceButtonAlpha) {
@@ -631,7 +610,7 @@ public class PlayerOverlayButton {
                                       @Nullable BooleanSupplier isEnabled,
                                       View.OnClickListener onClickListener,
                                       @Nullable View.OnLongClickListener onLongClickListener) {
-        ImageView button = new ScaledImageView(sourceButton.getContext());
+        ImageView button = new OverlayButtonVisuals.BottomImage(sourceButton.getContext());
         return addButton(sourceButton, id, button, drawableName, isEnabled, onClickListener, onLongClickListener);
     }
 
@@ -680,68 +659,12 @@ public class PlayerOverlayButton {
                                          @Nullable PlayerButton id,
                                          View.OnClickListener onClickListener,
                                          @Nullable View.OnLongClickListener onLongClickListener) {
-        TextView button = new ScaledTextView(sourceButton.getContext());
+        TextView button = new OverlayButtonVisuals.Text(sourceButton.getContext());
         button.setGravity(Gravity.CENTER);
         button.setSingleLine(true);
         PlayerIcons.styleText(button);
         PlayerIcons.setClickListeners(button, onClickListener, onLongClickListener);
         return placeButton(sourceButton, id, button, null) ? button : null;
-    }
-
-    private static final class ScaledImageView extends ImageView {
-        ScaledImageView(Context context) {
-            super(context);
-        }
-
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            int checkpoint = canvas.save();
-            try {
-                scaleDrawing(this, canvas);
-                super.draw(canvas);
-            } finally {
-                canvas.restoreToCount(checkpoint);
-            }
-        }
-
-        @Override
-        public boolean dispatchTouchEvent(MotionEvent event) {
-            return acceptsTouch(this, event) && super.dispatchTouchEvent(event);
-        }
-    }
-
-    private static final class ScaledTextView extends TextView {
-        ScaledTextView(Context context) {
-            super(context);
-        }
-
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            int checkpoint = canvas.save();
-            try {
-                scaleDrawing(this, canvas);
-                super.draw(canvas);
-            } finally {
-                canvas.restoreToCount(checkpoint);
-            }
-        }
-
-        @Override
-        public boolean dispatchTouchEvent(MotionEvent event) {
-            return acceptsTouch(this, event) && super.dispatchTouchEvent(event);
-        }
-    }
-
-    private static void scaleDrawing(View button, Canvas canvas) {
-        for (PlayerOverlayButtonController controller : buttonControllers) {
-            if (controller.buttonRef.get() == button) {
-                final float scale = controller.visualScale;
-                if (scale != 1f) {
-                    canvas.scale(scale, scale, button.getWidth() / 2f, button.getHeight() / 2f);
-                }
-                return;
-            }
-        }
     }
 
     /**
