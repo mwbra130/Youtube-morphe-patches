@@ -205,13 +205,15 @@ public final class HidePlayerOverlayButtonsPatch {
         float rawFactor = percent / 100f;
         // Whole-view scaling above 100% blows up the autoplay switch and Cast
         // touch target far past the icon-only scaling of the other buttons.
-        float factor = rawFactor <= 1f ? rawFactor : 1f + (rawFactor - 1f) * 0.35f;
+        float autoplayFactor = rawFactor <= 1f ? rawFactor : 1f + (rawFactor - 1f) * 0.35f;
+        float castFactor = rawFactor <= 1f ? rawFactor : 1f + (rawFactor - 1f) * 0.7f;
         View searchRoot = rootView.getParent() instanceof View parent ? parent : rootView;
         rootView.getViewTreeObserver().addOnPreDrawListener(() -> {
             for (String name : TOP_BUTTON_RESOURCE_NAMES) {
                 int id = ResourceUtils.getIdentifier(ResourceType.ID, name);
                 if (id == 0) continue;
                 View button = searchRoot.findViewById(id);
+                float factor = name.startsWith("autonav") ? autoplayFactor : castFactor;
                 if (button != null && button.getScaleX() != factor) {
                     // Cast carries a round background sized for its touch target;
                     // scaling the whole view turns it into a giant circle.
