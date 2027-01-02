@@ -639,6 +639,7 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <string name="morphe_discord_rpc_details_template_title">First line</string>
     <string name="morphe_discord_rpc_display_category_title">Display</string>
     <string name="morphe_discord_rpc_song_info_screen_title">Song information</string>
+    <string name="morphe_discord_rpc_song_info_screen_summary">Title, artist and album display options</string>
     <string name="morphe_discord_rpc_hide_when_paused_title">Hide when paused</string>
     <string name="morphe_discord_rpc_show_buttons_title">Show button</string>
     <string name="morphe_discord_rpc_show_timestamps_title">Show timestamps</string>
