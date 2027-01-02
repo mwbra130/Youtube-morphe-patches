@@ -67,6 +67,9 @@ internal fun discordRpcPatch(
                     SwitchPreference("morphe_discord_rpc_show_timestamps", summary = true),
                     SwitchPreference("morphe_discord_rpc_show_buttons", summary = true),
                     SwitchPreference("morphe_discord_rpc_hide_when_paused", summary = true),
+                    SwitchPreference("morphe_discord_rpc_freeze_when_paused", summary = true),
+                    SwitchPreference("morphe_discord_rpc_link_title", summary = true),
+                    SwitchPreference("morphe_discord_rpc_link_artist", summary = true),
                     SwitchPreference("morphe_discord_rpc_animated_artwork", summary = true),
                     TextPreference("morphe_discord_rpc_excluded_authors", inputType = InputType.TEXT_MULTI_LINE),
                     TextPreference("morphe_discord_rpc_excluded_author_ids", inputType = InputType.TEXT_MULTI_LINE),
@@ -77,6 +80,7 @@ internal fun discordRpcPatch(
                 key = "morphe_discord_rpc_templates_category",
                 preferences = setOf(
                     ListPreference("morphe_discord_rpc_activity_type"),
+                    ListPreference("morphe_discord_rpc_display_text"),
                     ListPreference("morphe_discord_rpc_activity_name"),
                     TextPreference(
                         "morphe_discord_rpc_custom_activity_name",

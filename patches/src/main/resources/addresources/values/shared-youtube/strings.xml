@@ -650,6 +650,16 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
     <string name="morphe_discord_rpc_activity_type_playing">Playing</string>
     <string name="morphe_discord_rpc_activity_type_listening">Listening</string>
     <string name="morphe_discord_rpc_activity_type_watching">Watching</string>
+    <string name="morphe_discord_rpc_display_text_title">Display text</string>
+    <string name="morphe_discord_rpc_display_text_player">Player name</string>
+    <string name="morphe_discord_rpc_display_text_artist">Artist line</string>
+    <string name="morphe_discord_rpc_display_text_title_line">Title line</string>
+    <string name="morphe_discord_rpc_freeze_when_paused_title">Freeze progress when paused</string>
+    <string name="morphe_discord_rpc_freeze_when_paused_summary">Keep the progress bar frozen instead of removing it while paused</string>
+    <string name="morphe_discord_rpc_link_title_title">Title opens the track</string>
+    <string name="morphe_discord_rpc_link_title_summary">Clicking the title in Discord opens the track page</string>
+    <string name="morphe_discord_rpc_link_artist_title">Artist opens search</string>
+    <string name="morphe_discord_rpc_link_artist_summary">Clicking the artist in Discord opens a search for them</string>
     <string name="morphe_glass_menus_rim_strength_title">Menu outline strength</string>
     <string name="morphe_glass_menus_rim_strength_summary">Adjusts the strength of the outline drawn around glass menus. 100% keeps the default intensity.</string>
 </resources>
