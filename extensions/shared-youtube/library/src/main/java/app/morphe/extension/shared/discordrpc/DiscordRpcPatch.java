@@ -157,7 +157,7 @@ public final class DiscordRpcPatch {
             // artist never flashes on the profile.
             new Thread(() -> {
                 boolean excluded = ExcludedAuthors.matches(excludedIds,
-                        ExcludedAuthors.authorForVideo(track.videoId));
+                        ExcludedAuthors.authorForVideo(track.videoId), track.author);
                 new Handler(Looper.getMainLooper()).post(() -> {
                     DiscordRpcManager manager = getManager();
                     if (manager == null) return;

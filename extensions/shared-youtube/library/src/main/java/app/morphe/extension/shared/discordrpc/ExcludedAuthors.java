@@ -155,8 +155,12 @@ final class ExcludedAuthors {
         return name;
     }
 
-    static boolean matches(Set<String> excludedIds, @Nullable AuthorInfo author) {
-        if (author == null) return false;
+    static boolean matches(Set<String> excludedIds, @Nullable AuthorInfo author,
+                           @Nullable String trackAuthor) {
+        if (author == null) author = new AuthorInfo(null, trackAuthor);
+        if (author.name == null && trackAuthor != null) {
+            author = new AuthorInfo(author.id, trackAuthor);
+        }
         if (author.id != null && excludedIds.contains(author.id)) return true;
         for (String entry : excludedIds) {
             if (!entry.startsWith("@")) continue;

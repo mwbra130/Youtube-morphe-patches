@@ -3291,8 +3291,9 @@ Tap here to open OpenRouter.ai"</string>
     <string name="morphe_youtube_builtin_search_history_path">Settings > History &amp; privacy > Pause / Clear search history</string>
     <string name="morphe_youtube_builtin_search_history_does">Pauses or clears your search history</string>
     <string name="morphe_hide_quick_actions_store_button_title">Hide Store button</string>
-    <string name="morphe_hide_shorts_trend_labels_title">Hide New and Trending labels</string>
-    <string name="morphe_hide_shorts_trend_labels_summary">Hides Trending and the English New label on the Shorts player.</string>
+    <string name="morphe_hide_shorts_new_label_title">Hide New label</string>
+    <string name="morphe_hide_shorts_trending_label_title">Hide Trending label</string>
+    <string name="morphe_hide_shorts_commission_label_title">Hide Earns commission label</string>
     <string name="morphe_hide_keyword_content_separate_comments_title">Separate comment keywords</string>
     <string name="morphe_hide_keyword_content_separate_comments_summary">Use a different keyword list for comments.</string>
     <string name="morphe_hide_keyword_content_comment_phrases_title">Comment keywords</string>
