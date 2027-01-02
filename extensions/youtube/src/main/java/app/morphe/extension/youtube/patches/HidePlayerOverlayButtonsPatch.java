@@ -215,6 +215,15 @@ public final class HidePlayerOverlayButtonsPatch {
                 View button = searchRoot.findViewById(id);
                 float factor = name.startsWith("autonav") ? autoplayFactor : castFactor;
                 if (button != null && button.getScaleX() != factor) {
+                    // Scaled views draw outside their layout box; unclip the
+                    // parent chain so the full icon always shows.
+                    android.view.ViewParent parent = button.getParent();
+                    while (parent instanceof ViewGroup group) {
+                        group.setClipChildren(false);
+                        group.setClipToPadding(false);
+                        parent = group.getParent();
+                    }
+                    button.bringToFront();
                     // Cast carries a round background sized for its touch target;
                     // scaling the whole view turns it into a giant circle.
                     if (factor > 1f && (name.equals("media_route_button")
