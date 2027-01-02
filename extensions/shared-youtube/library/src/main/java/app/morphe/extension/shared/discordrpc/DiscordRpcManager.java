@@ -132,7 +132,7 @@ final class DiscordRpcManager {
     private final Map<String, String> artworkAssets
             = Utils.createSizeRestrictedMap(MAX_CACHED_ARTWORK, true);
     @Nullable
-    private String artworkLookupVideoId;
+    private final java.util.Set<String> artworkLookups = new java.util.HashSet<>();
     @Nullable
     private String failedArtworkVideoId;
     private String lastArtworkTrackKey;
@@ -398,10 +398,10 @@ final class DiscordRpcManager {
      *              or null to only look up the URL for the Discord app.
      */
     private void lookUpArtwork(Track track, @Nullable String token) {
-        // Only one lookup at a time. The update after it looks up the artwork of the newest track.
-        if (artworkLookupVideoId != null) return;
+        // Lookups run in parallel so a slow or blocked track does not
+        // delay the artwork of the next one.
         String videoId = track.videoId;
-        artworkLookupVideoId = videoId;
+        if (!artworkLookups.add(videoId)) return;
 
         Utils.runOnBackgroundThread(() -> {
             String url = null;
@@ -419,7 +419,7 @@ final class DiscordRpcManager {
             String foundUrl = url;
             String foundAsset = asset;
             executor.execute(() -> {
-                artworkLookupVideoId = null;
+                artworkLookups.remove(videoId);
                 if (foundUrl != null) {
                     artworkUrls.put(videoId, foundUrl);
                 }
