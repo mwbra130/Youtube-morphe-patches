@@ -31,6 +31,16 @@ final class ExcludedAuthors {
     private ExcludedAuthors() {
     }
 
+    // Catalog tracks are uploaded by the artist Topic channel, so @yeat and
+    // @Yeat-Topic must match each other.
+    static String normalizeHandle(String handle) {
+        String normalized = handle.toLowerCase(Locale.ROOT);
+        if (normalized.endsWith("-topic")) {
+            normalized = normalized.substring(0, normalized.length() - "-topic".length());
+        }
+        return normalized;
+    }
+
     static Set<String> parseIds(String setting) {
         Set<String> ids = new HashSet<>();
         for (String line : setting.split("\\R")) {
@@ -43,7 +53,7 @@ final class ExcludedAuthors {
             }
             Matcher handle = HANDLE.matcher(entry);
             if (handle.find()) {
-                ids.add(handle.group().toLowerCase(Locale.ROOT));
+                ids.add(normalizeHandle(handle.group()));
             }
         }
         return ids;
@@ -77,7 +87,7 @@ final class ExcludedAuthors {
                 authorId = id.group();
             } else {
                 Matcher handle = HANDLE.matcher(authorUrl);
-                if (handle.find()) authorId = handle.group().toLowerCase(Locale.ROOT);
+                if (handle.find()) authorId = normalizeHandle(handle.group());
             }
         } catch (Exception ex) {
             Logger.printDebug(() -> "Could not look up author ID for " + videoId, ex);

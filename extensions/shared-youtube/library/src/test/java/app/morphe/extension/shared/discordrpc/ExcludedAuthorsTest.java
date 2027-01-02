@@ -22,5 +22,6 @@ public class ExcludedAuthorsTest {
         assertTrue(ids.contains("UCabcdefghijklmnopqrstuv"));
         assertTrue(ids.contains("@someartist"));
         assertTrue(ids.contains("@otherartist"));
+        assertEquals("@yeat", ExcludedAuthors.normalizeHandle("@Yeat-Topic"));
     }
 }
