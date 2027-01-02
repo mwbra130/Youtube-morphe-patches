@@ -191,8 +191,39 @@ public final class HidePlayerOverlayButtonsPatch {
     /**
      * Injection point.
      */
+    private static final String[] TOP_BUTTON_RESOURCE_NAMES = {
+            "autonav_toggle_button", "autonav_toggle",
+            "media_route_button", "player_mdx_entry_point_button"
+    };
+
+    /**
+     * Autoplay toggle and Cast are not TouchImageViews and their classes move
+     * between app versions, so scale them by id from the controls layout.
+     */
+    private static void scaleTopButtons(View rootView) {
+        int percent = SeekBarPreference.clampToRange(Settings.PLAYER_OVERLAY_BUTTON_SCALE);
+        if (percent >= 100) return;
+        float factor = percent / 100f;
+        View searchRoot = rootView.getParent() instanceof View parent ? parent : rootView;
+        rootView.getViewTreeObserver().addOnPreDrawListener(() -> {
+            for (String name : TOP_BUTTON_RESOURCE_NAMES) {
+                int id = ResourceUtils.getIdentifier(ResourceType.ID, name);
+                if (id == 0) continue;
+                View button = searchRoot.findViewById(id);
+                if (button != null && button.getScaleX() != factor) {
+                    button.setPivotX(button.getWidth() / 2f);
+                    button.setPivotY(button.getHeight() / 2f);
+                    button.setScaleX(factor);
+                    button.setScaleY(factor);
+                }
+            }
+            return true;
+        });
+    }
+
     public static View styleControlButtonsBackground(View rootView) {
         try {
+            scaleTopButtons(rootView);
             // Each button is an ImageView with a background set to another drawable.
             if (Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) {
                 forEachImageView(rootView, imageView -> imageView.setBackground(null));

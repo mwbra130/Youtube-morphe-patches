@@ -1,6 +1,7 @@
 package app.morphe.patches.youtube.layout.buttons.overlay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -66,6 +67,8 @@ internal val nativeOverlayButtonScalePatch = patch {
             "Landroidx/mediarouter/app/MediaRouteButton;",
             "Lcom/google/android/libraries/youtube/mdx/mediaroute/entrypoint/MdxEntryPointButton;"
         ).forEach { classType ->
+            // Class names move between app versions; a missing one must not fail the patch.
+            if (classDefByOrNull(classType) == null) return@forEach
             val classDef = mutableClassDefBy(classType)
             val existing = classDef.methods.firstOrNull {
                 it.name == "draw" && it.parameterTypes.map { parameter -> parameter.toString() } == listOf(CANVAS)
