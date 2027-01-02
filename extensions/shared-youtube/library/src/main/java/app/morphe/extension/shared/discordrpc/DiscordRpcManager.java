@@ -136,6 +136,7 @@ final class DiscordRpcManager {
     @Nullable
     private String failedArtworkVideoId;
     private String lastArtworkTrackKey;
+    private String lastArtworkVideoId;
     /**
      * Animated artwork of the tracks for the gateway, shown instead of the still artwork.
      */
@@ -348,12 +349,18 @@ final class DiscordRpcManager {
                 // author changes, drop cached artwork so it is looked up again.
                 String trackKey = currentTrack.title + "\n" + currentTrack.author;
                 if (!trackKey.equals(lastArtworkTrackKey)) {
+                    // Only evict when the video id stayed the same while the
+                    // metadata changed (lagging id). A new id has its own
+                    // cached artwork, and evicting it forces a slow re-lookup.
+                    if (videoId.equals(lastArtworkVideoId)) {
+                        artworkUrls.remove(videoId);
+                        artworkAssets.remove(videoId);
+                        animatedArtwork.remove(videoId);
+                        animatedPreviews.remove(videoId);
+                        if (videoId.equals(failedArtworkVideoId)) failedArtworkVideoId = null;
+                    }
                     lastArtworkTrackKey = trackKey;
-                    artworkUrls.remove(videoId);
-                    artworkAssets.remove(videoId);
-                    animatedArtwork.remove(videoId);
-                    animatedPreviews.remove(videoId);
-                    if (videoId.equals(failedArtworkVideoId)) failedArtworkVideoId = null;
+                    lastArtworkVideoId = videoId;
                 }
                 // Only a login can upload the animated artwork.
                 String image = token == null ? null : getAnimatedArtwork(videoId, token);
