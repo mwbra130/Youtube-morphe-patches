@@ -73,6 +73,14 @@ final class ExcludedAuthors {
     private static final ConcurrentHashMap<String, String> NAME_BY_HANDLE = new ConcurrentHashMap<>();
 
     @Nullable
+    static String cachedAuthorUrl(String videoId, boolean music) {
+        AuthorInfo info = AUTHOR_BY_VIDEO.get(videoId);
+        if (info == null || info.id == null) return null;
+        String base = music ? "https://music.youtube.com/" : "https://www.youtube.com/";
+        return info.id.startsWith("@") ? base + info.id : base + "channel/" + info.id;
+    }
+
+    @Nullable
     static AuthorInfo authorForVideo(String videoId) {
         AuthorInfo cached = AUTHOR_BY_VIDEO.get(videoId);
         if (cached != null) return cached;

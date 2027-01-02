@@ -123,6 +123,8 @@ public final class DiscordRpcPatch {
         if (durationMs <= 0) {
             durationMs = VideoInformation.getVideoLength();
         }
-        return new Track(title, artist, album, videoId, durationMs);
+        String artworkUrl = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI);
+        if (artworkUrl == null) artworkUrl = metadata.getString(MediaMetadata.METADATA_KEY_ART_URI);
+        return new Track(title, artist, album, videoId, durationMs, artworkUrl);
     }
 }

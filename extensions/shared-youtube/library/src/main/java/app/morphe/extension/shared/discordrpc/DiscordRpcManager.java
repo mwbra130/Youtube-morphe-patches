@@ -133,6 +133,7 @@ final class DiscordRpcManager {
             = Utils.createSizeRestrictedMap(MAX_CACHED_ARTWORK, true);
     @Nullable
     private final java.util.Set<String> artworkLookups = new java.util.HashSet<>();
+    private final Map<String, String> assetByArtworkUrl = new java.util.concurrent.ConcurrentHashMap<>();
     @Nullable
     private String failedArtworkVideoId;
     private String lastArtworkTrackKey;
@@ -377,6 +378,14 @@ final class DiscordRpcManager {
                     // again when the artwork is found.
                     lookUpArtwork(currentTrack, token);
                 }
+                if (SharedYouTubeSettings.DISCORD_RPC_LINK_ARTIST.get() && !videoId.isEmpty()
+                        && ExcludedAuthors.cachedAuthorUrl(videoId, true) == null
+                        && ExcludedAuthors.cachedAuthorUrl(videoId, false) == null) {
+                    Utils.runOnBackgroundThread(() -> {
+                        ExcludedAuthors.authorForVideo(videoId);
+                        requestUpdate();
+                    });
+                }
                 activity = DiscordPresence.activity(currentTrack, current.playing,
                         current.startTimeMs, image, useApp);
             }
@@ -425,9 +434,15 @@ final class DiscordRpcManager {
             String asset = null;
             try {
                 // The media session has the artwork only as a bitmap.
-                url = TrackArtwork.getThumbnailUrl(videoId);
-                if (token != null) {
-                    asset = DiscordApi.fetchExternalAsset(token, url);
+                long started = System.nanoTime();
+                url = track.artworkUrl.isEmpty() ? TrackArtwork.getThumbnailUrl(videoId) : track.artworkUrl;
+                Logger.printDebug(() -> "Artwork URL lookup " + (System.nanoTime() - started) / 1_000_000 + "ms");
+                if (token != null && url != null) {
+                    asset = assetByArtworkUrl.get(url);
+                    if (asset == null) {
+                        asset = DiscordApi.fetchExternalAsset(token, url);
+                        if (asset != null) assetByArtworkUrl.put(url, asset);
+                    }
                 }
             } catch (Exception ex) {
                 Logger.printException(() -> "Could not look up the artwork", ex);

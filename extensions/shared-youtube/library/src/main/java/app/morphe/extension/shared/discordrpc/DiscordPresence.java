@@ -53,10 +53,13 @@ final class DiscordPresence {
                                 @Nullable String image, boolean local) throws JSONException {
         // A track without a video, such as a local file, has no link.
         String trackUrl = track.videoId.isEmpty() ? null : TRACK_URL + track.videoId;
-        String name = SharedYouTubeSettings.DISCORD_RPC_ACTIVITY_NAME.get().getText(track).trim();
+        String name = switch (SharedYouTubeSettings.DISCORD_RPC_DISPLAY_TEXT.get()) {
+            case MEDIA_TYPE -> IS_YOUTUBE_MUSIC ? "Music" : "Video";
+            case CUSTOM -> renderTemplate(SharedYouTubeSettings.DISCORD_RPC_DISPLAY_TEXT_CUSTOM, track).trim();
+            default -> renderTemplate(SharedYouTubeSettings.DISCORD_RPC_CUSTOM_ACTIVITY_NAME, track).trim();
+        };
         if (name.isEmpty()) {
-            // Discord does not show an activity without a name.
-            name = SharedYouTubeSettings.DISCORD_RPC_ACTIVITY_NAME.defaultValue.getText(track);
+            name = IS_YOUTUBE_MUSIC ? "YouTube Music" : "YouTube";
         }
         JSONObject activity = new JSONObject()
                 .put("name", truncate(name, MAX_TEXT_LENGTH))
@@ -70,28 +73,58 @@ final class DiscordPresence {
             case PLAYER_NAME -> 0;
             case ARTIST_LINE -> 1;
             case TITLE_LINE -> 2;
+            case MEDIA_TYPE, CUSTOM -> 0;
         });
         if (trackUrl != null && SharedYouTubeSettings.DISCORD_RPC_LINK_TITLE.get()) {
             activity.put("details_url", trackUrl);
         }
         if (SharedYouTubeSettings.DISCORD_RPC_LINK_ARTIST.get() && !track.author.isBlank()) {
-            activity.put("state_url", (IS_YOUTUBE_MUSIC
+            String authorUrl = track.videoId.isEmpty() ? null
+                    : ExcludedAuthors.cachedAuthorUrl(track.videoId, IS_YOUTUBE_MUSIC);
+            activity.put("state_url", authorUrl != null ? authorUrl : (IS_YOUTUBE_MUSIC
                     ? "https://music.youtube.com/search?q=" : "https://www.youtube.com/results?search_query=")
                     + java.net.URLEncoder.encode(track.author, java.nio.charset.StandardCharsets.UTF_8));
         }
         if (!local) {
             // The local Discord app knows the application from the connection.
-            activity.put("application_id", DiscordApi.APPLICATION_ID);
+            String appId = SharedYouTubeSettings.DISCORD_RPC_APPLICATION_ID.get().trim();
+            activity.put("application_id", appId.isEmpty() ? DiscordApi.APPLICATION_ID : appId);
         }
 
-        putIfNotBlank(activity, "details", renderTemplate(
-                SharedYouTubeSettings.DISCORD_RPC_DETAILS_TEMPLATE, track));
-        putIfNotBlank(activity, "state", renderTemplate(
-                SharedYouTubeSettings.DISCORD_RPC_STATE_TEMPLATE, track));
+        if (!SharedYouTubeSettings.DISCORD_RPC_HIDE_SONG_INFO.get()) {
+            String details = renderTemplate(SharedYouTubeSettings.DISCORD_RPC_DETAILS_TEMPLATE, track);
+            String state = renderTemplate(SharedYouTubeSettings.DISCORD_RPC_STATE_TEMPLATE, track);
+            if (SharedYouTubeSettings.DISCORD_RPC_PREFIX_ARTIST_BY.get() && !track.author.isBlank()) {
+                state = "by " + state;
+            }
+            if (state.isBlank() && SharedYouTubeSettings.DISCORD_RPC_ALBUM_WHEN_ARTIST_MISSING.get()
+                    && track.album != null && !track.album.isBlank()) {
+                state = track.album;
+            }
+            if (SharedYouTubeSettings.DISCORD_RPC_SINGLE_LINE_TITLE_ARTIST.get() && !state.isBlank()) {
+                details = details + " - " + state;
+                state = "";
+            }
+            if (SharedYouTubeSettings.DISCORD_RPC_SINGLE_LINE_ARTIST_ALBUM.get()
+                    && track.album != null && !track.album.isBlank()) {
+                String album = (SharedYouTubeSettings.DISCORD_RPC_PREFIX_ALBUM_ON.get() ? "on " : "") + track.album;
+                state = state.isBlank() ? album : state + " - " + album;
+            }
+            if (SharedYouTubeSettings.DISCORD_RPC_SWAP_TITLE_ARTIST.get()) {
+                String swap = details; details = state; state = swap;
+            }
+            if (!playing && SharedYouTubeSettings.DISCORD_RPC_PAUSED_ICON.get()) {
+                details = "\u23F8 " + details;
+            }
+            putIfNotBlank(activity, "details", details);
+            putIfNotBlank(activity, "state", state);
+        }
 
         if ((playing || (SharedYouTubeSettings.DISCORD_RPC_FREEZE_WHEN_PAUSED.get() && track.durationMs > 0))
                 && SharedYouTubeSettings.DISCORD_RPC_SHOW_TIMESTAMPS.get()) {
-            JSONObject timestamps = new JSONObject().put("start", startTimeMs);
+            JSONObject timestamps = new JSONObject().put("start",
+                    !playing && SharedYouTubeSettings.DISCORD_RPC_PAUSED_DURATION.get()
+                            ? System.currentTimeMillis() : startTimeMs);
             if (track.durationMs > 0) {
                 timestamps.put("end", startTimeMs + track.durationMs);
             }
@@ -101,13 +134,18 @@ final class DiscordPresence {
         if (image != null) {
             JSONObject assets = new JSONObject().put("large_image", image);
             if (SharedYouTubeSettings.DISCORD_RPC_SHOW_ALBUM.get()) {
-                putIfNotBlank(assets, "large_text", track.album);
+                putIfNotBlank(assets, "large_text", renderTemplate(SharedYouTubeSettings.DISCORD_RPC_ALBUM_TEMPLATE, track));
+            }
+            if (SharedYouTubeSettings.DISCORD_RPC_LINK_ALBUM.get() && track.album != null && !track.album.isBlank()) {
+                assets.put("large_url", (IS_YOUTUBE_MUSIC
+                        ? "https://music.youtube.com/search?q=" : "https://www.youtube.com/results?search_query=")
+                        + java.net.URLEncoder.encode(track.album + " " + track.author, java.nio.charset.StandardCharsets.UTF_8));
             }
             activity.put("assets", assets);
         }
 
         if (trackUrl != null && SharedYouTubeSettings.DISCORD_RPC_SHOW_BUTTONS.get()) {
-            String label = SharedYouTubeSettings.DISCORD_RPC_BUTTON_LABEL.get();
+            String label = renderTemplate(SharedYouTubeSettings.DISCORD_RPC_BUTTON_LABEL, track);
             if (label.isBlank()) {
                 label = SharedYouTubeSettings.DISCORD_RPC_BUTTON_LABEL.defaultValue;
             }
@@ -160,7 +198,8 @@ final class DiscordPresence {
                 .replace("{video.name}", track.title)
                 .replace("{artist.name}", track.author)
                 .replace("{channel.name}", track.author)
-                .replace("{album.name}", track.album);
+                .replace("{album.name}", track.album)
+                .replace("{activity.name}", SharedYouTubeSettings.DISCORD_RPC_CUSTOM_ACTIVITY_NAME.get());
     }
 
     private static void putIfNotBlank(JSONObject object, String key, String text) throws JSONException {

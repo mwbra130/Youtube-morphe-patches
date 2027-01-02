@@ -27,13 +27,19 @@ public final class Track {
      */
     final String videoId;
     final long durationMs;
+    final String artworkUrl;
 
     public Track(String title, String author, String album, String videoId, long durationMs) {
+        this(title, author, album, videoId, durationMs, "");
+    }
+
+    public Track(String title, String author, String album, String videoId, long durationMs, String artworkUrl) {
         this.title = title;
         this.author = author;
         this.album = album;
         this.videoId = videoId;
         this.durationMs = durationMs;
+        this.artworkUrl = artworkUrl == null ? "" : artworkUrl;
     }
 
     @Override
