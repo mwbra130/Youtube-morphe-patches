@@ -143,6 +143,7 @@ public final class DiscordRpcPatch {
         Utils.verifyOnMainThread();
         DiscordRpcManager current = getManager();
         if (current != null) {
+            ++excludedCheckGeneration;
             if (isExcludedAuthor(track.author)) {
                 current.clearPresence();
                 return;
@@ -153,12 +154,16 @@ public final class DiscordRpcPatch {
                 current.onTrackChanged(track);
                 return;
             }
-            // Hold the presence until the author ID check finishes, so an excluded
-            // artist never flashes on the profile.
+            // Clear right away and hold the presence until the author ID check
+            // finishes, so an excluded artist never flashes on the profile.
+            current.clearPresence();
+            final int generation = ++excludedCheckGeneration;
             new Thread(() -> {
                 boolean excluded = ExcludedAuthors.matches(excludedIds,
                         ExcludedAuthors.authorForVideo(track.videoId), track.author);
                 new Handler(Looper.getMainLooper()).post(() -> {
+                    // A newer track superseded this check.
+                    if (generation != excludedCheckGeneration) return;
                     DiscordRpcManager manager = getManager();
                     if (manager == null) return;
                     if (excluded) {
@@ -170,6 +175,8 @@ public final class DiscordRpcPatch {
             }, "discord-rpc-excluded-check").start();
         }
     }
+
+    private static volatile int excludedCheckGeneration;
 
     private static boolean isExcludedAuthor(String author) {
         if (author == null || author.isBlank()) return false;
