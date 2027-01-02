@@ -342,7 +342,9 @@ final class DiscordRpcManager {
             State current = state;
             Track currentTrack = current.track;
             JSONObject activity = null;
-            if (currentTrack != null && (current.playing || !SharedYouTubeSettings.DISCORD_RPC_HIDE_WHEN_PAUSED.get())) {
+            if (currentTrack != null && (current.playing
+                    || SharedYouTubeSettings.DISCORD_RPC_FREEZE_WHEN_PAUSED.get()
+                    || !SharedYouTubeSettings.DISCORD_RPC_HIDE_WHEN_PAUSED.get())) {
                 String videoId = currentTrack.videoId;
                 // The video id can lag the metadata on a track change, pairing the
                 // new title with the previous track's artwork. When the title or
