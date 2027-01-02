@@ -18,4 +18,14 @@ final class OverlayButtonScale {
         // Preserve the stock rendering at 100%, including existing dense-row behavior.
         return Math.min(requested, Math.max(1f, limit));
     }
+
+    /** Limit growth to the original View bounds, including asymmetric native padding. */
+    static float fitAroundCenter(int percent, float left, float top, float right, float bottom,
+                                 float width, float height) {
+        float cx = width / 2f;
+        float cy = height / 2f;
+        float reachX = Math.max(Math.abs(left - cx), Math.abs(right - cx));
+        float reachY = Math.max(Math.abs(top - cy), Math.abs(bottom - cy));
+        return fitContent(percent, 2 * reachX, 2 * reachY, width, height);
+    }
 }

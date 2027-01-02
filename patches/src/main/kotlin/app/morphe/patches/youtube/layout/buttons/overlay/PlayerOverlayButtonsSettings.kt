@@ -37,6 +37,7 @@ internal val playerOverlayButtonsSettingsPatch = patch {
     dependsOn(
         sharedExtensionPatch,
         settingsPatch,
+        nativeOverlayButtonScalePatch,
     )
 
     execute {
