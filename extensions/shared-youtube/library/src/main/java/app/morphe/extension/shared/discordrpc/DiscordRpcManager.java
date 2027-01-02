@@ -405,6 +405,21 @@ final class DiscordRpcManager {
         String videoId = track.videoId;
         if (!artworkLookups.add(videoId)) return;
 
+        // Fast path: the plain video thumbnail needs no lookup, so its
+        // Discord asset can be ready while the square album art is found.
+        Utils.runOnBackgroundThread(() -> {
+            try {
+                String fastUrl = "https://i.ytimg.com/vi/" + videoId + "/mqdefault.jpg";
+                String fastAsset = token == null ? null : DiscordApi.fetchExternalAsset(token, fastUrl);
+                executor.execute(() -> {
+                    artworkUrls.putIfAbsent(videoId, fastUrl);
+                    if (fastAsset != null) artworkAssets.putIfAbsent(videoId, fastAsset);
+                    requestUpdate();
+                });
+            } catch (Exception ignored) {
+            }
+        });
+
         Utils.runOnBackgroundThread(() -> {
             String url = null;
             String asset = null;
