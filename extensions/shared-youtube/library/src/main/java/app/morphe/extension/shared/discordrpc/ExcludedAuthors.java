@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
@@ -26,7 +27,6 @@ final class ExcludedAuthors {
 
     private static final Pattern CHANNEL_ID = Pattern.compile("UC[0-9A-Za-z_-]{22}");
     private static final Pattern HANDLE = Pattern.compile("@[0-9A-Za-z._-]+");
-    private static final ConcurrentHashMap<String, String> AUTHOR_ID_BY_VIDEO = new ConcurrentHashMap<>();
 
     private ExcludedAuthors() {
     }
@@ -63,12 +63,22 @@ final class ExcludedAuthors {
      * @return The author channel ID or handle for a video, from the public oEmbed endpoint.
      * Null if it cannot be found. Cached per video.
      */
+    static final class AuthorInfo {
+        @Nullable final String id;
+        @Nullable final String name;
+        AuthorInfo(@Nullable String id, @Nullable String name) { this.id = id; this.name = name; }
+    }
+
+    private static final ConcurrentHashMap<String, AuthorInfo> AUTHOR_BY_VIDEO = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, String> NAME_BY_HANDLE = new ConcurrentHashMap<>();
+
     @Nullable
-    static String authorIdForVideo(String videoId) {
-        String cached = AUTHOR_ID_BY_VIDEO.get(videoId);
-        if (cached != null) return cached.isEmpty() ? null : cached;
+    static AuthorInfo authorForVideo(String videoId) {
+        AuthorInfo cached = AUTHOR_BY_VIDEO.get(videoId);
+        if (cached != null) return cached;
 
         String authorId = null;
+        String authorName = null;
         try {
             URL url = new URL("https://www.youtube.com/oembed?format=json&url="
                     + "https://www.youtube.com/watch?v=" + videoId);
@@ -81,7 +91,12 @@ final class ExcludedAuthors {
                 String line;
                 while ((line = reader.readLine()) != null) body.append(line);
             }
-            String authorUrl = new JSONObject(body.toString()).optString("author_url");
+            JSONObject json = new JSONObject(body.toString());
+            String authorUrl = json.optString("author_url");
+            authorName = json.optString("author_name");
+            if (authorName != null && authorName.endsWith(" - Topic")) {
+                authorName = authorName.substring(0, authorName.length() - " - Topic".length());
+            }
             Matcher id = CHANNEL_ID.matcher(authorUrl);
             if (id.find()) {
                 authorId = id.group();
@@ -92,7 +107,58 @@ final class ExcludedAuthors {
         } catch (Exception ex) {
             Logger.printDebug(() -> "Could not look up author ID for " + videoId, ex);
         }
-        AUTHOR_ID_BY_VIDEO.put(videoId, authorId == null ? "" : authorId);
-        return authorId;
+        AuthorInfo info = new AuthorInfo(authorId, authorName);
+        AUTHOR_BY_VIDEO.put(videoId, info);
+        return info;
+    }
+
+    /**
+     * @return Display name for a handle, from its channel page title. Cached.
+     * Catalog tracks belong to the Topic channel, whose ID differs from the
+     * artist channel ID, so handle entries are matched by resolved name.
+     */
+    @Nullable
+    static String nameForHandle(String handle) {
+        String cached = NAME_BY_HANDLE.get(handle);
+        if (cached != null) return cached.isEmpty() ? null : cached;
+        String name = null;
+        try {
+            URL url = new URL("https://www.youtube.com/" + handle);
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(5000);
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0");
+            StringBuilder body = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                char[] buffer = new char[8192];
+                int read;
+                while ((read = reader.read(buffer)) > 0 && body.length() < 200_000) {
+                    body.append(buffer, 0, read);
+                }
+            }
+            Matcher title = Pattern.compile("<title>([^<]+) - YouTube</title>").matcher(body);
+            if (title.find()) name = title.group(1).strip();
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "Could not resolve handle " + handle, ex);
+        }
+        NAME_BY_HANDLE.put(handle, name == null ? "" : name);
+        return name;
+    }
+
+    static boolean matches(Set<String> excludedIds, @Nullable AuthorInfo author) {
+        if (author == null) return false;
+        if (author.id != null && excludedIds.contains(author.id)) return true;
+        for (String entry : excludedIds) {
+            if (!entry.startsWith("@")) continue;
+            if (author.name != null) {
+                String handleName = entry.substring(1).replaceAll("[^0-9A-Za-z]", "");
+                String authorName = author.name.replaceAll("[^0-9A-Za-z]", "");
+                if (handleName.equalsIgnoreCase(authorName)) return true;
+                String resolved = nameForHandle(entry);
+                if (resolved != null && resolved.equalsIgnoreCase(author.name)) return true;
+            }
+        }
+        return false;
     }
 }

@@ -156,8 +156,8 @@ public final class DiscordRpcPatch {
             // Hold the presence until the author ID check finishes, so an excluded
             // artist never flashes on the profile.
             new Thread(() -> {
-                String authorId = ExcludedAuthors.authorIdForVideo(track.videoId);
-                boolean excluded = authorId != null && excludedIds.contains(authorId);
+                boolean excluded = ExcludedAuthors.matches(excludedIds,
+                        ExcludedAuthors.authorForVideo(track.videoId));
                 new Handler(Looper.getMainLooper()).post(() -> {
                     DiscordRpcManager manager = getManager();
                     if (manager == null) return;
