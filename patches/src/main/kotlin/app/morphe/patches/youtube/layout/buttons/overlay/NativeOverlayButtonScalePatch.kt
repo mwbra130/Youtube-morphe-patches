@@ -1,7 +1,6 @@
 package app.morphe.patches.youtube.layout.buttons.overlay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -11,7 +10,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import com.android.tools.smali.dexlib2.Opcode
 
 private const val NATIVE_SCALE_EXTENSION =
     "Lapp/morphe/extension/youtube/videoplayer/NativeOverlayButtonScale;"
@@ -58,46 +56,8 @@ internal val nativeOverlayButtonScalePatch = patch {
             return-void
         """)
 
-        // Top-row buttons are not TouchImageViews: autoplay is a
-        // SwipeDisabledSwitch, Cast is a MediaRouteButton / MdxEntryPointButton.
-        // Hook their draw methods; the extension gates by view id and a
-        // player/overlay ancestor, so other uses of these classes are untouched.
-        listOf(
-            "Lcom/google/android/apps/youtube/app/common/ui/SwipeDisabledSwitch;",
-            "Landroidx/mediarouter/app/MediaRouteButton;",
-            "Lcom/google/android/libraries/youtube/mdx/mediaroute/entrypoint/MdxEntryPointButton;"
-        ).forEach { classType ->
-            // Class names move between app versions; a missing one must not fail the patch.
-            if (classDefByOrNull(classType) == null) return@forEach
-            val classDef = mutableClassDefBy(classType)
-            val existing = classDef.methods.firstOrNull {
-                it.name == "draw" && it.parameterTypes.map { parameter -> parameter.toString() } == listOf(CANVAS)
-            }
-            if (existing == null) {
-                val method = ImmutableMethod(
-                    classDef.type, "draw",
-                    listOf(ImmutableMethodParameter(CANVAS, null, null)),
-                    "V", AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(3)
-                ).toMutable()
-                method.addInstructions(0, """
-                    invoke-static { p0, p1 }, $NATIVE_SCALE_EXTENSION->beginTopDraw($VIEW$CANVAS)V
-                    invoke-super { p0, p1 }, ${classDef.superclass}->draw(${CANVAS})V
-                    invoke-static { p0, p1 }, $NATIVE_SCALE_EXTENSION->endTopDraw($VIEW${CANVAS})V
-                    return-void
-                """)
-                classDef.methods.add(method)
-            } else {
-                existing.addInstructions(0,
-                    "invoke-static { p0, p1 }, $NATIVE_SCALE_EXTENSION->beginTopDraw($VIEW$CANVAS)V")
-                val returns = existing.implementation!!.instructions
-                    .mapIndexedNotNull { index, instruction ->
-                        if (instruction.opcode == Opcode.RETURN_VOID) index else null
-                    }
-                returns.reversed().forEach { index ->
-                    existing.addInstructions(index,
-                        "invoke-static { p0, p1 }, $NATIVE_SCALE_EXTENSION->endTopDraw($VIEW${CANVAS})V")
-                }
-            }
-        }
+        // Top-row autoplay and Cast buttons are not TouchImageViews and their
+        // class names move between versions, so the extension scales them by
+        // view id from the controls layout instead of hooking their classes.
     }
 }

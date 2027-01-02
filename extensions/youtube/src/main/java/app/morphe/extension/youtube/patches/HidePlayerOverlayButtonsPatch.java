@@ -202,7 +202,6 @@ public final class HidePlayerOverlayButtonsPatch {
      */
     private static void scaleTopButtons(View rootView) {
         int percent = SeekBarPreference.clampToRange(Settings.PLAYER_OVERLAY_BUTTON_SCALE);
-        if (percent >= 100) return;
         float factor = percent / 100f;
         View searchRoot = rootView.getParent() instanceof View parent ? parent : rootView;
         rootView.getViewTreeObserver().addOnPreDrawListener(() -> {
